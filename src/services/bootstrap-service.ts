@@ -1,0 +1,52 @@
+import { groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
+import { lockBootstrap, withTransaction } from "@/lib/db/transaction";
+import type { Database } from "@/lib/db/types";
+import { slugify } from "@/lib/slug";
+import { type BootstrapInput, bootstrapInputSchema } from "@/lib/validation/bootstrap";
+
+export class BootstrapAlreadyCompletedError extends Error {
+  constructor() {
+    super("The group has already been created");
+    this.name = "BootstrapAlreadyCompletedError";
+  }
+}
+
+export type BootstrapResult = { groupId: string; profileId: string };
+
+/**
+ * Creates the group, its default settings and the first admin. The caller must have verified the
+ * bootstrap secret and the authenticated session before calling this.
+ */
+export async function bootstrapGroup(
+  db: Database,
+  input: BootstrapInput,
+): Promise<BootstrapResult> {
+  const { authUserId, displayName, groupName } = bootstrapInputSchema.parse(input);
+
+  return withTransaction(db, async (tx) => {
+    await lockBootstrap(tx);
+
+    const existing = await tx.select({ id: groups.id }).from(groups).limit(1);
+    if (existing.length > 0) {
+      throw new BootstrapAlreadyCompletedError();
+    }
+
+    const [profile] = await tx
+      .insert(profiles)
+      .values({ authUserId, displayName })
+      .onConflictDoUpdate({ target: profiles.authUserId, set: { updatedAt: new Date() } })
+      .returning({ id: profiles.id });
+
+    const [group] = await tx
+      .insert(groups)
+      .values({ name: groupName, slug: slugify(groupName) })
+      .returning({ id: groups.id });
+
+    await tx.insert(groupSettings).values({ groupId: group.id, updatedBy: profile.id });
+    await tx
+      .insert(memberships)
+      .values({ groupId: group.id, profileId: profile.id, role: "ADMIN" });
+
+    return { groupId: group.id, profileId: profile.id };
+  });
+}

@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: movie_night_test
+    ports:
+      - "54329:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d movie_night_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
