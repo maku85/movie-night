@@ -110,7 +110,7 @@ CREATE TABLE "memberships" (
 	"group_id" uuid NOT NULL,
 	"profile_id" uuid NOT NULL,
 	"role" "member_role" DEFAULT 'MEMBER' NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"joined_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "memberships_group_profile_unique" UNIQUE("group_id","profile_id")
 );
 --> statement-breakpoint

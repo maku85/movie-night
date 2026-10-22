@@ -1,5 +1,5 @@
 {
-  "id": "c5514b56-d881-4ef5-a61f-e4300d0da452",
+  "id": "9b125a98-4c24-4998-a662-f42afd750bd4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -837,8 +837,8 @@
           "notNull": true,
           "default": "'MEMBER'"
         },
-        "created_at": {
-          "name": "created_at",
+        "joined_at": {
+          "name": "joined_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,

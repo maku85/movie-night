@@ -38,7 +38,7 @@ export const memberships = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     role: memberRole("role").notNull().default("MEMBER"),
-    joinedAt: createdAt().$defaultFn(() => new Date()),
+    joinedAt: timestamptz("joined_at").notNull().defaultNow(),
   },
   (t) => [
     unique("memberships_group_profile_unique").on(t.groupId, t.profileId),
