@@ -46,6 +46,7 @@ import {
 } from "@/components/layout/page-skeletons";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
+import { CatalogViewToggle } from "@/components/movies/catalog-view";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieCard } from "@/components/movies/movie-card";
 import { MovieFacts } from "@/components/movies/movie-facts";
@@ -445,6 +446,10 @@ describe("page designs (D3)", () => {
     expect(html).toContain("nuova scheda");
     expect(html).toContain('rel="noopener noreferrer"');
     expect(renderToStaticMarkup(<MovieFacts extras={null} />)).toBe("");
+  });
+
+  it("the view switch is a labelled group of two toggle buttons", async () => {
+    expect(await violationsOf(<CatalogViewToggle />)).toEqual([]);
   });
 
   it("the share button has a visible name", async () => {

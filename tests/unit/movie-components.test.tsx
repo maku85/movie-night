@@ -67,6 +67,24 @@ describe("MovieCard", () => {
     expect(bare).not.toContain("Voto TMDB");
   });
 
+  it("carries the plot for the list view and one link for the whole card", () => {
+    const out = html(
+      <MovieCard
+        item={item({ overview: "Un gruppo di esploratori attraversa un cunicolo." })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    );
+    expect(out).toContain("Un gruppo di esploratori attraversa un cunicolo.");
+    // Hidden in the grid, shown by the list view's data attribute.
+    expect(out).toMatch(/hidden[^"]*group-data-\[catalog-view=list\]\/catalog:line-clamp-3/);
+    expect(out.match(/<a /g)).toHaveLength(1);
+    expect(out).toContain("after:inset-0");
+    expect(
+      html(<MovieCard item={item({ overview: "" })} directory={directory} viewerProfileId="me" />),
+    ).toContain("Trama non disponibile in italiano.");
+  });
+
   it("uses a second-level heading for the title, under the page's h1", () => {
     expect(html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />)).toContain(
       "<h2",

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
+import { CatalogViewToggle } from "@/components/movies/catalog-view";
+import { CatalogViewScope } from "@/components/movies/catalog-view-scope";
 import { requireMember } from "@/lib/auth/guards";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
@@ -35,9 +37,14 @@ export default async function CatalogPage({ searchParams }: PageProps<"/catalog"
       />
       <CatalogFilters query={query} genres={genres} />
       <ActiveFilters query={query} genres={genres} />
-      <Suspense key={JSON.stringify(query)} fallback={<ResultsSkeleton />}>
-        <CatalogResults access={access} query={query} />
-      </Suspense>
+      <div className="mb-4 flex justify-end">
+        <CatalogViewToggle />
+      </div>
+      <CatalogViewScope>
+        <Suspense key={JSON.stringify(query)} fallback={<ResultsSkeleton />}>
+          <CatalogResults access={access} query={query} />
+        </Suspense>
+      </CatalogViewScope>
     </>
   );
 }

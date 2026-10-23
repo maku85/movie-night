@@ -106,7 +106,8 @@ export async function CatalogResults({
           ? "In streaming sui servizi del gruppo"
           : `${page.totalResults} ${page.totalResults === 1 ? "risultato" : "risultati"}`}
       </p>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {/* The list view is one card per row, two from a wide screen. */}
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 group-data-[catalog-view=list]/catalog:grid-cols-1! group-data-[catalog-view=list]/catalog:gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 xl:group-data-[catalog-view=list]/catalog:grid-cols-2!">
         {page.items.map((item) => (
           <MovieCard
             key={item.tmdbId}

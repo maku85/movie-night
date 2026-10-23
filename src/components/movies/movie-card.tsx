@@ -15,10 +15,17 @@ import { MoviePoster } from "./movie-poster";
 import { ProviderBadges } from "./provider-badges";
 import { WatchlistButton } from "./watchlist-button";
 
+// The catalogue shows the same markup as a grid of posters or as a list of horizontal cards; the
+// choice lives in `data-catalog-view` on an ancestor (see catalog-view.tsx), so it needs no
+// second render and nothing flashes when it is restored. The `group-data-[catalog-view=list]/catalog`
+// classes are written out in full because Tailwind only generates what it finds spelled out.
+
 /**
  * Reading order, top to bottom: poster (the vote sits on it, the bookmark opposite), title, year
- * and runtime, where it can be watched, who proposed it. The title reserves two lines so the rows
- * line up across a grid row; the last two rows take space only when they have content.
+ * and runtime, the plot (list view only), where it can be watched, who proposed it. The whole card
+ * is one link, stretched over it from the title; the bookmark sits above that link. In the grid
+ * the title reserves two lines so the rows line up; the last two rows take space only when they
+ * have content.
  */
 export function MovieCard({
   item,
@@ -39,59 +46,64 @@ export function MovieCard({
   const showButton = item.availability === "ELIGIBLE" || proposedByMe;
 
   return (
-    <li className="relative flex flex-col gap-2">
-      <Link
-        href={`/movies/${item.tmdbId}`}
-        prefetch={false}
-        className="focus-visible:ring-ring flex flex-col gap-2 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
-      >
-        <div className="relative">
-          <MoviePoster
-            path={item.posterPath}
-            title={item.title}
-            decorative
-            transitionName={`poster-${item.tmdbId}`}
+    <li className="group-data-[catalog-view=list]/catalog:bg-card relative flex flex-col gap-2 group-data-[catalog-view=list]/catalog:flex-row group-data-[catalog-view=list]/catalog:gap-4 group-data-[catalog-view=list]/catalog:rounded-2xl group-data-[catalog-view=list]/catalog:border group-data-[catalog-view=list]/catalog:p-3">
+      <div className="relative group-data-[catalog-view=list]/catalog:w-24 group-data-[catalog-view=list]/catalog:shrink-0 sm:group-data-[catalog-view=list]/catalog:w-32">
+        <MoviePoster
+          path={item.posterPath}
+          title={item.title}
+          decorative
+          transitionName={`poster-${item.tmdbId}`}
+        />
+        {vote ? (
+          <span className="text-meta absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 font-semibold text-white tabular-nums">
+            <Star aria-hidden className="size-3 fill-amber-400 text-amber-400" />
+            <span className="sr-only">Voto TMDB </span>
+            {vote}
+          </span>
+        ) : null}
+        {showButton ? (
+          <WatchlistButton
+            variant="icon"
+            tmdbId={item.tmdbId}
+            movieId={item.movieId}
+            proposedByMe={proposedByMe}
+            className="absolute top-1.5 right-1.5 z-10"
           />
-          {vote ? (
-            <span className="text-meta absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 font-semibold text-white tabular-nums">
-              <Star aria-hidden className="size-3 fill-amber-400 text-amber-400" />
-              <span className="sr-only">Voto TMDB </span>
-              {vote}
-            </span>
-          ) : null}
-        </div>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="px-0.5">
-          <h2 className="line-clamp-2 min-h-[2.5rem] text-sm leading-tight font-medium">
-            {item.title}
+          <h2 className="line-clamp-2 min-h-[2.5rem] text-sm leading-tight font-medium group-data-[catalog-view=list]/catalog:min-h-0 group-data-[catalog-view=list]/catalog:text-base">
+            <Link
+              href={`/movies/${item.tmdbId}`}
+              prefetch={false}
+              className="focus-visible:after:ring-ring outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2"
+            >
+              {item.title}
+            </Link>
           </h2>
           <p className="text-muted-foreground text-meta h-5 truncate tabular-nums">{meta}</p>
         </div>
-      </Link>
-      {showButton ? (
-        <WatchlistButton
-          variant="icon"
-          tmdbId={item.tmdbId}
-          movieId={item.movieId}
-          proposedByMe={proposedByMe}
-          className="absolute top-1.5 right-1.5"
-        />
-      ) : null}
-      <div className="flex items-start px-0.5 empty:hidden">
-        {item.availability === "ELIGIBLE" ? (
-          <ProviderBadges offers={item.offers} directory={directory} />
-        ) : (
-          <AvailabilityStatus availability={item.availability} />
-        )}
-      </div>
-      {item.proposers.length > 0 ? (
-        <div className="flex min-w-0 items-center gap-2 px-0.5">
-          <AvatarStack names={item.proposers.map((p) => p.displayName)} />
-          {proposedBy ? <span className="sr-only">{proposedBy}</span> : null}
-          <span aria-hidden className="text-muted-foreground text-meta min-w-0 truncate">
-            {proposersSummary(item.proposers, viewerProfileId)}
-          </span>
+        <p className="text-muted-foreground hidden px-0.5 text-sm group-data-[catalog-view=list]/catalog:line-clamp-3 sm:group-data-[catalog-view=list]/catalog:line-clamp-4">
+          {item.overview || "Trama non disponibile in italiano."}
+        </p>
+        <div className="flex items-start px-0.5 empty:hidden">
+          {item.availability === "ELIGIBLE" ? (
+            <ProviderBadges offers={item.offers} directory={directory} />
+          ) : (
+            <AvailabilityStatus availability={item.availability} />
+          )}
         </div>
-      ) : null}
+        {item.proposers.length > 0 ? (
+          <div className="flex min-w-0 items-center gap-2 px-0.5">
+            <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+            {proposedBy ? <span className="sr-only">{proposedBy}</span> : null}
+            <span aria-hidden className="text-muted-foreground text-meta min-w-0 truncate">
+              {proposersSummary(item.proposers, viewerProfileId)}
+            </span>
+          </div>
+        ) : null}
+      </div>
     </li>
   );
 }
