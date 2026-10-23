@@ -62,6 +62,60 @@ async function storeAvailability(
 }
 
 /**
+ * What the cache knows, with no call to TMDB. A movie with a fresh check has its offers (possibly
+ * none); anything else is absent from the result and must be treated as unknown.
+ */
+export async function readFreshOffers(
+  db: Database,
+  movieIds: readonly string[],
+  region: string,
+  now: Date,
+): Promise<Map<string, Offer[]>> {
+  const result = new Map<string, Offer[]>();
+  if (movieIds.length === 0) {
+    return result;
+  }
+  const regionCode = region.toUpperCase();
+
+  const fresh = await db
+    .select({ movieId: movieAvailabilityChecks.movieId })
+    .from(movieAvailabilityChecks)
+    .where(
+      and(
+        inArray(movieAvailabilityChecks.movieId, [...movieIds]),
+        eq(movieAvailabilityChecks.region, regionCode),
+        gt(movieAvailabilityChecks.expiresAt, now),
+      ),
+    );
+  const freshIds = fresh.map((row) => row.movieId);
+  if (freshIds.length === 0) {
+    return result;
+  }
+
+  const cached = await db
+    .select()
+    .from(movieAvailabilityCache)
+    .where(
+      and(
+        inArray(movieAvailabilityCache.movieId, freshIds),
+        eq(movieAvailabilityCache.region, regionCode),
+      ),
+    );
+  for (const id of freshIds) {
+    result.set(id, []);
+  }
+  for (const row of cached) {
+    if (isMonetizationType(row.monetizationType)) {
+      result.get(row.movieId)?.push({
+        providerId: row.providerId,
+        monetizationType: row.monetizationType,
+      });
+    }
+  }
+  return result;
+}
+
+/**
  * The streaming offers of each movie in a region, from the cache while it is fresh and from TMDB
  * otherwise. `null` means "could not be checked": a missing or expired cache entry never counts
  * as availability, and neither does a TMDB failure.
@@ -72,49 +126,16 @@ export async function getOffersForMovies(
   movieRefs: readonly MovieRef[],
   { region, now = new Date(), concurrency = DEFAULT_CONCURRENCY }: Options,
 ): Promise<Map<string, Offer[] | null>> {
-  const result = new Map<string, Offer[] | null>();
-  if (movieRefs.length === 0) {
-    return result;
-  }
   const regionCode = region.toUpperCase();
-  const ids = movieRefs.map((m) => m.id);
+  const fresh = await readFreshOffers(
+    db,
+    movieRefs.map((m) => m.id),
+    regionCode,
+    now,
+  );
+  const result = new Map<string, Offer[] | null>(fresh);
 
-  const fresh = await db
-    .select({ movieId: movieAvailabilityChecks.movieId })
-    .from(movieAvailabilityChecks)
-    .where(
-      and(
-        inArray(movieAvailabilityChecks.movieId, ids),
-        eq(movieAvailabilityChecks.region, regionCode),
-        gt(movieAvailabilityChecks.expiresAt, now),
-      ),
-    );
-  const freshIds = new Set(fresh.map((row) => row.movieId));
-
-  if (freshIds.size > 0) {
-    const cached = await db
-      .select()
-      .from(movieAvailabilityCache)
-      .where(
-        and(
-          inArray(movieAvailabilityCache.movieId, [...freshIds]),
-          eq(movieAvailabilityCache.region, regionCode),
-        ),
-      );
-    for (const id of freshIds) {
-      result.set(id, []);
-    }
-    for (const row of cached) {
-      if (isMonetizationType(row.monetizationType)) {
-        result.get(row.movieId)?.push({
-          providerId: row.providerId,
-          monetizationType: row.monetizationType,
-        });
-      }
-    }
-  }
-
-  const stale = movieRefs.filter((m) => !freshIds.has(m.id));
+  const stale = movieRefs.filter((m) => !fresh.has(m.id));
   await mapLimit(stale, concurrency, async (movie) => {
     try {
       const offers = await client.getMovieWatchProviders(movie.tmdbId, regionCode);

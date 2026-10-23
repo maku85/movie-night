@@ -6,7 +6,7 @@ import { DomainError } from "@/lib/errors";
 import type { Availability } from "@/lib/tmdb/eligibility";
 import type { Offer, TmdbClient } from "@/lib/tmdb/types";
 import { type Actor, assertMember } from "./authorization";
-import { evaluateMovies, loadMovieStates } from "./eligibility-service";
+import { assertEligible, evaluateMovies, loadMovieStates } from "./eligibility-service";
 import { loadGroupContext } from "./group-context-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
 
@@ -76,31 +76,20 @@ export async function addToWatchlist(
   const context = await loadGroupContext(db, actor.groupId);
   const evaluation = (await evaluateMovies(db, client, context, [movie], now)).get(movie.id);
 
-  switch (evaluation?.availability) {
-    case "WATCHED":
-      throw new DomainError("MOVIE_ALREADY_WATCHED", "The group already watched this movie");
-    case "ACTIVE":
-      throw new DomainError("MOVIE_ALREADY_SELECTED", "This movie is the current selection");
-    case "NOT_AVAILABLE":
-      throw new DomainError("MOVIE_NOT_AVAILABLE", "Not available on the group's services");
-    case "UNKNOWN":
-    case undefined:
-      throw new DomainError("CATALOG_UNAVAILABLE", "Availability could not be verified");
-    case "ELIGIBLE":
-      break;
-  }
+  assertEligible(evaluation?.availability);
 
   return withTransaction(db, async (tx) => {
     await lockGroup(tx, actor.groupId);
     await assertMember(tx, actor);
 
     const states = await loadMovieStates(tx, actor.groupId, [movie.id]);
-    if (states.watched.has(movie.id)) {
-      throw new DomainError("MOVIE_ALREADY_WATCHED", "The group already watched this movie");
-    }
-    if (states.active.has(movie.id)) {
-      throw new DomainError("MOVIE_ALREADY_SELECTED", "This movie is the current selection");
-    }
+    assertEligible(
+      states.watched.has(movie.id)
+        ? "WATCHED"
+        : states.active.has(movie.id)
+          ? "ACTIVE"
+          : "ELIGIBLE",
+    );
 
     const [created] = await tx
       .insert(watchlistEntries)
@@ -217,6 +206,16 @@ export async function getMemberWatchlist(
  * be picked right now (not on the group's services, availability unknown, current selection) are
  * listed apart, so nobody wonders where a proposal went.
  */
+/** Every movie someone in the group proposed, once. */
+export async function listProposedMovies(db: Database, groupId: string): Promise<MovieRow[]> {
+  const rows = await db
+    .selectDistinct({ movie: movies })
+    .from(watchlistEntries)
+    .innerJoin(movies, eq(movies.id, watchlistEntries.movieId))
+    .where(eq(watchlistEntries.groupId, groupId));
+  return rows.map((row) => row.movie);
+}
+
 export async function getSharedPool(
   db: Database,
   client: TmdbClient,

@@ -14,6 +14,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/integration/**/*.test.ts"],
     globalSetup: ["tests/integration/global-setup.ts"],
+    setupFiles: ["tests/integration/setup.ts"],
     // All files share one database.
     fileParallelism: false,
     testTimeout: 20_000,

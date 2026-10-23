@@ -6,7 +6,7 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Neon PostgreSQ
 
 ## Status
 
-Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) 4 (TMDB catalog) and 5 (watchlists) are done; the selection engine comes next.
+Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) 4 (TMDB catalog) and 5 (watchlists) and 6 (selection engine) are done; the screening lifecycle comes next.
 
 ## Requirements
 
@@ -82,3 +82,28 @@ TMDB data is cached: availability for 12 hours, movie details for 7 days.
 ### Proposing movies
 
 In the catalog, each movie that is available on the group's services has an "Aggiungi alla mia lista" button. The "Liste" page shows your own proposals and the shared list: the movies the draw can pick from, with who proposed each (the weight of a movie is the number of people who proposed it). Proposals that are not available anymore are listed apart and stay out of the draw.
+
+### Drawing the movie of the week
+
+The admin screen with the draw button arrives in a later phase. Until then, signed in as admin, in the browser console:
+
+```js
+// Draw with the group's method (weighted by default). Add { scheduledFor: "2026-11-05T21:00:00+01:00" } to pick the date.
+fetch("/api/admin/selections/draw", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: "{}",
+}).then((r) => r.json());
+
+// Or pick a movie by hand (TMDB id; it must be available on the group's services)
+fetch("/api/admin/selections/choose", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ tmdbId: 157336 }),
+}).then((r) => r.json());
+
+// Every attempt so far, including the ones that selected nothing
+fetch("/api/admin/selections").then((r) => r.json());
+```
+
+With the weighted method a movie's chance is its number of proposers divided by the total. If a movie is already selected the answer is a 409 with that movie.

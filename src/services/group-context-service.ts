@@ -9,6 +9,10 @@ export type GroupContext = {
   groupId: string;
   region: string;
   includeRentals: boolean;
+  selectionMethod: "WEIGHTED" | "UNIFORM" | "ADMIN_CHOICE";
+  timeZone: string;
+  /** The group's usual screening slot, when configured. */
+  screeningSlot: { dayOfWeek: number; time: string } | null;
   allowedTypes: MonetizationType[];
   providers: { id: number; name: string }[];
   providerIds: Set<number>;
@@ -33,6 +37,12 @@ export async function loadGroupContext(db: Database, groupId: string): Promise<G
     groupId,
     region: settings.countryCode.toUpperCase(),
     includeRentals: settings.includeRentals,
+    selectionMethod: settings.selectionMethod,
+    timeZone: settings.timezone,
+    screeningSlot:
+      settings.screeningDayOfWeek !== null && settings.screeningTime !== null
+        ? { dayOfWeek: settings.screeningDayOfWeek, time: settings.screeningTime }
+        : null,
     allowedTypes: allowedMonetizationTypes(settings.includeRentals),
     providers: rows,
     providerIds: new Set(rows.map((row) => row.id)),

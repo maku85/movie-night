@@ -63,6 +63,7 @@ test.describe("API without a session", () => {
       "/api/movies/157336",
       "/api/providers",
       "/api/watchlist",
+      "/api/admin/selections",
       "/api/candidates",
       "/api/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
     ]) {
@@ -100,6 +101,23 @@ test.describe("API without a session", () => {
       headers: foreign,
     });
     expect(remove.status()).toBe(403);
+  });
+
+  test("nobody can start a selection from another origin or without a session", async ({
+    request,
+  }) => {
+    for (const path of ["/api/admin/selections/draw", "/api/admin/selections/choose"]) {
+      const foreign = await request.post(path, {
+        data: { tmdbId: 157336 },
+        headers: { origin: "https://evil.example" },
+      });
+      expect(foreign.status(), path).toBe(403);
+      const signedOut = await request.post(path, {
+        data: { tmdbId: 157336 },
+        headers: { origin: "http://localhost:3100" },
+      });
+      expect(signedOut.status(), path).toBe(401);
+    }
   });
 
   test("proposals need a session", async ({ request }) => {

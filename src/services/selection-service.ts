@@ -1,0 +1,400 @@
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { movies, profiles, screeningEvents, screenings, selectionRuns } from "@/lib/db/schema";
+import { lockGroup, withTransaction } from "@/lib/db/transaction";
+import type { Database } from "@/lib/db/types";
+import { DomainError } from "@/lib/errors";
+import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
+import { buildCandidatePool, pickUniform, pickWeighted, totalWeight } from "@/lib/selection/pool";
+import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
+import type { TmdbClient } from "@/lib/tmdb/types";
+import { recordAudit } from "./audit-service";
+import { type Actor, assertAdmin } from "./authorization";
+import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
+import { type GroupContext, loadGroupContext } from "./group-context-service";
+import { ensureMovieDetails, type MovieRow } from "./movie-service";
+import { listProposedMovies, loadProposers, type Proposer } from "./watchlist-service";
+
+type Deps = { now?: Date; randomInt?: RandomInt };
+
+const ACTIVE_STATUSES = ["SELECTED", "POSTPONED"] as const;
+const PAST_TOLERANCE_MS = 5 * 60 * 1000;
+const MAX_DAYS_AHEAD = 400;
+
+export type ScreeningSummary = {
+  id: string;
+  movieId: string;
+  tmdbId: number;
+  title: string;
+  status: "SELECTED" | "POSTPONED" | "WATCHED" | "CANCELLED";
+  selectionMethod: "WEIGHTED" | "UNIFORM" | "ADMIN_CHOICE";
+  selectionSource: "MANUAL" | "ADMIN";
+  selectedAt: Date;
+  scheduledFor: Date | null;
+  selectedBy: string | null;
+};
+
+export type SelectionOutcome =
+  | { outcome: "SELECTED"; screening: ScreeningSummary; runId: string }
+  | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string };
+
+const summaryColumns = {
+  id: screenings.id,
+  movieId: screenings.movieId,
+  tmdbId: movies.tmdbId,
+  title: movies.title,
+  status: screenings.status,
+  selectionMethod: screenings.selectionMethod,
+  selectionSource: screenings.selectionSource,
+  selectedAt: screenings.selectedAt,
+  scheduledFor: screenings.scheduledFor,
+  selectedBy: screenings.selectedBy,
+};
+
+async function activeScreening(db: Database, groupId: string): Promise<ScreeningSummary | null> {
+  const [row] = await db
+    .select(summaryColumns)
+    .from(screenings)
+    .innerJoin(movies, eq(movies.id, screenings.movieId))
+    .where(and(eq(screenings.groupId, groupId), inArray(screenings.status, ACTIVE_STATUSES)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** The 409 for "there is already a current screening", carrying that screening. */
+function activeConflict(screening: ScreeningSummary): DomainError {
+  return new DomainError("SCREENING_ACTIVE", "A screening is already selected", { screening });
+}
+
+function assertScheduleDate(date: Date, now: Date): void {
+  const tooEarly = date.getTime() < now.getTime() - PAST_TOLERANCE_MS;
+  const tooLate = date.getTime() > now.getTime() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000;
+  if (Number.isNaN(date.getTime()) || tooEarly || tooLate) {
+    throw new DomainError("VALIDATION_ERROR", "scheduledFor must be a date within the next year");
+  }
+}
+
+/** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
+function screeningDate(context: GroupContext, requested: Date | undefined, now: Date): Date | null {
+  if (requested) {
+    return requested;
+  }
+  return context.screeningSlot
+    ? nextOccurrence({ ...context.screeningSlot, timeZone: context.timeZone }, now)
+    : null;
+}
+
+type NewScreening = {
+  actor: Actor;
+  movie: MovieRow;
+  method: "WEIGHTED" | "UNIFORM" | "ADMIN_CHOICE";
+  source: "MANUAL" | "ADMIN";
+  scheduledFor: Date | null;
+  proposers: Proposer[];
+  weight: number | null;
+  poolSize: number | null;
+  totalWeight: number | null;
+  now: Date;
+};
+
+/** Writes the screening, the run and the event (with the proposers' snapshot) in one go. */
+async function recordSelection(tx: Database, input: NewScreening): Promise<SelectionOutcome> {
+  const { actor, movie, now } = input;
+  // A second active screening is impossible: the unique index forbids it, and any other writer
+  // inserting a screening for this group waits on the group row that this transaction holds locked.
+  const [created] = await tx
+    .insert(screenings)
+    .values({
+      groupId: actor.groupId,
+      movieId: movie.id,
+      status: "SELECTED",
+      selectionMethod: input.method,
+      selectionSource: input.source,
+      selectedAt: now,
+      scheduledFor: input.scheduledFor,
+      selectedBy: actor.profileId,
+    })
+    .returning({ id: screenings.id });
+  const screeningId = created.id;
+
+  const [run] = await tx
+    .insert(selectionRuns)
+    .values({
+      groupId: actor.groupId,
+      triggeredBy: actor.profileId,
+      status: "COMPLETED",
+      screeningId,
+      finishedAt: now,
+    })
+    .returning({ id: selectionRuns.id });
+
+  await tx.insert(screeningEvents).values({
+    screeningId,
+    actorProfileId: actor.profileId,
+    eventType: "SELECTED",
+    previousStatus: null,
+    newStatus: "SELECTED",
+    // The proposers are frozen here: history must not change when watchlists do.
+    payload: {
+      method: input.method,
+      source: input.source,
+      scheduledFor: input.scheduledFor?.toISOString() ?? null,
+      weight: input.weight,
+      poolSize: input.poolSize,
+      totalWeight: input.totalWeight,
+      proposers: input.proposers,
+    },
+    createdAt: now,
+  });
+
+  await recordAudit(tx, {
+    groupId: actor.groupId,
+    actorProfileId: actor.profileId,
+    action: input.source === "ADMIN" ? "selection.chosen" : "selection.drawn",
+    entityType: "screening",
+    entityId: screeningId,
+    details: { movieId: movie.id, method: input.method },
+  });
+
+  const [screening] = await tx
+    .select(summaryColumns)
+    .from(screenings)
+    .innerJoin(movies, eq(movies.id, screenings.movieId))
+    .where(eq(screenings.id, screeningId));
+  return { outcome: "SELECTED", screening, runId: run.id };
+}
+
+/**
+ * Draws the movie of the week with the group's method (weighted or uniform). Availability is
+ * refreshed from TMDB first, outside any transaction; inside the transaction the pool is rebuilt
+ * from the database under the group lock, so the result reflects the state at the moment of the
+ * draw. An empty pool records a skipped run and creates nothing.
+ */
+export async function drawMovie(
+  db: Database,
+  client: TmdbClient,
+  actor: Actor,
+  input: { scheduledFor?: Date } = {},
+  { now = new Date(), randomInt = secureRandomInt }: Deps = {},
+): Promise<SelectionOutcome> {
+  await assertAdmin(db, actor);
+  if (input.scheduledFor) {
+    assertScheduleDate(input.scheduledFor, now);
+  }
+
+  // Cheap refusals first, so TMDB is not called for a draw that cannot happen.
+  const before = await loadGroupContext(db, actor.groupId);
+  if (before.selectionMethod === "ADMIN_CHOICE") {
+    throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
+  }
+  const current = await activeScreening(db, actor.groupId);
+  if (current) {
+    throw activeConflict(current);
+  }
+
+  await evaluateMovies(db, client, before, await listProposedMovies(db, actor.groupId), now);
+
+  const result = await withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertAdmin(tx, actor);
+
+    const context = await loadGroupContext(tx, actor.groupId);
+    const method = context.selectionMethod;
+    if (method === "ADMIN_CHOICE") {
+      throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
+    }
+    const active = await activeScreening(tx, actor.groupId);
+    if (active) {
+      throw activeConflict(active);
+    }
+
+    const proposed = await listProposedMovies(tx, actor.groupId);
+    const evaluations = await evaluateFromCache(tx, context, proposed, now);
+    const proposers = await loadProposers(
+      tx,
+      actor.groupId,
+      proposed.map((movie) => movie.id),
+    );
+    const pool = buildCandidatePool(
+      proposed.map((movie) => ({
+        movieId: movie.id,
+        proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
+        eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE",
+      })),
+      method,
+    );
+
+    if (pool.length === 0) {
+      const unverified = proposed.some(
+        (movie) => evaluations.get(movie.id)?.availability === "UNKNOWN",
+      );
+      const [run] = await tx
+        .insert(selectionRuns)
+        .values({
+          groupId: actor.groupId,
+          triggeredBy: actor.profileId,
+          status: unverified ? "FAILED" : "SKIPPED",
+          reason: unverified ? "AVAILABILITY_UNVERIFIED" : "NO_ELIGIBLE_CANDIDATES",
+          finishedAt: now,
+        })
+        .returning({ id: selectionRuns.id });
+      return { kind: unverified ? ("UNVERIFIED" as const) : ("SKIPPED" as const), runId: run.id };
+    }
+
+    const winner =
+      method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt);
+    const movie = proposed.find((m) => m.id === winner.movieId);
+    if (!movie) {
+      throw new Error("The winner is not among the proposed movies");
+    }
+    return {
+      kind: "SELECTED" as const,
+      selection: await recordSelection(tx, {
+        actor,
+        movie,
+        method,
+        source: "MANUAL",
+        scheduledFor: screeningDate(context, input.scheduledFor, now),
+        proposers: proposers.get(movie.id) ?? [],
+        weight: winner.weight,
+        poolSize: pool.length,
+        totalWeight: totalWeight(pool),
+        now,
+      }),
+    };
+  });
+
+  if (result.kind === "SELECTED") {
+    return result.selection;
+  }
+  if (result.kind === "UNVERIFIED") {
+    throw new DomainError(
+      "CATALOG_UNAVAILABLE",
+      "Availability could not be verified for any proposal",
+    );
+  }
+  return { outcome: "SKIPPED", reason: "NO_ELIGIBLE_CANDIDATES", runId: result.runId };
+}
+
+/**
+ * The admin picks a specific movie, whatever the group's method. It must be eligible (on the
+ * group's services, not watched, not the current selection) but does not have to be proposed.
+ */
+export async function chooseMovie(
+  db: Database,
+  client: TmdbClient,
+  actor: Actor,
+  input: { tmdbId: number; scheduledFor?: Date },
+  { now = new Date() }: Deps = {},
+): Promise<SelectionOutcome> {
+  await assertAdmin(db, actor);
+  if (input.scheduledFor) {
+    assertScheduleDate(input.scheduledFor, now);
+  }
+
+  const before = await loadGroupContext(db, actor.groupId);
+  const current = await activeScreening(db, actor.groupId);
+  if (current) {
+    throw activeConflict(current);
+  }
+
+  const movie = await ensureMovieDetails(db, client, input.tmdbId, { now });
+  assertEligible(
+    (await evaluateMovies(db, client, before, [movie], now)).get(movie.id)?.availability,
+  );
+
+  return withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertAdmin(tx, actor);
+
+    const context = await loadGroupContext(tx, actor.groupId);
+    const active = await activeScreening(tx, actor.groupId);
+    if (active) {
+      throw activeConflict(active);
+    }
+    assertEligible(
+      (await evaluateFromCache(tx, context, [movie], now)).get(movie.id)?.availability,
+    );
+
+    const proposers = (await loadProposers(tx, actor.groupId, [movie.id])).get(movie.id) ?? [];
+    return recordSelection(tx, {
+      actor,
+      movie,
+      method: "ADMIN_CHOICE",
+      source: "ADMIN",
+      scheduledFor: screeningDate(context, input.scheduledFor, now),
+      proposers,
+      weight: null,
+      poolSize: null,
+      totalWeight: null,
+      now,
+    });
+  });
+}
+
+export type SelectionHistoryItem = {
+  runId: string;
+  status: "STARTED" | "COMPLETED" | "SKIPPED" | "FAILED";
+  reason: string | null;
+  createdAt: Date;
+  triggeredByName: string | null;
+  screening: {
+    id: string;
+    tmdbId: number;
+    title: string;
+    status: ScreeningSummary["status"];
+    selectionMethod: ScreeningSummary["selectionMethod"];
+    selectionSource: ScreeningSummary["selectionSource"];
+    scheduledFor: Date | null;
+  } | null;
+};
+
+/** Every attempt to select a movie, newest first, including the ones that selected nothing. */
+export async function listSelectionHistory(
+  db: Database,
+  actor: Actor,
+  { limit = 50 }: { limit?: number } = {},
+): Promise<SelectionHistoryItem[]> {
+  await assertAdmin(db, actor);
+  const rows = await db
+    .select({
+      runId: selectionRuns.id,
+      status: selectionRuns.status,
+      reason: selectionRuns.reason,
+      createdAt: selectionRuns.createdAt,
+      triggeredByName: profiles.displayName,
+      screeningId: screenings.id,
+      tmdbId: movies.tmdbId,
+      title: movies.title,
+      screeningStatus: screenings.status,
+      selectionMethod: screenings.selectionMethod,
+      selectionSource: screenings.selectionSource,
+      scheduledFor: screenings.scheduledFor,
+    })
+    .from(selectionRuns)
+    .leftJoin(profiles, eq(profiles.id, selectionRuns.triggeredBy))
+    .leftJoin(screenings, eq(screenings.id, selectionRuns.screeningId))
+    .leftJoin(movies, eq(movies.id, screenings.movieId))
+    .where(eq(selectionRuns.groupId, actor.groupId))
+    .orderBy(desc(selectionRuns.createdAt))
+    .limit(Math.min(Math.max(limit, 1), 200));
+
+  return rows.map((row) => ({
+    runId: row.runId,
+    status: row.status,
+    reason: row.reason,
+    createdAt: row.createdAt,
+    triggeredByName: row.triggeredByName,
+    screening:
+      row.screeningId && row.tmdbId !== null && row.title && row.screeningStatus
+        ? {
+            id: row.screeningId,
+            tmdbId: row.tmdbId,
+            title: row.title,
+            status: row.screeningStatus,
+            selectionMethod: row.selectionMethod ?? "WEIGHTED",
+            selectionSource: row.selectionSource ?? "MANUAL",
+            scheduledFor: row.scheduledFor,
+          }
+        : null,
+  }));
+}

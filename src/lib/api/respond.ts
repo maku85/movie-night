@@ -50,10 +50,16 @@ export function errorResponse(error: unknown): Response {
   });
 }
 
-export async function readJson<T>(request: Request, schema: ZodType<T>): Promise<T> {
+/** Parses a JSON body. With `allowEmpty`, no body at all counts as `{}`. */
+export async function readJson<T>(
+  request: Request,
+  schema: ZodType<T>,
+  { allowEmpty = false }: { allowEmpty?: boolean } = {},
+): Promise<T> {
   let body: unknown;
   try {
-    body = await request.json();
+    const text = await request.text();
+    body = text.trim() === "" && allowEmpty ? {} : JSON.parse(text);
   } catch {
     throw new DomainError("VALIDATION_ERROR", "Request body must be valid JSON");
   }
