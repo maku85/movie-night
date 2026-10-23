@@ -240,6 +240,16 @@ describe("shared building blocks", () => {
     pathname.current = "/catalog";
   });
 
+  it("the bar lights up Profilo on the profile and on every administration page", () => {
+    for (const path of ["/profile", "/admin", "/admin/members", "/admin/audit"]) {
+      pathname.current = path;
+      const bar = renderToStaticMarkup(<BottomNav />);
+      expect(bar.match(/aria-current="page"/g), path).toHaveLength(1);
+      expect(bar, path).toMatch(/aria-current="page"[^>]*>.*Profilo/);
+    }
+    pathname.current = "/catalog";
+  });
+
   it("the page header can hold an action with a name", async () => {
     const page = (
       <PageHeader

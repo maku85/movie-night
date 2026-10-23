@@ -21,8 +21,16 @@ const items: NavItem[] = [
   { href: "/profile", label: "Profilo", icon: User, solid: true },
 ];
 
+/** The administration is reached from the profile (G8), so `/admin/*` lights up Profilo. */
+const SECTION_PREFIXES: Record<string, readonly string[]> = { "/profile": ["/profile", "/admin"] };
+
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return (SECTION_PREFIXES[href] ?? [href]).some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 /** A bar at the bottom on phones, at the top from 1024 px. */
