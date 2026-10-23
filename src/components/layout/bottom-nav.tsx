@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils";
 type NavItem = { href: string; label: string; icon: LucideIcon; solid: boolean };
 
 // Admins reach /admin from the Home header and from the profile (G8), so the bar is the same for everyone.
-// `solid` icons read well when filled; the clock of History would turn into a blob.
+// `solid` icons read well when filled; the film reel and the clock of History would turn into blobs.
 const items: NavItem[] = [
   { href: "/", label: "Home", icon: Home, solid: true },
-  { href: "/catalog", label: "Catalogo", icon: Film, solid: true },
+  { href: "/catalog", label: "Catalogo", icon: Film, solid: false },
   { href: "/watchlist", label: "Liste", icon: ListVideo, solid: false },
   { href: "/history", label: "Storico", icon: History, solid: false },
   { href: "/profile", label: "Profilo", icon: User, solid: true },
