@@ -36,3 +36,137 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
 export function auditLabel(action: string): string {
   return (AUDIT_LABELS as Record<string, string>)[action] ?? action;
 }
+
+const ENTITY_LABELS: Record<string, string> = {
+  group: "Gruppo",
+  group_settings: "Impostazioni",
+  invitation: "Invito",
+  membership: "Membro",
+  screening: "Proiezione",
+};
+
+export function auditEntityLabel(entityType: string): string {
+  return ENTITY_LABELS[entityType] ?? entityType;
+}
+
+const METHOD_LABELS: Record<string, string> = {
+  WEIGHTED: "Estrazione ponderata",
+  UNIFORM: "Estrazione uniforme",
+  ADMIN_CHOICE: "Scelta diretta dell’admin",
+};
+
+const ROLE_LABELS: Record<string, string> = { ADMIN: "Amministratore", MEMBER: "Membro" };
+
+const SETTING_LABELS: Record<string, string> = {
+  selectionMethod: "Metodo di selezione",
+  includeRentals: "Noleggio e acquisto",
+  screeningDayOfWeek: "Giorno della serata",
+  screeningTime: "Ora della serata",
+};
+
+export type AuditDetail = { label: string; value: string };
+
+function settingValue(key: string, value: unknown, formatWeekday: (day: number) => string) {
+  if (value === null || value === undefined) {
+    return "Non impostato";
+  }
+  if (key === "selectionMethod") {
+    return METHOD_LABELS[String(value)] ?? String(value);
+  }
+  if (key === "includeRentals") {
+    return value ? "Sì" : "No";
+  }
+  if (key === "screeningDayOfWeek" && typeof value === "number") {
+    return formatWeekday(value);
+  }
+  return String(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The details of an audit entry as readable lines. Ids carry no meaning for a reader, so only
+ * what a person can act on is shown; dates and weekdays are formatted by the caller.
+ */
+export function auditDetails(
+  action: string,
+  details: Record<string, unknown>,
+  format: { dateTime: (iso: string) => string; weekday: (day: number) => string },
+): AuditDetail[] {
+  const lines: AuditDetail[] = [];
+  const date = (value: unknown) =>
+    typeof value === "string" ? format.dateTime(value) : "Non impostata";
+  switch (action) {
+    case "member.role_changed":
+      lines.push({
+        label: "Ruolo",
+        value: `${ROLE_LABELS[String(details.from)] ?? details.from} → ${ROLE_LABELS[String(details.to)] ?? details.to}`,
+      });
+      break;
+    case "member.removed":
+      if (details.role) {
+        lines.push({
+          label: "Ruolo",
+          value: ROLE_LABELS[String(details.role)] ?? String(details.role),
+        });
+      }
+      break;
+    case "invitation.created":
+      if (typeof details.expiresAt === "string") {
+        lines.push({ label: "Scade", value: format.dateTime(details.expiresAt) });
+      }
+      break;
+    case "selection.drawn":
+    case "selection.chosen":
+      if (details.method) {
+        lines.push({
+          label: "Metodo",
+          value: METHOD_LABELS[String(details.method)] ?? String(details.method),
+        });
+      }
+      break;
+    case "screening.postponed":
+      lines.push(
+        { label: "Da", value: date(details.from) },
+        { label: "A", value: date(details.to) },
+      );
+      break;
+    case "screening.watched":
+      if (typeof details.watchedAt === "string") {
+        lines.push({ label: "Visto il", value: format.dateTime(details.watchedAt) });
+      }
+      break;
+    case "screening.cancelled":
+      if (typeof details.reason === "string" && details.reason) {
+        lines.push({ label: "Motivo", value: details.reason });
+      }
+      break;
+    case "providers.updated": {
+      const added = Array.isArray(details.added) ? details.added.length : 0;
+      const removed = Array.isArray(details.removed) ? details.removed.length : 0;
+      if (added > 0) {
+        lines.push({ label: "Aggiunti", value: String(added) });
+      }
+      if (removed > 0) {
+        lines.push({ label: "Rimossi", value: String(removed) });
+      }
+      break;
+    }
+    case "settings.updated":
+      if (isRecord(details.changes)) {
+        for (const [key, change] of Object.entries(details.changes)) {
+          if (!isRecord(change)) {
+            continue;
+          }
+          lines.push({
+            label: SETTING_LABELS[key] ?? key,
+            value: `${settingValue(key, change.from, format.weekday)} → ${settingValue(key, change.to, format.weekday)}`,
+          });
+        }
+      }
+      break;
+  }
+  return lines;
+}
