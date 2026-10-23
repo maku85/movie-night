@@ -132,8 +132,9 @@
   }
 }
 
+/* `backwards`, not `both`: a held transform would make <main> the containing block of every fixed descendant (the sticky save bar). */
 @utility animate-page-in {
-  animation: page-in 200ms ease-out both;
+  animation: page-in 200ms ease-out backwards;
 }
 
 @utility animate-shimmer {

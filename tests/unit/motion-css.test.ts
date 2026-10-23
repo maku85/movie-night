@@ -31,6 +31,12 @@ describe("motion in globals.css (G3)", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("does not hold the page-in transform once it ends", () => {
+    const utility = css.match(/@utility animate-page-in\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(utility).toMatch(/animation:\s*page-in\b/);
+    expect(utility).not.toMatch(/\b(?:both|forwards)\b/);
+  });
+
   it("never transitions layout properties", () => {
     expect(css).not.toMatch(
       /transition(?:-property)?\s*:[^;]*\b(?:width|height|top|left|margin|padding)\b/,
