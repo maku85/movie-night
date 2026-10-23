@@ -129,7 +129,8 @@ export async function postponeScreening(
     return {
       values: {
         scheduledFor: input.scheduledFor,
-        originalScheduledFor: current.originalScheduledFor ?? current.scheduledFor,
+        originalScheduledFor:
+          current.status === "SELECTED" ? current.scheduledFor : current.originalScheduledFor,
       },
       eventType: "POSTPONED",
       eventPayload: {

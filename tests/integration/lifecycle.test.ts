@@ -183,6 +183,24 @@ describe("postponeScreening", () => {
     expect((event.payload as { previousScheduledFor: unknown }).previousScheduledFor).toBeNull();
   });
 
+  it("keeps the original date empty after repeated postponements", async () => {
+    const world = await setup();
+    const selected = await select(world, DUNE, null);
+    await postponeScreening(db, world.admin, selected.id, { scheduledFor: SECOND }, { now: NOW });
+
+    const again = await postponeScreening(
+      db,
+      world.admin,
+      selected.id,
+      { scheduledFor: THIRD },
+      { now: NOW },
+    );
+
+    expect(again.scheduledFor?.toISOString()).toBe(THIRD.toISOString());
+    expect(again.originalScheduledFor).toBeNull();
+    expect(await events(selected.id)).toHaveLength(3);
+  });
+
   it("refuses dates that make no sense and changes nothing", async () => {
     const world = await setup();
     const selected = await select(world);
