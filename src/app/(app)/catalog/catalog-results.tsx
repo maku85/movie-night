@@ -102,7 +102,7 @@ export async function CatalogResults({
           ? "In streaming sui servizi del gruppo"
           : `${page.totalResults} ${page.totalResults === 1 ? "risultato" : "risultati"}`}
       </p>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {page.items.map((item) => (
           <MovieCard
             key={item.tmdbId}

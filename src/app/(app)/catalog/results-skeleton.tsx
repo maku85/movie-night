@@ -2,7 +2,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function ResultsSkeleton() {
   return (
-    <div role="status" aria-busy="true" className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
+    <div
+      role="status"
+      aria-busy="true"
+      className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+    >
       <span className="sr-only">Caricamento dei risultati</span>
       {Array.from({ length: 6 }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
