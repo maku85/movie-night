@@ -176,10 +176,37 @@ describe("browseCatalog: discover", () => {
       providerIds: [NETFLIX],
       monetizationTypes: ["flatrate"],
     });
-    // TMDB handed back everything; our own check keeps only what is really eligible.
-    expect(page.items.filter((i) => i.availability === "ELIGIBLE").map((i) => i.title)).toEqual([
-      "Dune",
-    ]);
+    // TMDB handed back everything; our own check keeps only what is not ruled out.
+    expect(availabilityByTitle(page)).toEqual({ Dune: "ELIGIBLE" });
+  });
+
+  it("hides what discover returns but the group cannot stream", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.discoverReturnsEverything();
+    const page = await browseCatalog(db, tmdb.client, { groupId, page: 1 }, { now: NOW });
+    expect(page.items.map((i) => i.title)).toEqual(["Dune"]);
+  });
+
+  it("keeps a movie whose availability could not be checked, as unknown", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.discoverReturnsEverything();
+    tmdb.failWatchProvidersFor(2);
+    const page = await browseCatalog(db, tmdb.client, { groupId, page: 1 }, { now: NOW });
+    expect(availabilityByTitle(page)).toEqual({ Dune: "ELIGIBLE", "Dune: Part Two": "UNKNOWN" });
+  });
+
+  it("still shows non-streaming results in text search", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1 },
+      { now: NOW },
+    );
+    expect(availabilityByTitle(page)).toMatchObject({ "Dune Nowhere": "NOT_AVAILABLE" });
   });
 
   it("asks for rentals too when the group allows them", async () => {

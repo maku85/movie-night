@@ -71,7 +71,17 @@ export async function CatalogResults({
   }
 
   if (page.items.length === 0) {
-    return (
+    const hasMorePages = page.mode === "discover" && page.page < Math.min(page.totalPages, 500);
+    return hasMorePages ? (
+      <section aria-label="Risultati">
+        <EmptyState
+          icon={SearchX}
+          title="Nessun film disponibile in questa pagina"
+          description="Nessun film di questa pagina è in streaming sui servizi del gruppo. Prova la pagina successiva."
+        />
+        <Pagination query={query} page={page.page} totalPages={Math.min(page.totalPages, 500)} />
+      </section>
+    ) : (
       <EmptyState
         icon={SearchX}
         title={page.mode === "search" ? "Nessun risultato" : "Nessun film da mostrare"}

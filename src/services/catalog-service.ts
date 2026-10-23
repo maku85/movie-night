@@ -90,6 +90,12 @@ export async function browseCatalog(
   const items = results.flatMap((movie): CatalogItem[] => {
     const row = byTmdbId.get(movie.tmdbId);
     const evaluation = row && evaluations.get(row.id);
+    // TMDB's discover matches providers and monetization types independently (a movie rentable
+    // on one service and in flatrate on another passes), so it returns more than the group can
+    // stream. This list promises streaming: drop what the group's own check rules out.
+    if (mode === "discover" && evaluation?.availability === "NOT_AVAILABLE") {
+      return [];
+    }
     return row && evaluation
       ? [
           {
