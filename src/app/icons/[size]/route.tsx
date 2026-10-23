@@ -15,6 +15,13 @@ const VARIANTS = {
 
 const variantSchema = z.enum(["192", "512", "maskable-512", "apple"]);
 
+// Rendered once at build time instead of on every request.
+export const dynamic = "force-static";
+
+export function generateStaticParams() {
+  return variantSchema.options.map((size) => ({ size }));
+}
+
 export async function GET(_request: Request, ctx: RouteContext<"/icons/[size]">) {
   const parsed = variantSchema.safeParse((await ctx.params).size);
   if (!parsed.success) return new Response(null, { status: 404 });

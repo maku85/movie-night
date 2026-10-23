@@ -31,6 +31,7 @@ export function WatchlistRow({
     <li className="border-border flex gap-3 border-b pb-4 last:border-b-0">
       <Link
         href={`/movies/${movie.tmdbId}`}
+        prefetch={false}
         aria-hidden="true"
         tabIndex={-1}
         className="focus-visible:ring-ring w-16 shrink-0 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
@@ -40,7 +41,11 @@ export function WatchlistRow({
       <div className="min-w-0 flex-1 space-y-2">
         <div>
           <Heading className="text-sm leading-snug font-medium">
-            <Link href={`/movies/${movie.tmdbId}`} className="underline-offset-4 hover:underline">
+            <Link
+              href={`/movies/${movie.tmdbId}`}
+              prefetch={false}
+              className="underline-offset-4 hover:underline"
+            >
               {movie.title}
             </Link>
           </Heading>
