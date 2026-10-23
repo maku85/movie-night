@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/layout/back-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
+import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
@@ -166,7 +167,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
           </ul>
         ) : null}
 
-        <p className="leading-relaxed">{movie.overview || "Trama non disponibile in italiano."}</p>
+        <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
       </MovieHero>
 
       <TmdbAttribution className="mt-10" />
