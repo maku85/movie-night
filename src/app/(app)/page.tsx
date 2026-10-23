@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
-import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
+import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -135,8 +135,13 @@ function ScreeningMovie({
             text={screeningShareText({
               title: screening.title,
               scheduledFor: screening.scheduledFor,
-              providerNames: [...new Set(home.offers.map((offer) => offer.providerId))].map((id) =>
-                providerName(home.directory, id),
+              providerNames: [...new Set(home.offers.map((offer) => offer.providerId))].map(
+                (id) => {
+                  const label = purchaseLabel(home.offers, id);
+                  return label
+                    ? `${providerName(home.directory, id)} (${label.toLowerCase()})`
+                    : providerName(home.directory, id);
+                },
               ),
             })}
           />

@@ -15,7 +15,7 @@ import { MovieCard } from "@/components/movies/movie-card";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { Pagination } from "@/components/movies/pagination";
-import { ProviderBadges } from "@/components/movies/provider-badges";
+import { ProviderBadges, purchaseLabel } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { showsTmdbData } from "@/components/movies/tmdb-footer";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
@@ -175,6 +175,42 @@ describe("ProviderBadges", () => {
     expect(out.match(/<li/g)).toHaveLength(2);
     expect(out).toContain("Sky Go");
     expect(out).toContain("sr-only");
+  });
+
+  it("labels a service that only rents or sells, and leaves the others alone", () => {
+    const out = html(
+      <ProviderBadges
+        offers={[
+          { providerId: 8, monetizationType: "flatrate" },
+          { providerId: 8, monetizationType: "rent" },
+          { providerId: 29, monetizationType: "rent" },
+          { providerId: 119, monetizationType: "buy" },
+          { providerId: 10, monetizationType: "rent" },
+          { providerId: 10, monetizationType: "buy" },
+        ]}
+        directory={directory}
+      />,
+    );
+    expect(out.match(/Noleggio o acquisto/g)).toHaveLength(1);
+    expect(out.match(/>Noleggio</g)).toHaveLength(1);
+    expect(out.match(/>Acquisto</g)).toHaveLength(1);
+    // Netflix is also a subscription service here: no label on it.
+    expect(out.match(/text-meta/g)).toHaveLength(3);
+  });
+
+  it("purchaseLabel is null whenever the service also streams the movie", () => {
+    for (const type of ["flatrate", "ads", "free"] as const) {
+      expect(
+        purchaseLabel(
+          [
+            { providerId: 8, monetizationType: "rent" },
+            { providerId: 8, monetizationType: type },
+          ],
+          8,
+        ),
+      ).toBeNull();
+    }
+    expect(purchaseLabel([], 8)).toBeNull();
   });
 
   it("renders nothing without offers", () => {
