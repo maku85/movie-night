@@ -21,7 +21,7 @@ export default async function AdminPage() {
           {
             href: "/admin/members",
             title: "Membri",
-            status: `${memberCountLabel(overview.memberCount)} ·${overview.adminCount} admin`,
+            status: `${memberCountLabel(overview.memberCount)} · ${overview.adminCount} admin`,
             icon: Users,
           },
           {
