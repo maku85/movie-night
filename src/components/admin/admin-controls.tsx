@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState, useTransition } from "react";
 import {
+  Controller,
   type FieldErrors,
   type FieldValues,
   FormProvider,
@@ -30,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiErrorMessage } from "@/lib/errors";
 import { isLocalDateTime, localDateTimeToDate } from "@/lib/scheduling/local-time";
@@ -378,6 +380,49 @@ export function AdminCheckbox({
   );
 }
 
+/** A yes/no setting. The label is the switch's accessible name; `hint` explains what "on" does. */
+export function AdminSwitch({
+  name,
+  label,
+  hint,
+  defaultChecked,
+}: {
+  name: string;
+  label: string;
+  hint?: string;
+  defaultChecked: boolean;
+}) {
+  const { control } = useFormContext<FieldValues>();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      defaultValue={defaultChecked}
+      render={({ field }) => (
+        <div className="flex items-center justify-between gap-4">
+          <div className="grid min-w-0 gap-0.5 text-sm">
+            <span id={`admin-${name}-label`} className="font-medium">
+              {label}
+            </span>
+            {hint ? (
+              <span id={`admin-${name}-hint`} className="text-muted-foreground">
+                {hint}
+              </span>
+            ) : null}
+          </div>
+          <Switch
+            checked={Boolean(field.value)}
+            onCheckedChange={field.onChange}
+            onBlur={field.onBlur}
+            aria-labelledby={`admin-${name}-label`}
+            aria-describedby={hint ? `admin-${name}-hint` : undefined}
+          />
+        </div>
+      )}
+    />
+  );
+}
+
 export function AdminSelect({
   name,
   label,
@@ -391,15 +436,13 @@ export function AdminSelect({
 }) {
   const { register } = useFormContext<FieldValues>();
   const registration =
-    name === "includeRentals"
-      ? register(name, { setValueAs: (value: string) => value === "true" })
-      : name === "screeningDayOfWeek"
-        ? register(name, {
-            setValueAs: (value: string) => (value === "none" ? null : Number(value)),
-          })
-        : name === "screeningTime"
-          ? register(name, { setValueAs: (value: string) => value || null })
-          : register(name);
+    name === "screeningDayOfWeek"
+      ? register(name, {
+          setValueAs: (value: string) => (value === "none" ? null : Number(value)),
+        })
+      : name === "screeningTime"
+        ? register(name, { setValueAs: (value: string) => value || null })
+        : register(name);
   return (
     <label htmlFor={`admin-${name}`} className="grid gap-1.5 text-sm">
       {label}

@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { AdminAction, AdminInput, AdminSelect } from "@/components/admin/admin-controls";
+import {
+  AdminAction,
+  AdminInput,
+  AdminSelect,
+  AdminSwitch,
+} from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -34,35 +39,37 @@ export default async function AdminSettingsPage() {
               ["ADMIN_CHOICE", "Scelta diretta dell’admin"],
             ]}
           />
-          <AdminSelect
+          <AdminSwitch
             name="includeRentals"
             label="Includi noleggio e acquisto"
-            defaultValue={String(settings.includeRentals)}
-            options={[
-              ["true", "Sì"],
-              ["false", "No"],
-            ]}
+            hint="Conta come disponibile anche un film che si può solo noleggiare o comprare."
+            defaultChecked={settings.includeRentals}
           />
-          <AdminSelect
-            name="screeningDayOfWeek"
-            label="Giorno abituale"
-            defaultValue={
-              settings.screeningDayOfWeek ? String(settings.screeningDayOfWeek) : "none"
-            }
-            options={[
-              ["none", "Nessun giorno fisso"],
-              ...WEEKDAYS.map((day, index) => [String(index + 1), day] as [string, string]),
-            ]}
-          />
-          <AdminInput
-            name="screeningTime"
-            label="Ora abituale (Europe/Rome)"
-            type="time"
-            defaultValue={settings.screeningTime ?? ""}
-          />
-          <p className="text-muted-foreground text-sm">
-            Giorno e ora vanno impostati insieme. Lascia entrambi vuoti per non proporre una data.
-          </p>
+          <fieldset className="grid gap-3">
+            <legend className="mb-1 text-sm font-medium">Serata abituale</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <AdminSelect
+                name="screeningDayOfWeek"
+                label="Giorno abituale"
+                defaultValue={
+                  settings.screeningDayOfWeek ? String(settings.screeningDayOfWeek) : "none"
+                }
+                options={[
+                  ["none", "Nessun giorno fisso"],
+                  ...WEEKDAYS.map((day, index) => [String(index + 1), day] as [string, string]),
+                ]}
+              />
+              <AdminInput
+                name="screeningTime"
+                label="Ora abituale (Europe/Rome)"
+                type="time"
+                defaultValue={settings.screeningTime ?? ""}
+              />
+            </div>
+            <p className="text-muted-foreground text-sm">
+              Giorno e ora vanno impostati insieme. Lascia entrambi vuoti per non proporre una data.
+            </p>
+          </fieldset>
         </AdminAction>
       </Card>
     </>

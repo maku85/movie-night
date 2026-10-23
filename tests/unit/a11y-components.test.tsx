@@ -23,6 +23,7 @@ import {
   AdminCheckbox,
   AdminInput,
   AdminSelect,
+  AdminSwitch,
   AdminTextarea,
 } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -533,6 +534,7 @@ describe("pages behind a session", () => {
             ]}
             defaultValue="WEIGHTED"
           />
+          <AdminSwitch name="includeRentals" label="Noleggio" hint="Spiegazione" defaultChecked />
           <AdminInput name="screeningTime" label="Ora abituale" type="time" />
         </AdminAction>
         <AdminAction endpoint="/api/admin/providers" method="PUT" label="Salva provider">
