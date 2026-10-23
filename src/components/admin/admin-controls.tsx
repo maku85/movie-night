@@ -71,6 +71,7 @@ export function AdminAction({
   label,
   variant = "default",
   stickySubmit = false,
+  linkNotice,
 }: Props & {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
@@ -88,6 +89,8 @@ export function AdminAction({
   variant?: ComponentProps<typeof Button>["variant"];
   /** Long forms: the submit button sits in a bar above the navigation and shows only after a change. */
   stickySubmit?: boolean;
+  /** Wording of the dialog that shows a link returned by the request; defaults to an invitation. */
+  linkNotice?: { title: string; description: string };
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -189,13 +192,29 @@ export function AdminAction({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <InvitationLinkDialog url={invitationUrl} onClose={() => setInvitationUrl(null)} />
+      <InvitationLinkDialog
+        url={invitationUrl}
+        notice={linkNotice}
+        onClose={() => setInvitationUrl(null)}
+      />
     </FormProvider>
   );
 }
 
 /** The invitation link is shown once, so it is easy to copy; it only lives in this component. */
-function InvitationLinkDialog({ url, onClose }: { url: string | null; onClose: () => void }) {
+function InvitationLinkDialog({
+  url,
+  notice = {
+    title: "Invito creato",
+    description:
+      "Il link viene mostrato una sola volta: copialo e mandalo alla persona che inviti.",
+  },
+  onClose,
+}: {
+  url: string | null;
+  notice?: { title: string; description: string };
+  onClose: () => void;
+}) {
   async function copy() {
     if (!url) return;
     try {
@@ -209,14 +228,12 @@ function InvitationLinkDialog({ url, onClose }: { url: string | null; onClose: (
     <AlertDialog open={url !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Invito creato</AlertDialogTitle>
-          <AlertDialogDescription>
-            Il link viene mostrato una sola volta: copialo e mandalo alla persona che inviti.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{notice.title}</AlertDialogTitle>
+          <AlertDialogDescription>{notice.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="grid gap-1.5">
           <label htmlFor="invitation-link" className="text-sm font-medium">
-            Link d'invito
+            Link
           </label>
           <Input
             id="invitation-link"

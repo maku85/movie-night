@@ -5,6 +5,8 @@ export const AUDIT_ACTIONS = [
   "member.joined",
   "member.role_changed",
   "member.removed",
+  "member.recovery_created",
+  "member.recovered",
   "providers.updated",
   "settings.updated",
   "selection.drawn",
@@ -24,6 +26,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "member.joined": "Nuovo membro",
   "member.role_changed": "Ruolo modificato",
   "member.removed": "Membro rimosso",
+  "member.recovery_created": "Link di recupero creato",
+  "member.recovered": "Accesso recuperato",
   "providers.updated": "Servizi di streaming modificati",
   "settings.updated": "Impostazioni modificate",
   "selection.drawn": "Film estratto",
@@ -114,6 +118,7 @@ export function auditDetails(
       }
       break;
     case "invitation.created":
+    case "member.recovery_created":
       if (typeof details.expiresAt === "string") {
         lines.push({ label: "Scade", value: format.dateTime(details.expiresAt) });
       }

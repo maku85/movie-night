@@ -38,6 +38,7 @@ const routes = [
   ["GET", () => import("@/app/api/admin/members/route")],
   ["PATCH", () => import("@/app/api/admin/members/[id]/route")],
   ["DELETE", () => import("@/app/api/admin/members/[id]/route")],
+  ["POST", () => import("@/app/api/admin/members/[id]/recovery/route")],
   ["GET", () => import("@/app/api/admin/invitations/route")],
   ["POST", () => import("@/app/api/admin/invitations/route")],
   ["DELETE", () => import("@/app/api/admin/invitations/[id]/route")],

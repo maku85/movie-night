@@ -1,17 +1,20 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { auditLogs, invitations, memberships } from "@/lib/db/schema";
+import { auditLogs, invitations, memberships, profiles, watchlistEntries } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { hashToken } from "@/lib/security/tokens";
 import {
   acceptInvitation,
   createInvitation,
+  createRecoveryInvitation,
   listInvitations,
   previewInvitation,
   revokeInvitation,
 } from "@/services/invitation-service";
+import { removeMember } from "@/services/membership-service";
 import {
   addMemberProfile,
+  createMovie,
   createProfile,
   raceAgainstOpenTransaction,
   resetDb,
@@ -297,10 +300,206 @@ describe("previewInvitation", () => {
   it("shows the group name for a usable invitation and the reason otherwise", async () => {
     const { admin } = await setupGroup(db);
     const { token, id } = await createInvitation(db, admin);
-    expect(await previewInvitation(db, token)).toEqual({ groupName: "Friends" });
+    expect(await previewInvitation(db, token)).toEqual({ groupName: "Friends", recovery: null });
     expect(await rejectionCode(previewInvitation(db, "y".repeat(43)))).toBe("INVITATION_INVALID");
 
     await revokeInvitation(db, admin, id);
     expect(await rejectionCode(previewInvitation(db, token))).toBe("INVITATION_REVOKED");
+  });
+});
+
+describe("recovery invitations", () => {
+  async function setupRecovery() {
+    const { groupId, admin } = await setupGroup(db);
+    const lost = await addMemberProfile(db, groupId, "MEMBER", "Lost");
+    const movie = await createMovie(db);
+    await db
+      .insert(watchlistEntries)
+      .values({ groupId, profileId: lost.profile.id, movieId: movie.id });
+    const recovery = await createRecoveryInvitation(db, admin, {
+      membershipId: lost.membership.id,
+    });
+    const newAccount = await createProfile(db, "New sign-in");
+    return { groupId, admin, lost, movie, recovery, newAccount };
+  }
+
+  it("expires in 24 hours, stores only the hash and keeps the token out of the audit log", async () => {
+    const { admin } = await setupGroup(db);
+    const lost = await addMemberProfile(db, admin.groupId);
+    const now = new Date("2026-03-01T10:00:00Z");
+    const { token, id, expiresAt } = await createRecoveryInvitation(
+      db,
+      admin,
+      { membershipId: lost.membership.id },
+      { now },
+    );
+
+    expect(expiresAt.getTime()).toBe(now.getTime() + DAY);
+    const [row] = await db.select().from(invitations).where(eq(invitations.id, id));
+    expect(row.tokenHash).toBe(hashToken(token));
+    expect(row.recoversMembershipId).toBe(lost.membership.id);
+    const logs = await db.select().from(auditLogs);
+    expect(JSON.stringify(logs)).not.toContain(token);
+    expect(logs.map((l) => l.action)).toContain("member.recovery_created");
+  });
+
+  it("is reserved to administrators and only for another member of the group", async () => {
+    const { groupId, admin } = await setupGroup(db);
+    const member = await addMemberProfile(db, groupId);
+    const other = await addMemberProfile(db, groupId);
+    const adminMembership = await db
+      .select()
+      .from(memberships)
+      .where(eq(memberships.profileId, admin.profileId));
+
+    expect(
+      await rejectionCode(
+        createRecoveryInvitation(db, member.actor, { membershipId: other.membership.id }),
+      ),
+    ).toBe("FORBIDDEN");
+    expect(
+      await rejectionCode(
+        createRecoveryInvitation(db, admin, { membershipId: adminMembership[0].id }),
+      ),
+    ).toBe("FORBIDDEN");
+    expect(
+      await rejectionCode(
+        createRecoveryInvitation(db, admin, { membershipId: crypto.randomUUID() }),
+      ),
+    ).toBe("NOT_FOUND");
+  });
+
+  it("hands the member's profile to the new sign-in and keeps role and proposals", async () => {
+    const { groupId, lost, movie, recovery, newAccount } = await setupRecovery();
+    const [before] = await db.select().from(profiles).where(eq(profiles.id, newAccount.id));
+
+    const result = await acceptInvitation(db, {
+      token: recovery.token,
+      profileId: newAccount.id,
+    });
+
+    expect(result).toEqual({ groupId, membershipId: lost.membership.id });
+    const [recovered] = await db.select().from(profiles).where(eq(profiles.id, lost.profile.id));
+    expect(recovered.authUserId).toBe(before.authUserId);
+    expect(recovered.displayName).toBe("Lost");
+    const [retired] = await db.select().from(profiles).where(eq(profiles.id, newAccount.id));
+    expect(retired.authUserId).not.toBe(before.authUserId);
+    expect(await db.select().from(watchlistEntries)).toEqual([
+      expect.objectContaining({ profileId: lost.profile.id, movieId: movie.id }),
+    ]);
+    expect(await memberCount()).toBe(2);
+    const actions = (await db.select().from(auditLogs)).map((l) => l.action);
+    expect(actions).toContain("member.recovered");
+    expect(actions).not.toContain("member.joined");
+  });
+
+  it("works even when the new sign-in is a former member with history", async () => {
+    const { groupId, lost, recovery } = await setupRecovery();
+    const former = await addMemberProfile(db, groupId, "MEMBER", "Former");
+    // An invitation created by the former member keeps their profile referenced (restrict).
+    await db.insert(invitations).values({
+      groupId,
+      tokenHash: "old",
+      createdBy: former.profile.id,
+      expiresAt: new Date(),
+    });
+    await db.delete(memberships).where(eq(memberships.id, former.membership.id));
+
+    await acceptInvitation(db, { token: recovery.token, profileId: former.profile.id });
+    const [recovered] = await db.select().from(profiles).where(eq(profiles.id, lost.profile.id));
+    expect(recovered.authUserId).toBe(former.profile.authUserId);
+  });
+
+  it("cannot be used twice and does not replace a seat", async () => {
+    const { recovery, newAccount } = await setupRecovery();
+    const second = await createProfile(db, "Second");
+    await acceptInvitation(db, { token: recovery.token, profileId: newAccount.id });
+    expect(
+      await rejectionCode(acceptInvitation(db, { token: recovery.token, profileId: second.id })),
+    ).toBe("INVITATION_USED");
+  });
+
+  it("works when the group is full, because no seat is added", async () => {
+    const { groupId, recovery, newAccount } = await setupRecovery();
+    for (let i = 0; i < 6; i++) await addMemberProfile(db, groupId);
+    expect(await memberCount()).toBe(8);
+    await acceptInvitation(db, { token: recovery.token, profileId: newAccount.id });
+    expect(await memberCount()).toBe(8);
+  });
+
+  it("refuses the member's own current account and an existing member", async () => {
+    const { lost, admin, recovery } = await setupRecovery();
+    expect(
+      await rejectionCode(
+        acceptInvitation(db, { token: recovery.token, profileId: lost.profile.id }),
+      ),
+    ).toBe("ALREADY_MEMBER");
+    expect(
+      await rejectionCode(
+        acceptInvitation(db, { token: recovery.token, profileId: admin.profileId }),
+      ),
+    ).toBe("ALREADY_MEMBER");
+  });
+
+  it("revokes the previous recovery link when a new one is created", async () => {
+    const { admin, lost, recovery, newAccount } = await setupRecovery();
+    const next = await createRecoveryInvitation(db, admin, { membershipId: lost.membership.id });
+
+    expect(
+      await rejectionCode(
+        acceptInvitation(db, { token: recovery.token, profileId: newAccount.id }),
+      ),
+    ).toBe("INVITATION_REVOKED");
+    await acceptInvitation(db, { token: next.token, profileId: newAccount.id });
+  });
+
+  it("stops working when the member is removed", async () => {
+    const { lost, recovery, newAccount } = await setupRecovery();
+    await db.delete(memberships).where(eq(memberships.id, lost.membership.id));
+    expect(
+      await rejectionCode(
+        acceptInvitation(db, { token: recovery.token, profileId: newAccount.id }),
+      ),
+    ).toBe("INVITATION_INVALID");
+  });
+
+  it("is shown in the preview and in the list with the member's name", async () => {
+    const { admin, recovery } = await setupRecovery();
+    expect(await previewInvitation(db, recovery.token)).toEqual({
+      groupName: "Friends",
+      recovery: { displayName: "Lost" },
+    });
+    const [item] = await listInvitations(db, admin);
+    expect(item.recoversDisplayName).toBe("Lost");
+  });
+
+  it("lets a single-use recovery link win only once under concurrency", async () => {
+    const { recovery, newAccount } = await setupRecovery();
+    const rival = await createProfile(db, "Rival");
+
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await acceptInvitation(tx, { token: recovery.token, profileId: rival.id });
+      },
+      () => acceptInvitation(db, { token: recovery.token, profileId: newAccount.id }),
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("INVITATION_USED");
+  });
+
+  it("waits for a member removal in progress instead of recovering a removed member", async () => {
+    const { admin, lost, recovery, newAccount } = await setupRecovery();
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await removeMember(tx, admin, { membershipId: lost.membership.id });
+      },
+      () => acceptInvitation(db, { token: recovery.token, profileId: newAccount.id }),
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("INVITATION_INVALID");
   });
 });

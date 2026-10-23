@@ -60,6 +60,10 @@ export const invitations = pgTable(
     expiresAt: timestamptz("expires_at").notNull(),
     consumedAt: timestamptz("consumed_at"),
     revokedAt: timestamptz("revoked_at"),
+    // Set for a recovery invitation: whoever accepts it takes over this membership's profile.
+    recoversMembershipId: uuid("recovers_membership_id").references(() => memberships.id, {
+      onDelete: "cascade",
+    }),
     createdAt: createdAt(),
   },
   (t) => [index("invitations_group_idx").on(t.groupId)],

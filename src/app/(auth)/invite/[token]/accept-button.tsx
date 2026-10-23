@@ -5,7 +5,7 @@ import { FormError } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { acceptInviteAction } from "./actions";
 
-export function AcceptButton({ token }: { token: string }) {
+export function AcceptButton({ token, label }: { token: string; label: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -26,7 +26,7 @@ export function AcceptButton({ token }: { token: string }) {
           })
         }
       >
-        Unisciti al gruppo
+        {label}
       </Button>
     </div>
   );

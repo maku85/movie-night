@@ -72,15 +72,22 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   return (
     <Card>
       <CardHeader>
-        <AuthCardTitle>Sei stato invitato</AuthCardTitle>
+        <AuthCardTitle>
+          {preview.recovery ? "Recupera il tuo accesso" : "Sei stato invitato"}
+        </AuthCardTitle>
         <CardDescription>
-          Ti hanno invitato a unirti al gruppo «{preview.groupName}».
+          {preview.recovery
+            ? `Un amministratore ha preparato questo link per farti rientrare nel gruppo «${preview.groupName}» come ${preview.recovery.displayName}. Le tue proposte restano com'erano; la vecchia password non darà più accesso.`
+            : `Ti hanno invitato a unirti al gruppo «${preview.groupName}».`}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {current ? (
           <div className="space-y-4">
-            <AcceptButton token={token} />
+            <AcceptButton
+              token={token}
+              label={preview.recovery ? "Recupera l'accesso" : "Unisciti al gruppo"}
+            />
             <p className="text-muted-foreground text-sm">
               Hai effettuato l'accesso come {current.user.email}. Non sei tu?
             </p>
@@ -89,7 +96,9 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
         ) : (
           <div className="space-y-3">
             <p className="text-muted-foreground text-sm">
-              Accedi o crea un account per continuare.
+              {preview.recovery
+                ? "Crea un nuovo account (o accedi con uno nuovo) per continuare."
+                : "Accedi o crea un account per continuare."}
             </p>
             <div className="flex gap-3">
               <Link

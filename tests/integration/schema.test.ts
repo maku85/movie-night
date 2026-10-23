@@ -18,6 +18,7 @@ const expectedColumns: Record<string, string[]> = {
     "created_by",
     "expires_at",
     "consumed_at",
+    "recovers_membership_id",
     "revoked_at",
     "created_at",
   ],

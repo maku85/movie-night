@@ -55,6 +55,11 @@ export default async function AdminInvitationsPage() {
                         ? "Scaduto"
                         : "Revocato"}
                 </strong>
+                {invitation.recoversDisplayName ? (
+                  <span className="block text-sm">
+                    Recupero dell'accesso di {invitation.recoversDisplayName}
+                  </span>
+                ) : null}
                 <span className="text-muted-foreground block text-sm">
                   Scade {formatDateTime(invitation.expiresAt)} · creato da{" "}
                   {invitation.createdByName}

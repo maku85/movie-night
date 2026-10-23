@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
+import { RECOVERY_INVITATION_HOURS } from "@/lib/constants";
 import { getDb } from "@/lib/db/client";
 import { listMembers } from "@/services/membership-service";
 
@@ -53,6 +54,15 @@ export default async function AdminMembersPage() {
                   }
                   success="Ruolo aggiornato"
                   label={member.role === "ADMIN" ? "Rendi membro" : "Promuovi admin"}
+                />
+                <AdminAction
+                  endpoint={`/api/admin/members/${member.membershipId}/recovery`}
+                  confirmText={`Crei un link valido ${RECOVERY_INVITATION_HOURS} ore per far rientrare ${member.displayName} con un nuovo account. Quando lo usa, la vecchia password non dà più accesso. Il link va dato solo a lui.`}
+                  linkNotice={{
+                    title: "Link di recupero creato",
+                    description: `Il link viene mostrato una sola volta e vale ${RECOVERY_INVITATION_HOURS} ore: mandalo solo a ${member.displayName}. Chi lo apre prende il suo posto nel gruppo, con le sue proposte.`,
+                  }}
+                  label="Recupera accesso"
                 />
                 <AdminAction
                   endpoint={`/api/admin/members/${member.membershipId}`}
