@@ -8,7 +8,7 @@ import { MoviePoster } from "./movie-poster";
 import { ProviderBadges } from "./provider-badges";
 import { WatchlistButton } from "./watchlist-button";
 
-/** Every card has the same height: a two-line title and a row each for services and proposers. */
+/** The title reserves two lines so years line up across a row; the services and proposers rows take space only when they have content. */
 export function MovieCard({
   item,
   directory,
@@ -53,17 +53,19 @@ export function MovieCard({
           className="absolute top-1.5 right-1.5"
         />
       ) : null}
-      <div className="flex min-h-10 items-start px-0.5">
+      <div className="flex items-start px-0.5 empty:hidden">
         {item.availability === "ELIGIBLE" ? (
           <ProviderBadges offers={item.offers} directory={directory} />
         ) : (
           <AvailabilityStatus availability={item.availability} />
         )}
       </div>
-      <div className="flex min-h-6 items-center px-0.5">
-        <AvatarStack names={item.proposers.map((p) => p.displayName)} />
-        {proposedBy ? <span className="sr-only">{proposedBy}</span> : null}
-      </div>
+      {item.proposers.length > 0 ? (
+        <div className="flex items-center px-0.5">
+          <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+          {proposedBy ? <span className="sr-only">{proposedBy}</span> : null}
+        </div>
+      ) : null}
     </li>
   );
 }
