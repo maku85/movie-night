@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
-import { formatDateTime, formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
+import { formatRuntime, proposersLabel, releaseYear, screeningDateLabel } from "@/lib/format";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { getHomeScreening } from "@/services/home-service";
 
@@ -57,11 +57,7 @@ export default async function HomePage() {
                   .join(" · ")}
               </p>
             </div>
-            <p className="font-medium">
-              {home.screening.scheduledFor
-                ? `Prossima proiezione: ${formatDateTime(home.screening.scheduledFor)}`
-                : "Data della proiezione da definire"}
-            </p>
+            <p className="font-medium">{screeningDateLabel(home.screening.scheduledFor)}</p>
             <p className="text-muted-foreground text-sm">
               {home.screening.status === "POSTPONED"
                 ? "Proiezione posticipata"

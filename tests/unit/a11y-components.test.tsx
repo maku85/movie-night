@@ -1,0 +1,248 @@
+// @vitest-environment jsdom
+import axe from "axe-core";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/app/(app)/watchlist/actions", () => ({
+  addToWatchlistAction: vi.fn(),
+  removeFromWatchlistAction: vi.fn(),
+}));
+vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/catalog",
+}));
+
+import { Clapperboard } from "lucide-react";
+import { ProfileForm } from "@/app/(app)/profile/profile-form";
+import AuthError from "@/app/(auth)/error";
+import {
+  AdminAction,
+  AdminCheckbox,
+  AdminInput,
+  AdminSelect,
+  AdminTextarea,
+} from "@/components/admin/admin-controls";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { MovieChooser } from "@/components/admin/movie-chooser";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { EmptyState } from "@/components/layout/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { AvailabilityStatus } from "@/components/movies/availability-status";
+import { CatalogFilters } from "@/components/movies/catalog-filters";
+import { MovieCard } from "@/components/movies/movie-card";
+import { Pagination } from "@/components/movies/pagination";
+import { ProviderBadges } from "@/components/movies/provider-badges";
+import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
+import { WatchlistRow } from "@/components/movies/watchlist-row";
+import type { CatalogItem } from "@/services/catalog-service";
+import type { ProviderDirectory } from "@/services/provider-service";
+
+// jsdom has no layout, so contrast and overflow are checked in the browser tests instead. These
+// catch what the markup alone gives away: missing names, labels, alternative text, heading order.
+async function violationsOf(element: ReactElement) {
+  document.documentElement.lang = "it";
+  document.title = "Test";
+  document.body.innerHTML = `<main><h1>Pagina</h1>${renderToStaticMarkup(element)}</main>`;
+  const result = await axe.run(document.body, {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  });
+  return result.violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.html.slice(0, 90)).join(" | ")}`,
+  );
+}
+
+const directory: ProviderDirectory = new Map([
+  [8, { name: "Netflix", logoPath: "/netflix.jpg" }],
+  [119, { name: "Amazon Prime Video", logoPath: null }],
+]);
+const proposers = [
+  { profileId: "me", displayName: "Mauro" },
+  { profileId: "a", displayName: "Anna" },
+];
+
+const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
+  tmdbId: 157336,
+  title: "Interstellar",
+  originalTitle: "Interstellar",
+  overview: "",
+  releaseDate: "2014-11-04",
+  posterPath: "/poster.jpg",
+  backdropPath: null,
+  genreIds: [],
+  movieId: "m1",
+  availability: "ELIGIBLE",
+  offers: [
+    { providerId: 8, monetizationType: "flatrate" },
+    { providerId: 119, monetizationType: "flatrate" },
+  ],
+  proposers: [],
+  ...overrides,
+});
+
+const movie = {
+  id: "m1",
+  tmdbId: 157336,
+  title: "Interstellar",
+  originalTitle: "Interstellar",
+  overview: "",
+  releaseDate: "2014-11-04",
+  runtimeMinutes: 169,
+  posterPath: "/poster.jpg",
+  backdropPath: null,
+  genres: [],
+  metadataUpdatedAt: new Date(),
+  createdAt: new Date(),
+};
+
+describe("catalog cards", () => {
+  it("have accessible links, images and buttons in every state", async () => {
+    const states = ["ELIGIBLE", "NOT_AVAILABLE", "UNKNOWN", "WATCHED", "ACTIVE"] as const;
+    const cards = [
+      ...states.map((availability, i) => (
+        <MovieCard
+          key={availability}
+          item={item({
+            availability,
+            movieId: `m${i}`,
+            offers: availability === "ELIGIBLE" ? item().offers : [],
+          })}
+          directory={directory}
+          viewerProfileId="me"
+        />
+      )),
+      <MovieCard
+        key="mine"
+        item={item({ proposers })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+      <MovieCard
+        key="bare"
+        item={item({ posterPath: null, releaseDate: null })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    ];
+    expect(await violationsOf(<ul>{cards}</ul>)).toEqual([]);
+  });
+});
+
+describe("watchlist rows", () => {
+  it("have accessible links in every state, under an h2 or an h3", async () => {
+    const build = (
+      availability: "ELIGIBLE" | "NOT_AVAILABLE" | "UNKNOWN" | "ACTIVE",
+      headingLevel: 2 | 3,
+    ) => (
+      <WatchlistRow
+        key={`${availability}${headingLevel}`}
+        headingLevel={headingLevel}
+        directory={directory}
+        viewerProfileId="me"
+        item={{
+          movie: { ...movie, posterPath: availability === "UNKNOWN" ? null : "/poster.jpg" },
+          availability,
+          offers: availability === "ELIGIBLE" ? item().offers : [],
+          proposers,
+          weight: 2,
+        }}
+      />
+    );
+    const rows = (["ELIGIBLE", "NOT_AVAILABLE", "UNKNOWN", "ACTIVE"] as const).map((a) =>
+      build(a, 2),
+    );
+    expect(await violationsOf(<ul>{rows}</ul>)).toEqual([]);
+
+    const nested = (["ELIGIBLE", "NOT_AVAILABLE"] as const).map((a) => build(a, 3));
+    expect(
+      await violationsOf(
+        <section>
+          <h2>Film estraibili</h2>
+          <ul>{nested}</ul>
+        </section>,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("shared building blocks", () => {
+  it("have no violations", async () => {
+    const page = (
+      <>
+        <PageHeader title="Catalogo" description="Cerca un film." />
+        <CatalogFilters
+          query={{ q: "dune", genre: 878, year: 2021, page: 2 }}
+          genres={[{ id: 878, name: "Fantascienza" }]}
+        />
+        <ProviderBadges offers={item().offers} directory={directory} />
+        <AvailabilityStatus availability="UNKNOWN" />
+        <Pagination query={{ q: "dune", page: 2 }} page={2} totalPages={5} />
+        <TmdbAttribution />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+  });
+
+  it("navigation has names for every item, as a member and as an admin", async () => {
+    expect(await violationsOf(<BottomNav showAdmin={false} />)).toEqual([]);
+    expect(await violationsOf(<BottomNav showAdmin />)).toEqual([]);
+    expect(await violationsOf(<AdminNav />)).toEqual([]);
+  });
+
+  it("empty and error states are announced with a heading", async () => {
+    expect(
+      await violationsOf(
+        <EmptyState icon={Clapperboard} title="Nessun film" description="Niente da mostrare." />,
+      ),
+    ).toEqual([]);
+    expect(
+      await violationsOf(<AuthError error={new Error("x")} reset={() => undefined} />),
+    ).toEqual([]);
+    expect(
+      renderToStaticMarkup(<AuthError error={new Error("x")} reset={() => undefined} />),
+    ).toContain("<h1");
+  });
+});
+
+describe("pages behind a session", () => {
+  it("admin forms have a name and a label on every field", async () => {
+    const forms = (
+      <>
+        <AdminAction endpoint="/api/admin/settings" method="PUT" label="Salva">
+          <AdminSelect
+            name="selectionMethod"
+            label="Metodo"
+            options={[
+              ["WEIGHTED", "Pesato"],
+              ["UNIFORM", "Uniforme"],
+            ]}
+            defaultValue="WEIGHTED"
+          />
+          <AdminInput name="screeningTime" label="Ora abituale" type="time" />
+        </AdminAction>
+        <AdminAction endpoint="/api/admin/providers" method="PUT" label="Salva provider">
+          <AdminCheckbox name="providerIds" value={8}>
+            Netflix
+          </AdminCheckbox>
+        </AdminAction>
+        <AdminAction
+          endpoint="/api/admin/screenings/s1/cancel"
+          label="Annulla"
+          confirmText="Sicuro?"
+        >
+          <AdminTextarea name="reason" label="Motivo" />
+        </AdminAction>
+        <AdminAction endpoint="/api/admin/screenings/s1/postpone" label="Posticipa">
+          <AdminInput name="scheduledFor" label="Nuova data" type="datetime-local" required />
+        </AdminAction>
+        <MovieChooser />
+      </>
+    );
+    expect(await violationsOf(forms)).toEqual([]);
+  });
+
+  it("the profile form has a label on its field", async () => {
+    expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
+  });
+});

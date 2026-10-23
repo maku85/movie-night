@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Movie Night", template: "%s · Movie Night" },
   description: "La serata cinema del tuo gruppo di amici: proponi, estrai, guarda.",
+  icons: { apple: "/icons/apple" },
 };
 
 export const viewport: Viewport = {

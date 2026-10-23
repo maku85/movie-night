@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatRuntime, joinNames, proposersLabel, releaseYear } from "@/lib/format";
+import {
+  formatRuntime,
+  joinNames,
+  proposersLabel,
+  releaseYear,
+  screeningDateLabel,
+} from "@/lib/format";
 
 describe("formatRuntime", () => {
   it.each([
@@ -45,5 +51,25 @@ describe("proposersLabel", () => {
     expect(proposersLabel([anna], "a")).toBe("Proposto da te");
     expect(proposersLabel([marco, anna], "a")).toBe("Proposto da te e Marco");
     expect(proposersLabel([anna, marco], "x")).toBe("Proposto da Anna e Marco");
+  });
+});
+
+describe("screeningDateLabel", () => {
+  const now = new Date("2026-03-05T12:00:00Z");
+
+  it("says next while the date is ahead", () => {
+    expect(screeningDateLabel(new Date("2026-03-06T20:00:00Z"), now)).toMatch(
+      /^Prossima proiezione:/,
+    );
+  });
+
+  it("does not say next once the date has passed", () => {
+    expect(screeningDateLabel(new Date("2026-03-01T20:00:00Z"), now)).toMatch(
+      /^Proiezione prevista:/,
+    );
+  });
+
+  it("asks for a date when there is none", () => {
+    expect(screeningDateLabel(null, now)).toBe("Data della proiezione da definire");
   });
 });

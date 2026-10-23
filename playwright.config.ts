@@ -16,7 +16,8 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: `pnpm exec next build --webpack && pnpm start --port ${port}`,
+    // The same build as production (Turbopack): a webpack build here leaves Tailwind unprocessed.
+    command: `pnpm build && pnpm start --port ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

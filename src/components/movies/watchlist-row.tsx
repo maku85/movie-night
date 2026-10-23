@@ -31,6 +31,8 @@ export function WatchlistRow({
     <li className="border-border flex gap-3 border-b pb-4 last:border-b-0">
       <Link
         href={`/movies/${movie.tmdbId}`}
+        aria-hidden="true"
+        tabIndex={-1}
         className="focus-visible:ring-ring w-16 shrink-0 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
       >
         <MoviePoster path={movie.posterPath} title={movie.title} size="w154" decorative />

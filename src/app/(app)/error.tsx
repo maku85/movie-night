@@ -12,6 +12,7 @@ export default function ErrorBoundary({ reset }: { error: Error; reset: () => vo
         icon={TriangleAlert}
         title="Qualcosa è andato storto"
         description="Non è stato possibile caricare la pagina. Riprova tra qualche istante."
+        headingLevel={1}
       />
       <div className="flex justify-center">
         <Button onClick={reset}>Riprova</Button>

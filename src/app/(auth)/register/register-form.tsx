@@ -73,7 +73,7 @@ export function RegisterForm({ next }: { next: string | null }) {
         Hai già un account?{" "}
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-primary underline underline-offset-4"
         >
           Accedi
         </Link>

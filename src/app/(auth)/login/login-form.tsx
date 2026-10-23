@@ -59,7 +59,7 @@ export function LoginForm({ next }: { next: string | null }) {
         Non hai un account?{" "}
         <Link
           href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-primary underline underline-offset-4"
         >
           Registrati
         </Link>

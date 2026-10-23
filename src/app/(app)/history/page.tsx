@@ -46,7 +46,9 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
               <div className="min-w-0 space-y-1">
                 <h2 className="font-semibold">{item.movie.title}</h2>
                 <p className="text-muted-foreground text-sm">
-                  {releaseYear(item.movie.releaseDate)} · Visto il {formatDate(item.watchedAt)}
+                  {[releaseYear(item.movie.releaseDate), `Visto il ${formatDate(item.watchedAt)}`]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
                 {item.scheduledFor && (
                   <p className="text-muted-foreground text-sm">

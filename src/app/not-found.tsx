@@ -11,6 +11,7 @@ export default function NotFound() {
         icon={SearchX}
         title="Pagina non trovata"
         description="L'indirizzo che hai aperto non esiste."
+        headingLevel={1}
       />
       <div className="flex justify-center">
         <Link href="/" className={buttonVariants()}>

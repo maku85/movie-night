@@ -19,7 +19,9 @@ describe("home screening", () => {
 
   it("shows the selected movie with matching streaming offers", async () => {
     const { groupId, admin } = await setupGroup(db);
-    await db.insert(groupProviders).values({ groupId, tmdbProviderId: NETFLIX, providerName: "Netflix" });
+    await db
+      .insert(groupProviders)
+      .values({ groupId, tmdbProviderId: NETFLIX, providerName: "Netflix" });
     const tmdb = createFakeTmdb([{ summary: summary(1, "Dune"), offers: [flatrate(NETFLIX)] }]);
     const selected = await chooseMovie(db, tmdb.client, admin, { tmdbId: 1 }, { now: new Date() });
     expect(selected.outcome).toBe("SELECTED");

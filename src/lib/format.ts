@@ -61,6 +61,14 @@ export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): stri
   }).format(date);
 }
 
+/** Home headline for the screening date: "next" only while the date is still ahead. */
+export function screeningDateLabel(scheduledFor: Date | null, now: Date = new Date()): string {
+  if (!scheduledFor) return "Data della proiezione da definire";
+  return scheduledFor.getTime() < now.getTime()
+    ? `Proiezione prevista: ${formatDateTime(scheduledFor)}`
+    : `Prossima proiezione: ${formatDateTime(scheduledFor)}`;
+}
+
 export const WEEKDAYS = [
   "Lunedì",
   "Martedì",
