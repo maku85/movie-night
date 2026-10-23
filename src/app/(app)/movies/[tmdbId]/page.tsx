@@ -8,7 +8,6 @@ import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { ProviderBadges } from "@/components/movies/provider-badges";
-import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -138,8 +137,6 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
 
         <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
       </MovieHero>
-
-      <TmdbAttribution className="mt-10" />
     </article>
   );
 }

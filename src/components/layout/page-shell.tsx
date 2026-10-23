@@ -30,7 +30,7 @@ export function PageShell({ children }: { children: ReactNode }) {
     <main
       id="main"
       tabIndex={-1}
-      className={cn("animate-page-in flex-1 px-4 pt-6 pb-28 lg:pt-24 lg:pb-12", APP_CONTAINER)}
+      className={cn("animate-page-in flex-1 px-4 pt-6 lg:pt-24", APP_CONTAINER)}
     >
       {/* Keyed by path: a new page replaces the old one with a short crossfade; a refresh keeps it. */}
       <ViewTransition key={pathname} enter="page-fade" exit="page-fade" default="none">

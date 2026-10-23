@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
-import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { requireMember } from "@/lib/auth/guards";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
@@ -39,7 +38,6 @@ export default async function CatalogPage({ searchParams }: PageProps<"/catalog"
       <Suspense key={JSON.stringify(query)} fallback={<ResultsSkeleton />}>
         <CatalogResults access={access} query={query} />
       </Suspense>
-      <TmdbAttribution className="mt-10" />
     </>
   );
 }

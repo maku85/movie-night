@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListRowsSkeleton } from "@/components/layout/page-skeletons";
-import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -56,7 +55,6 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/watchl
       <Suspense key={JSON.stringify(view)} fallback={<ListRowsSkeleton />}>
         <ResultsOrNotFound access={access} view={view} />
       </Suspense>
-      <TmdbAttribution className="mt-10" />
     </>
   );
 }

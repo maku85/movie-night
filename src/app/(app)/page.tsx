@@ -6,7 +6,6 @@ import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
-import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -46,7 +45,6 @@ export default async function HomePage() {
       ) : (
         <ScreeningMovie home={home} viewerProfileId={access.profile.id} isAdmin={isAdmin} />
       )}
-      {home ? <TmdbAttribution className="mt-10" /> : null}
     </>
   );
 }
