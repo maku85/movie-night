@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
+import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
@@ -358,5 +359,40 @@ describe("WatchlistRow heading level", () => {
     );
     expect(nested).toContain("<h3");
     expect(nested).not.toContain("<h2");
+  });
+});
+
+describe("OtherServices", () => {
+  const dir: ProviderDirectory = new Map([
+    [8, { name: "Netflix", logoPath: null }],
+    [9, { name: "Prime Video", logoPath: null }],
+    [119, { name: "Prime Video", logoPath: null }],
+    [10, { name: "Amazon Video", logoPath: null }],
+  ]);
+  const offers = [
+    { providerId: 8, monetizationType: "flatrate" as const },
+    { providerId: 9, monetizationType: "flatrate" as const },
+    { providerId: 119, monetizationType: "flatrate" as const },
+    { providerId: 10, monetizationType: "rent" as const },
+  ];
+
+  it("leaves out the group's own services, rentals the group excluded, and repeated names", () => {
+    expect(otherServiceNames(offers, [8], ["flatrate"], dir)).toEqual(["Prime Video"]);
+  });
+
+  it("keeps rentals when the group allows them", () => {
+    expect(otherServiceNames(offers, [8], ["flatrate", "rent", "buy"], dir)).toEqual([
+      "Amazon Video",
+      "Prime Video",
+    ]);
+  });
+
+  it("renders plain text in a disclosure, and nothing when there is nothing to show", () => {
+    const out = renderToStaticMarkup(<OtherServices names={["Prime Video", "Tubi"]} />);
+    expect(out).toContain("<details");
+    expect(out).toContain("Altri servizi (2)");
+    expect(out).toContain("Prime Video, Tubi");
+    expect(out).not.toContain("rounded-full");
+    expect(renderToStaticMarkup(<OtherServices names={[]} />)).toBe("");
   });
 });

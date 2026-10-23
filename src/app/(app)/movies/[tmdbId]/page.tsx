@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
-import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
+import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
+import { ProviderBadges } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { Badge } from "@/components/ui/badge";
@@ -16,20 +17,12 @@ import { requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
 import { getTmdbClient } from "@/lib/tmdb/server";
-import { type MonetizationType, TmdbError } from "@/lib/tmdb/types";
+import { TmdbError } from "@/lib/tmdb/types";
 import { tmdbIdParam } from "@/lib/validation/catalog";
 import { getMovieDetail } from "@/services/catalog-service";
 import { loadProviderDirectory } from "@/services/provider-service";
 
 export const metadata: Metadata = { title: "Film" };
-
-const OFFER_LABELS: Record<MonetizationType, string> = {
-  flatrate: "Streaming",
-  rent: "Noleggio",
-  buy: "Acquisto",
-  ads: "Gratis con pubblicità",
-  free: "Gratis",
-};
 
 export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]">) {
   const access = await requireMember();
@@ -68,14 +61,11 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
   const directory = await loadProviderDirectory(client, detail.region, detail.groupProviders);
   const year = releaseYear(movie.releaseDate);
   const runtime = formatRuntime(movie.runtimeMinutes);
-  const offersByType = (allOffers ?? []).reduce<Map<MonetizationType, string[]>>(
-    (groups, offer) => {
-      const names = groups.get(offer.monetizationType) ?? [];
-      names.push(providerName(directory, offer.providerId));
-      groups.set(offer.monetizationType, names);
-      return groups;
-    },
-    new Map(),
+  const others = otherServiceNames(
+    allOffers ?? [],
+    detail.groupProviders.map((provider) => provider.id),
+    detail.allowedTypes,
+    directory,
   );
 
   return (
@@ -100,29 +90,8 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
                 <AvailabilityStatus availability={availability} />
               )}
 
-              {offersByType.size > 0 ? (
-                <dl className="space-y-3 border-t pt-4">
-                  {[...offersByType.entries()].map(([type, names]) => (
-                    <div key={type} className="space-y-1.5">
-                      <dt className="text-muted-foreground text-meta font-medium">
-                        {OFFER_LABELS[type]}
-                      </dt>
-                      <dd>
-                        <ul className="flex flex-wrap gap-1.5">
-                          {[...new Set(names)].map((name) => (
-                            <li
-                              key={name}
-                              className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
-                            >
-                              {name}
-                            </li>
-                          ))}
-                        </ul>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : allOffers?.length === 0 ? (
+              <OtherServices names={others} />
+              {allOffers?.length === 0 ? (
                 <p className="text-muted-foreground border-t pt-4 text-sm">
                   Non risulta disponibile in nessun servizio in Italia.
                 </p>

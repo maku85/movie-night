@@ -45,6 +45,7 @@ import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filte
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieCard } from "@/components/movies/movie-card";
 import { MovieHero } from "@/components/movies/movie-hero";
+import { OtherServices } from "@/components/movies/other-services";
 import { PageNav, Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
@@ -424,6 +425,7 @@ describe("page designs (D3)", () => {
         <WatchlistButton tmdbId={1} movieId="m1" proposedByMe={false} />
         <WatchlistButton tmdbId={1} movieId="m1" proposedByMe />
         <WatchlistButton variant="remove" tmdbId={1} movieId="m1" proposedByMe />
+        <OtherServices names={["Prime Video", "Tubi"]} />
       </>
     );
     expect(await violationsOf(page)).toEqual([]);

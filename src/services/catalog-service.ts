@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/db/types";
 import { type Availability, evaluateEligibility } from "@/lib/tmdb/eligibility";
-import type { MovieSummary, Offer, TmdbClient } from "@/lib/tmdb/types";
+import type { MonetizationType, MovieSummary, Offer, TmdbClient } from "@/lib/tmdb/types";
 import { getOffersForMovies } from "./availability-service";
 import { evaluateMovies, loadMovieStates } from "./eligibility-service";
 import { loadGroupContext } from "./group-context-service";
@@ -132,6 +132,8 @@ export type MovieDetail = {
   proposers: Proposer[];
   region: string;
   groupProviders: { id: number; name: string }[];
+  /** Ways of watching that count for this group. */
+  allowedTypes: MonetizationType[];
 };
 
 export async function getMovieDetail(
@@ -162,5 +164,6 @@ export async function getMovieDetail(
     proposers: (await loadProposers(db, context.groupId, [movie.id])).get(movie.id) ?? [],
     region: context.region,
     groupProviders: context.providers,
+    allowedTypes: context.allowedTypes,
   };
 }
