@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { CatalogFilters } from "@/components/movies/catalog-filters";
+import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { requireMember } from "@/lib/auth/guards";
 import { getTmdbClient } from "@/lib/tmdb/server";
@@ -35,6 +35,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/catalog"
         description="Cerca un film o scopri cosa c'è sui vostri servizi."
       />
       <CatalogFilters query={query} genres={genres} />
+      <ActiveFilters query={query} genres={genres} />
       <Suspense key={JSON.stringify(query)} fallback={<ResultsSkeleton />}>
         <CatalogResults access={access} query={query} />
       </Suspense>

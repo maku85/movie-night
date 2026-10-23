@@ -1,13 +1,15 @@
-import { ListVideo, Users } from "lucide-react";
+import { ChevronDown, ListVideo, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
 import { buttonVariants } from "@/components/ui/button";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 import { getDb } from "@/lib/db/client";
 import { getTmdbClient } from "@/lib/tmdb/server";
+import { cn } from "@/lib/utils";
 import type { MemberAccess } from "@/services/access-service";
 import { loadGroupContext } from "@/services/group-context-service";
-import { listMembers } from "@/services/membership-service";
+import { listMembers, type MemberSummary } from "@/services/membership-service";
 import { loadProviderDirectory } from "@/services/provider-service";
 import {
   getMemberWatchlist,
@@ -30,7 +32,7 @@ function Rows({
   headingLevel?: 2 | 3;
 }) {
   return (
-    <ul className="space-y-4">
+    <ul className="space-y-3">
       {items.map((item) => (
         <WatchlistRow
           key={item.movie.id}
@@ -41,6 +43,57 @@ function Rows({
         />
       ))}
     </ul>
+  );
+}
+
+/** Whose proposals to look at: everyone, or one member. The chips scroll sideways on a phone. */
+function MemberChips({
+  members,
+  viewerProfileId,
+  activeProfileId,
+}: {
+  members: readonly MemberSummary[];
+  viewerProfileId: string;
+  activeProfileId: string | null;
+}) {
+  const chip = (active: boolean) =>
+    cn(
+      "focus-visible:ring-ring inline-flex h-11 items-center gap-2 rounded-full border pr-4 pl-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
+      active
+        ? "border-group bg-group/15 text-foreground"
+        : "bg-card hover:bg-muted border-border text-foreground",
+    );
+  return (
+    <nav aria-label="Proposte per persona" className="-mx-4 mb-6">
+      <p className="text-muted-foreground mb-2 px-4 text-xs">Vedi le proposte di</p>
+      <ul className="flex snap-x gap-2 overflow-x-auto px-4 pb-1">
+        <li className="snap-start">
+          <Link
+            href="/watchlist?view=shared"
+            aria-current={activeProfileId === null ? "page" : undefined}
+            className={cn(chip(activeProfileId === null), "pl-4")}
+          >
+            Tutti
+          </Link>
+        </li>
+        {members.map((member) => {
+          const isViewer = member.profileId === viewerProfileId;
+          const active = member.profileId === activeProfileId;
+          return (
+            <li key={member.profileId} className="snap-start">
+              <Link
+                href={isViewer ? "/watchlist" : `/watchlist?view=member&member=${member.profileId}`}
+                aria-current={active ? "page" : undefined}
+                className={chip(active)}
+              >
+                <MemberAvatar name={member.displayName} />
+                {isViewer ? "Te" : member.displayName}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -56,115 +109,110 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
     const items = await getMyWatchlist(db, client, actor);
     if (items.length === 0) {
       return (
-        <div className="space-y-4">
-          <EmptyState
-            icon={ListVideo}
-            title="Non hai ancora proposto nessun film"
-            description="Cerca un film nel catalogo e aggiungilo: più persone lo propongono, più possibilità ha di essere estratto."
-          />
-          <div className="flex justify-center">
-            <Link href="/catalog" className={buttonVariants()}>
-              Vai al catalogo
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={ListVideo}
+          title="Non hai ancora proposto nessun film"
+          description="Cerca un film nel catalogo e aggiungilo: più persone lo propongono, più possibilità ha di essere estratto."
+        >
+          <Link href="/catalog" className={buttonVariants({ size: "lg" })}>
+            Vai al catalogo
+          </Link>
+        </EmptyState>
       );
     }
     return <Rows items={items} directory={directory} viewerProfileId={viewerProfileId} />;
   }
 
+  const members = await listMembers(db, actor);
+
   if (view.kind === "member") {
     const { member, items } = await getMemberWatchlist(db, client, actor, view.profileId);
     return (
-      <section aria-label={`Proposte di ${member.displayName}`} className="space-y-4">
-        <h2 className="text-lg font-medium">Proposte di {member.displayName}</h2>
-        {items.length === 0 ? (
-          <EmptyState
-            icon={ListVideo}
-            title="Nessuna proposta"
-            description={`${member.displayName} non ha ancora proposto film.`}
-          />
-        ) : (
-          <Rows
-            items={items}
-            directory={directory}
-            viewerProfileId={viewerProfileId}
-            headingLevel={3}
-          />
-        )}
-      </section>
+      <>
+        <MemberChips
+          members={members}
+          viewerProfileId={viewerProfileId}
+          activeProfileId={member.profileId}
+        />
+        <section aria-label={`Proposte di ${member.displayName}`} className="space-y-4">
+          <h2 className="text-section">Proposte di {member.displayName}</h2>
+          {items.length === 0 ? (
+            <EmptyState
+              icon={ListVideo}
+              title="Nessuna proposta"
+              description={`${member.displayName} non ha ancora proposto film.`}
+            />
+          ) : (
+            <Rows
+              items={items}
+              directory={directory}
+              viewerProfileId={viewerProfileId}
+              headingLevel={3}
+            />
+          )}
+        </section>
+      </>
     );
   }
 
-  const [{ candidates, excluded }, members] = await Promise.all([
-    getSharedPool(db, client, actor),
-    listMembers(db, actor),
-  ]);
+  const { candidates, excluded } = await getSharedPool(db, client, actor);
 
   return (
-    <div className="space-y-8">
-      <nav aria-label="Proposte per persona">
-        <p className="text-muted-foreground mb-2 text-xs">Vedi le proposte di</p>
-        <ul className="flex flex-wrap gap-2">
-          {members.map((member) => (
-            <li key={member.profileId}>
-              <Link
-                href={
-                  member.profileId === viewerProfileId
-                    ? "/watchlist"
-                    : `/watchlist?view=member&member=${member.profileId}`
-                }
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                {member.profileId === viewerProfileId ? "Te" : member.displayName}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {candidates.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="Nessun film in lista"
-          description="Quando qualcuno propone un film disponibile sui vostri servizi, comparirà qui."
-        />
-      ) : (
-        <section aria-labelledby="candidates" className="space-y-4">
-          <h2 id="candidates" className="text-sm font-medium">
-            Film estraibili
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {candidates.length} {candidates.length === 1 ? "film estraibile" : "film estraibili"}.
-            Il peso è il numero di persone che lo hanno proposto.
-          </p>
-          <Rows
-            items={candidates}
-            directory={directory}
-            viewerProfileId={viewerProfileId}
-            headingLevel={3}
+    <>
+      <MemberChips members={members} viewerProfileId={viewerProfileId} activeProfileId={null} />
+      <div className="space-y-8">
+        {candidates.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Nessun film in lista"
+            description="Quando qualcuno propone un film disponibile sui vostri servizi, comparirà qui."
           />
-        </section>
-      )}
+        ) : (
+          <section aria-labelledby="candidates" className="space-y-4">
+            <div>
+              <h2 id="candidates" className="text-section">
+                Film estraibili
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                {candidates.length}{" "}
+                {candidates.length === 1 ? "film estraibile" : "film estraibili"}. Più persone lo
+                propongono, più possibilità ha di essere estratto.
+              </p>
+            </div>
+            <Rows
+              items={candidates}
+              directory={directory}
+              viewerProfileId={viewerProfileId}
+              headingLevel={3}
+            />
+          </section>
+        )}
 
-      {excluded.length > 0 ? (
-        <section aria-labelledby="excluded" className="space-y-4">
-          <div>
-            <h2 id="excluded" className="text-sm font-medium">
-              Proposti ma non estraibili
-            </h2>
-            <p className="text-muted-foreground text-xs">
-              Non entrano nell'estrazione finché non tornano disponibili.
-            </p>
-          </div>
-          <Rows
-            items={excluded}
-            directory={directory}
-            viewerProfileId={viewerProfileId}
-            headingLevel={3}
-          />
-        </section>
-      ) : null}
-    </div>
+        {excluded.length > 0 ? (
+          <details className="group">
+            <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+              <div>
+                <h2 className="text-section">Proposti ma non estraibili ({excluded.length})</h2>
+                <p className="text-muted-foreground text-xs">
+                  Non entrano nell'estrazione finché non tornano disponibili.
+                </p>
+              </div>
+              <ChevronDown
+                aria-hidden
+                className="text-muted-foreground size-5 shrink-0 transition-transform duration-200 group-open:rotate-180"
+              />
+            </summary>
+            <div className="mt-4">
+              <Rows
+                items={excluded}
+                directory={directory}
+                viewerProfileId={viewerProfileId}
+                headingLevel={3}
+              />
+            </div>
+          </details>
+        ) : null}
+      </div>
+    </>
   );
 }

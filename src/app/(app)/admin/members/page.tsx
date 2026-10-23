@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdminAction } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { listMembers } from "@/services/membership-service";
@@ -18,6 +19,7 @@ export default async function AdminMembersPage() {
       <ul className="divide-y rounded-xl border">
         {members.map((member) => (
           <li key={member.membershipId} className="flex flex-wrap items-center gap-3 p-4">
+            <MemberAvatar name={member.displayName} />
             <div className="min-w-40 flex-1">
               <strong>
                 {member.displayName}
@@ -34,13 +36,20 @@ export default async function AdminMembersPage() {
                   endpoint={`/api/admin/members/${member.membershipId}`}
                   method="PATCH"
                   payload={{ role: member.role === "ADMIN" ? "MEMBER" : "ADMIN" }}
-                  confirmText={`Confermi il cambio ruolo per ${member.displayName}?`}
+                  confirmText={
+                    member.role === "ADMIN"
+                      ? `${member.displayName} non potrà più gestire il gruppo.`
+                      : `${member.displayName} potrà gestire proiezioni, membri e inviti.`
+                  }
+                  success="Ruolo aggiornato"
                   label={member.role === "ADMIN" ? "Rendi membro" : "Promuovi admin"}
                 />
                 <AdminAction
                   endpoint={`/api/admin/members/${member.membershipId}`}
                   method="DELETE"
-                  confirmText={`Rimuovere ${member.displayName} dal gruppo? Le sue proposte personali saranno eliminate.`}
+                  confirmText={`${member.displayName} esce dal gruppo e le sue proposte personali vengono eliminate.`}
+                  success="Membro rimosso"
+                  variant="destructive"
                   label="Rimuovi"
                 />
               </div>

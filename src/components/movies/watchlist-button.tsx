@@ -1,73 +1,78 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { Bookmark, Check, Plus } from "lucide-react";
+import { useOptimistic, useTransition } from "react";
+import { toast } from "sonner";
 import { addToWatchlistAction, removeFromWatchlistAction } from "@/app/(app)/watchlist/actions";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-// Long labels wrap inside narrow cards (two columns on a 360 px phone) instead of overflowing.
-const WRAPPING = "h-auto min-h-9 max-w-full py-1.5 text-left whitespace-normal";
-
-/** Adds or removes the signed-in member's own proposal. */
+/**
+ * Adds or removes the signed-in member's own proposal.
+ * `icon` is the round bookmark on a poster; `full` is the labelled button of the movie page.
+ * The state flips at once and goes back, with a toast, if the server refuses. The server action
+ * refreshes the page, so the real state arrives before the transition ends.
+ */
 export function WatchlistButton({
   tmdbId,
   movieId,
   proposedByMe,
-  size = "sm",
+  variant = "full",
+  className,
 }: {
   tmdbId: number;
   movieId: string;
   proposedByMe: boolean;
-  size?: "sm" | "default";
+  variant?: "icon" | "full";
+  className?: string;
 }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [inList, setInList] = useOptimistic(proposedByMe);
   const [pending, startTransition] = useTransition();
 
-  function run(action: () => Promise<{ error: string } | undefined>) {
-    setError(null);
+  function toggle() {
+    if (pending) {
+      return;
+    }
+    const adding = !inList;
     startTransition(async () => {
-      const result = await action();
+      setInList(adding);
+      const result = adding
+        ? await addToWatchlistAction(tmdbId)
+        : await removeFromWatchlistAction(movieId);
       if (result?.error) {
-        setError(result.error);
+        toast.error(result.error);
         return;
       }
-      router.refresh();
+      toast.success(adding ? "Aggiunto alla tua lista" : "Rimosso dalla tua lista");
     });
   }
 
+  if (variant === "icon") {
+    return (
+      <Button
+        type="button"
+        size="icon"
+        variant={inList ? "default" : "secondary"}
+        aria-label="Nella mia lista"
+        aria-pressed={inList}
+        className={cn("shadow-raised rounded-full", className)}
+        onClick={toggle}
+      >
+        <Bookmark aria-hidden className={cn(inList && "fill-current")} />
+      </Button>
+    );
+  }
+
   return (
-    <div className="space-y-1">
-      {proposedByMe ? (
-        <Button
-          type="button"
-          size={size}
-          variant="outline"
-          className={WRAPPING}
-          pending={pending}
-          onClick={() => run(() => removeFromWatchlistAction(movieId))}
-        >
-          <Check aria-hidden className="size-4" />
-          Nella tua lista · Rimuovi
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          size={size}
-          className={WRAPPING}
-          pending={pending}
-          onClick={() => run(() => addToWatchlistAction(tmdbId))}
-        >
-          <Plus aria-hidden className="size-4" />
-          Aggiungi alla mia lista
-        </Button>
-      )}
-      {error ? (
-        <p role="alert" className="text-destructive text-xs">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <Button
+      type="button"
+      size="lg"
+      variant={inList ? "outline" : "default"}
+      className={cn("w-full whitespace-normal", className)}
+      onClick={toggle}
+    >
+      {inList ? <Check aria-hidden /> : <Plus aria-hidden />}
+      {inList ? "Rimuovi dalla mia lista" : "Aggiungi alla mia lista"}
+    </Button>
   );
 }

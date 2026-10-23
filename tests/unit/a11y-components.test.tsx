@@ -39,13 +39,20 @@ import {
   MovieHeroSkeleton,
 } from "@/components/layout/page-skeletons";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
-import { CatalogFilters } from "@/components/movies/catalog-filters";
+import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
+import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieCard } from "@/components/movies/movie-card";
-import { Pagination } from "@/components/movies/pagination";
+import { MovieHero } from "@/components/movies/movie-hero";
+import { PageNav, Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
+import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
+import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
+import { WeightDots } from "@/components/movies/weight-dots";
 import { Button } from "@/components/ui/button";
+import { AvatarStack, MemberAvatar } from "@/components/ui/member-avatar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
@@ -300,6 +307,133 @@ describe("shared building blocks", () => {
   });
 });
 
+describe("page designs (D3)", () => {
+  const longText = "Una trama molto lunga. ".repeat(20);
+
+  it("the movie hero, the ticket and the long text have no violations", async () => {
+    const page = (
+      <MovieHero
+        backdropPath="/back.jpg"
+        posterPath="/poster.jpg"
+        title="Interstellar"
+        decorativePoster
+      >
+        <h2>Interstellar</h2>
+        <ScreeningTicket
+          scheduledFor={new Date("2026-03-05T20:00:00Z")}
+          postponed={false}
+          chosenBy="Estratto a sorte"
+          now={new Date("2026-03-01T10:00:00Z")}
+        />
+        <ExpandableText text={longText} />
+        <ExpandableText text="Breve." />
+      </MovieHero>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+  });
+
+  it("the ticket says when the evening is, and whether it is still ahead", () => {
+    const upcoming = renderToStaticMarkup(
+      <ScreeningTicket
+        scheduledFor={new Date("2026-03-05T20:00:00Z")}
+        postponed={false}
+        chosenBy="Estratto a sorte"
+        now={new Date("2026-03-01T10:00:00Z")}
+      />,
+    );
+    expect(upcoming).toContain("Prossima serata");
+    expect(upcoming).toContain("21:00");
+    expect(upcoming).toContain("Selezionato");
+    const past = renderToStaticMarkup(
+      <ScreeningTicket
+        scheduledFor={new Date("2026-03-05T20:00:00Z")}
+        postponed
+        chosenBy="Scelto da Anna"
+        now={new Date("2026-03-09T10:00:00Z")}
+      />,
+    );
+    expect(past).toContain("Serata prevista");
+    expect(past).toContain("Posticipato");
+    expect(
+      renderToStaticMarkup(<ScreeningTicket scheduledFor={null} postponed={false} chosenBy="x" />),
+    ).toContain("Data da definire");
+  });
+
+  it("the long text folds to four lines behind a native control and short text has none", () => {
+    const long = renderToStaticMarkup(<ExpandableText text={longText} />);
+    expect(long).toContain("line-clamp-4");
+    expect(long).toContain("<details");
+    expect(long).toContain("Leggi tutto");
+    expect(renderToStaticMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
+  });
+
+  it("the bookmark has a fixed name and says whether the movie is in the list", async () => {
+    const page = (
+      <>
+        <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe={false} />
+        <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe />
+        <WatchlistButton tmdbId={1} movieId="m1" proposedByMe={false} />
+        <WatchlistButton tmdbId={1} movieId="m1" proposedByMe />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    const icon = renderToStaticMarkup(
+      <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe />,
+    );
+    expect(icon).toContain('aria-label="Nella mia lista"');
+    expect(icon).toContain('aria-pressed="true"');
+  });
+
+  it("the segmented control marks the current view", async () => {
+    const control = (
+      <SegmentedControl
+        label="Viste"
+        segments={[
+          { href: "/watchlist", label: "La mia lista", count: 4, active: true },
+          { href: "/watchlist?view=shared", label: "Condivisa", count: 12, active: false },
+        ]}
+      />
+    );
+    expect(await violationsOf(control)).toEqual([]);
+    const out = renderToStaticMarkup(control);
+    expect(out.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(out).toContain("· 12");
+  });
+
+  it("avatars are decorative and the stack carries the names", async () => {
+    const page = (
+      <>
+        <MemberAvatar name="Anna Rossi" />
+        <AvatarStack names={["Anna", "Marco", "Luca", "Sara"]} />
+        <WeightDots weight={3} />
+        <WeightDots weight={1} />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    const stack = renderToStaticMarkup(<AvatarStack names={["Anna", "Marco", "Luca", "Sara"]} />);
+    expect(stack).toContain('title="Anna, Marco, Luca, Sara"');
+    expect(stack).toContain("+1");
+    expect(renderToStaticMarkup(<AvatarStack names={[]} />)).toBe("");
+    expect(renderToStaticMarkup(<WeightDots weight={1} />)).toContain("Proposto da 1 persona<");
+  });
+
+  it("filter chips, the page bar and empty states with an action have no violations", async () => {
+    const page = (
+      <>
+        <ActiveFilters
+          query={{ q: "dune", genre: 878, year: 2021, page: 1 }}
+          genres={[{ id: 878, name: "Fantascienza" }]}
+        />
+        <PageNav label="Pagine" page={2} totalPages={3} hrefFor={(n) => `/history?page=${n}`} />
+        <EmptyState icon={Users} title="Nessuno" description="Ancora nessuno.">
+          <a href="/catalog">Vai al catalogo</a>
+        </EmptyState>
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+  });
+});
+
 describe("pages behind a session", () => {
   it("admin forms have a name and a label on every field", async () => {
     const forms = (
@@ -317,8 +451,15 @@ describe("pages behind a session", () => {
           <AdminInput name="screeningTime" label="Ora abituale" type="time" />
         </AdminAction>
         <AdminAction endpoint="/api/admin/providers" method="PUT" label="Salva provider">
-          <AdminCheckbox name="providerIds" value={8}>
+          <AdminCheckbox
+            name="providerIds"
+            value={8}
+            logoUrl="https://image.tmdb.org/t/p/w92/n.jpg"
+          >
             Netflix
+          </AdminCheckbox>
+          <AdminCheckbox name="providerIds" value={119}>
+            Amazon
           </AdminCheckbox>
         </AdminAction>
         <AdminAction

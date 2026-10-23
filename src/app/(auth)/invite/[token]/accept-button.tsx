@@ -14,6 +14,7 @@ export function AcceptButton({ token }: { token: string }) {
       <FormError message={error} />
       <Button
         type="button"
+        size="lg"
         className="w-full"
         pending={pending}
         onClick={() =>

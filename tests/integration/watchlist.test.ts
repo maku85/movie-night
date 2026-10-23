@@ -9,6 +9,7 @@ import {
   getMemberWatchlist,
   getMyWatchlist,
   getSharedPool,
+  getWatchlistCounts,
   removeFromWatchlist,
 } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, rent, SKY, summary } from "./fake-tmdb";
@@ -366,6 +367,32 @@ describe("getMyWatchlist and getMemberWatchlist", () => {
     const outsider = { groupId, profileId: stranger.id };
     expect(await codeOf(getMyWatchlist(db, tmdb.client, outsider))).toBe("NOT_A_MEMBER");
     expect(await codeOf(getMemberWatchlist(db, tmdb.client, outsider, anna.profile.id))).toBe(
+      "NOT_A_MEMBER",
+    );
+  });
+});
+
+describe("getWatchlistCounts", () => {
+  it("counts my proposals and every proposed movie once, leaving out watched movies", async () => {
+    const { groupId, anna, marco, tmdb } = await setup();
+    await addToWatchlist(db, tmdb.client, anna.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, tmdb.client, marco.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, tmdb.client, anna.actor, ARRIVAL, { now: NOW });
+    await addToWatchlist(db, tmdb.client, marco.actor, ARRIVAL, { now: NOW });
+    expect(await getWatchlistCounts(db, anna.actor)).toEqual({ mine: 2, shared: 2 });
+    expect(await getWatchlistCounts(db, marco.actor)).toEqual({ mine: 2, shared: 2 });
+
+    // The proposals stay in the table, but the lists no longer show the movie, so neither do the tabs.
+    const dune = await ensureMovieDetails(db, tmdb.client, DUNE, { now: NOW });
+    await createScreening(db, { groupId, movieId: dune.id, status: "WATCHED", watchedAt: NOW });
+    expect(await getWatchlistCounts(db, anna.actor)).toEqual({ mine: 1, shared: 1 });
+    expect((await getMyWatchlist(db, tmdb.client, anna.actor, { now: NOW })).length).toBe(1);
+  });
+
+  it("is reserved to members", async () => {
+    const { groupId } = await setup();
+    const stranger = await createProfile(db, "Stranger");
+    expect(await codeOf(getWatchlistCounts(db, { groupId, profileId: stranger.id }))).toBe(
       "NOT_A_MEMBER",
     );
   });

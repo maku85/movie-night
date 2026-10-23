@@ -49,7 +49,8 @@ export default async function AdminScreeningPage() {
               <h2 className="text-section mb-3">Posticipa</h2>
               <AdminAction
                 endpoint={`/api/admin/screenings/${screening.id}/postpone`}
-                confirmText="Confermi il nuovo appuntamento?"
+                confirmText="La nuova data viene mostrata a tutto il gruppo."
+                success="Proiezione posticipata"
                 label="Salva nuova data"
               >
                 <AdminInput
@@ -65,7 +66,8 @@ export default async function AdminScreeningPage() {
               <h2 className="text-section mb-3">Segna come visto</h2>
               <AdminAction
                 endpoint={`/api/admin/screenings/${screening.id}/watched`}
-                confirmText="Segnare il film come visto? Non potrà più essere proposto."
+                confirmText="Il film passa nello storico e non potrà più essere proposto."
+                success="Segnato come visto"
                 label="Segna come visto"
                 variant="secondary"
               >
@@ -80,7 +82,8 @@ export default async function AdminScreeningPage() {
               </p>
               <AdminAction
                 endpoint={`/api/admin/screenings/${screening.id}/cancel`}
-                confirmText="Annullare la selezione? Il film tornerà nel pool."
+                confirmText="Il film tornerà nel pool e potrà essere estratto di nuovo."
+                success="Proiezione annullata"
                 payload={{ confirm: true }}
                 label="Annulla proiezione"
                 variant="destructive"
@@ -103,6 +106,7 @@ export default async function AdminScreeningPage() {
                 <AdminAction
                   endpoint="/api/admin/selections/draw"
                   label="Estrai un film"
+                  success="Film estratto"
                   payload={{}}
                 >
                   <AdminInput

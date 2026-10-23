@@ -19,7 +19,7 @@ export default async function AdminInvitationsPage() {
       <AdminNav />
       <Card className="mb-5 p-5">
         <h2 className="mb-4 font-semibold">Crea un invito</h2>
-        <AdminAction endpoint="/api/admin/invitations" label="Crea invito">
+        <AdminAction endpoint="/api/admin/invitations" label="Crea invito" success="Invito creato">
           <AdminInput
             name="expiresInDays"
             label="Scadenza in giorni (1–7)"
@@ -29,7 +29,7 @@ export default async function AdminInvitationsPage() {
           />
         </AdminAction>
         <p className="text-muted-foreground mt-2 text-xs">
-          Il link viene mostrato una sola volta e copiato negli appunti.
+          Il link viene mostrato una sola volta, in una finestra da cui puoi copiarlo.
         </p>
       </Card>
       <h2 className="mb-3 font-semibold">Inviti precedenti</h2>
@@ -54,7 +54,9 @@ export default async function AdminInvitationsPage() {
               <AdminAction
                 endpoint={`/api/admin/invitations/${invitation.id}`}
                 method="DELETE"
-                confirmText="Revocare questo invito?"
+                confirmText="Chi ha ricevuto il link non potrà più usarlo per entrare nel gruppo."
+                success="Invito revocato"
+                variant="destructive"
                 label="Revoca"
               />
             )}

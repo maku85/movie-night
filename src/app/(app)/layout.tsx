@@ -1,5 +1,6 @@
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PageShell } from "@/components/layout/page-shell";
+import { Toaster } from "@/components/ui/sonner";
 import { requireMember } from "@/lib/auth/guards";
 
 // Every page here reads the session, so none can be prerendered at build time.
@@ -18,6 +19,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {/* First in the DOM so the keyboard order matches the top bar on desktop; the skip link covers mobile. */}
       <BottomNav />
       <PageShell>{children}</PageShell>
+      {/* Above the bottom bar on phones (64 px plus the safe area), so a toast never covers a tab. */}
+      <Toaster
+        position="bottom-center"
+        mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+      />
     </>
   );
 }

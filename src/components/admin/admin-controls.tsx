@@ -1,5 +1,7 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState, useTransition } from "react";
 import {
@@ -11,12 +13,25 @@ import {
   useFormContext,
   useWatch,
 } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
+import { FormError } from "@/components/forms/field";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiErrorMessage } from "@/lib/errors";
 import { isLocalDateTime, localDateTimeToDate } from "@/lib/scheduling/local-time";
+import { cn } from "@/lib/utils";
 import {
   cancelSchema,
   changeRoleSchema,
@@ -36,32 +51,42 @@ function numericProviderIds(value: unknown): number[] {
   return (Array.isArray(value) ? value : value == null ? [] : [value]).map(Number);
 }
 
+/**
+ * A form that sends one admin request. With `confirmText` the request waits for a confirmation
+ * dialog that says what will happen; a destructive action gets a red confirm button. A success
+ * shows a toast, a server error stays above the submit button.
+ */
 export function AdminAction({
   children,
   endpoint,
   method = "POST",
   payload = {},
   confirmText,
+  success = "Fatto",
   label,
   variant = "default",
 }: Props & {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
   payload?: object;
+  /** What the action will do; asked as a question before it is sent. */
   confirmText?: string;
+  /** The toast shown when the request succeeds. */
+  success?: string;
   label: string;
   variant?: ComponentProps<typeof Button>["variant"];
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [awaiting, setAwaiting] = useState<FieldValues | null>(null);
+  const [invitationUrl, setInvitationUrl] = useState<string | null>(null);
   const form = useForm<FieldValues>({
     defaultValues: payload as FieldValues,
     resolver: resolverFor(endpoint, method),
   });
-  async function submit(values: FieldValues) {
-    setError("");
-    if (confirmText && !window.confirm(confirmText)) return;
+
+  function send(values: FieldValues) {
     const body: Record<string, unknown> = { ...payload, ...values };
     if (endpoint === "/api/admin/providers")
       body.providerIds = numericProviderIds(body.providerIds);
@@ -76,13 +101,10 @@ export function AdminAction({
         });
         const result = await response.json();
         if (!response.ok) throw new Error(apiErrorMessage(result));
-        if (result.url) {
-          try {
-            await navigator.clipboard.writeText(result.url);
-            window.alert("Invito creato e link copiato negli appunti.");
-          } catch {
-            window.prompt("Invito creato. Copia il link:", result.url);
-          }
+        if (typeof result.url === "string") {
+          setInvitationUrl(result.url);
+        } else {
+          toast.success(success);
         }
         router.refresh();
       } catch (caught) {
@@ -90,25 +112,97 @@ export function AdminAction({
       }
     });
   }
+
+  function submit(values: FieldValues) {
+    setError("");
+    if (confirmText) {
+      setAwaiting(values);
+      return;
+    }
+    send(values);
+  }
+
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-3" noValidate>
         {children}
+        {Object.entries(form.formState.errors).map(([field, fieldError]) => (
+          <FormError
+            key={field}
+            message={String(fieldError?.message ?? "Controlla i dati inseriti.")}
+          />
+        ))}
+        <FormError message={error || null} />
         <Button pending={busy} type="submit" variant={variant}>
           {label}
         </Button>
-        {Object.entries(form.formState.errors).map(([field, fieldError]) => (
-          <p key={field} role="alert" className="text-destructive text-sm">
-            {String(fieldError?.message ?? "Controlla i dati inseriti.")}
-          </p>
-        ))}
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
       </form>
+      <AlertDialog open={awaiting !== null} onOpenChange={(open) => !open && setAwaiting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{label}?</AlertDialogTitle>
+            <AlertDialogDescription>{confirmText}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Indietro</AlertDialogCancel>
+            <AlertDialogAction
+              variant={variant === "destructive" ? "destructive" : "default"}
+              onClick={() => {
+                const values = awaiting;
+                setAwaiting(null);
+                if (values) send(values);
+              }}
+            >
+              {label}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <InvitationLinkDialog url={invitationUrl} onClose={() => setInvitationUrl(null)} />
     </FormProvider>
+  );
+}
+
+/** The invitation link is shown once, so it is easy to copy; it only lives in this component. */
+function InvitationLinkDialog({ url, onClose }: { url: string | null; onClose: () => void }) {
+  async function copy() {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copiato");
+    } catch {
+      toast.error("Non riesco a copiare: seleziona il link e copialo a mano.");
+    }
+  }
+  return (
+    <AlertDialog open={url !== null} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Invito creato</AlertDialogTitle>
+          <AlertDialogDescription>
+            Il link viene mostrato una sola volta: copialo e mandalo alla persona che inviti.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="grid gap-1.5">
+          <label htmlFor="invitation-link" className="text-sm font-medium">
+            Link d'invito
+          </label>
+          <Input
+            id="invitation-link"
+            readOnly
+            value={url ?? ""}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Chiudi</AlertDialogCancel>
+          <AlertDialogAction onClick={copy}>
+            <Copy aria-hidden />
+            Copia il link
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -199,13 +293,16 @@ export function AdminTextarea({
   );
 }
 
+/** A selectable tile with the service logo. A real checkbox sits under it, so keyboards and screen readers work as usual. */
 export function AdminCheckbox({
   name,
   value,
+  logoUrl,
   children,
 }: {
   name: string;
   value: number;
+  logoUrl?: string | null;
   children: ReactNode;
 }) {
   const { control, setValue } = useFormContext<FieldValues>();
@@ -213,7 +310,12 @@ export function AdminCheckbox({
   const selectedIds = Array.isArray(selected) ? selected.map(Number) : [];
   const checked = selectedIds.includes(value);
   return (
-    <label className="flex items-center gap-3 rounded-lg border p-3">
+    <label
+      className={cn(
+        "has-focus-visible:ring-ring relative flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-2 text-sm transition-colors has-focus-visible:ring-2",
+        checked ? "border-primary bg-primary/10" : "hover:bg-muted",
+      )}
+    >
       <input
         type="checkbox"
         value={value}
@@ -224,9 +326,25 @@ export function AdminCheckbox({
             : selectedIds.filter((id) => id !== value);
           setValue(name, next, { shouldDirty: true, shouldValidate: true });
         }}
-        className="accent-primary size-4"
+        className="peer sr-only"
       />
-      <span>{children}</span>
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt=""
+          width={40}
+          height={40}
+          unoptimized
+          className="size-10 shrink-0 rounded-lg"
+        />
+      ) : (
+        <span aria-hidden className="bg-secondary size-10 shrink-0 rounded-lg" />
+      )}
+      <span className="min-w-0 flex-1 leading-tight">{children}</span>
+      <Check
+        aria-hidden
+        className={cn("text-primary mr-1 size-5 shrink-0", checked ? "opacity-100" : "opacity-0")}
+      />
     </label>
   );
 }
@@ -259,7 +377,7 @@ export function AdminSelect({
       <select
         id={`admin-${name}`}
         defaultValue={defaultValue}
-        className="border-input bg-background h-10 rounded-md border px-3"
+        className="border-input bg-background h-11 rounded-lg border px-3"
         {...registration}
       >
         {options.map(([value, text]) => (

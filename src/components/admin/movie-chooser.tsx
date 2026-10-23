@@ -3,6 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { type Resolver, type ResolverResult, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiErrorMessage } from "@/lib/errors";
@@ -45,6 +56,7 @@ export function MovieChooser() {
     },
   });
   const [message, setMessage] = useState("");
+  const [candidate, setCandidate] = useState<Movie | null>(null);
   const [busy, startTransition] = useTransition();
 
   async function search(values: { q: string }) {
@@ -62,7 +74,7 @@ export function MovieChooser() {
   }
 
   function choose(tmdbId: number) {
-    if (!window.confirm("Scegliere questo film per la prossima proiezione?")) return;
+    setCandidate(null);
     choice.setValue("tmdbId", tmdbId);
     void choice.handleSubmit((input) => {
       startTransition(async () => {
@@ -74,6 +86,7 @@ export function MovieChooser() {
           });
           const result = await response.json();
           if (!response.ok) throw new Error(apiErrorMessage(result));
+          toast.success("Film scelto");
           router.refresh();
         } catch (error) {
           setMessage(error instanceof Error ? error.message : "Scelta non riuscita.");
@@ -147,7 +160,7 @@ export function MovieChooser() {
               <Button
                 type="button"
                 disabled={busy || movie.availability !== "ELIGIBLE"}
-                onClick={() => choose(movie.tmdbId)}
+                onClick={() => setCandidate(movie)}
               >
                 Scegli
               </Button>
@@ -155,6 +168,22 @@ export function MovieChooser() {
           ))}
         </ul>
       )}
+      <AlertDialog open={candidate !== null} onOpenChange={(open) => !open && setCandidate(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Scegliere «{candidate?.title}»?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Diventa il film della prossima proiezione e il gruppo lo vede subito nella Home.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Indietro</AlertDialogCancel>
+            <AlertDialogAction onClick={() => candidate && choose(candidate.tmdbId)}>
+              Scegli questo film
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

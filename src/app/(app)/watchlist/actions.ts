@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -23,10 +24,11 @@ export async function addToWatchlistAction(tmdbId: number): Promise<ActionResult
       windowSeconds: 60,
     });
     await addToWatchlist(db, getTmdbClient(), actorOf(access), parsed.data.tmdbId);
-    return undefined;
   } catch (error) {
     return { error: userMessage(error) };
   }
+  refresh();
+  return undefined;
 }
 
 export async function removeFromWatchlistAction(movieId: string): Promise<ActionResult> {
@@ -37,8 +39,9 @@ export async function removeFromWatchlistAction(movieId: string): Promise<Action
   }
   try {
     await removeFromWatchlist(getDb(), actorOf(access), parsed.data);
-    return undefined;
   } catch (error) {
     return { error: userMessage(error) };
   }
+  refresh();
+  return undefined;
 }

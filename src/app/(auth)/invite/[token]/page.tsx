@@ -84,13 +84,13 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
             <div className="flex gap-3">
               <Link
                 href={`/login?next=${next}`}
-                className={buttonVariants({ className: "flex-1" })}
+                className={buttonVariants({ size: "lg", className: "flex-1" })}
               >
                 Accedi
               </Link>
               <Link
                 href={`/register?next=${next}`}
-                className={buttonVariants({ variant: "outline", className: "flex-1" })}
+                className={buttonVariants({ variant: "outline", size: "lg", className: "flex-1" })}
               >
                 Registrati
               </Link>

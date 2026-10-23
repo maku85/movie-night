@@ -61,12 +61,47 @@ export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): stri
   }).format(date);
 }
 
-/** Home headline for the screening date: "next" only while the date is still ahead. */
-export function screeningDateLabel(scheduledFor: Date | null, now: Date = new Date()): string {
-  if (!scheduledFor) return "Data della proiezione da definire";
-  return scheduledFor.getTime() < now.getTime()
-    ? `Proiezione prevista: ${formatDateTime(scheduledFor)}`
-    : `Prossima proiezione: ${formatDateTime(scheduledFor)}`;
+/** The pieces of a screening date for the ticket on the Home page, in the group's time zone. */
+export function ticketParts(date: Date, timeZone: string = GROUP_TIME_ZONE) {
+  const parts = new Intl.DateTimeFormat("it-IT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    weekday: get("weekday"),
+    day: get("day"),
+    month: get("month"),
+    year: get("year"),
+    time: `${get("hour")}:${get("minute")}`,
+  };
+}
+
+/** "Prossima serata" only while the date is still ahead. */
+export function isUpcoming(scheduledFor: Date, now: Date = new Date()): boolean {
+  return scheduledFor.getTime() >= now.getTime();
+}
+
+/** `marzo 2026`, the heading of a month in the history timeline. */
+export function formatMonth(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric", timeZone }).format(
+    date,
+  );
+}
+
+/** Up to two initials: "Anna Rossi" gives "AR", "mauro" gives "M". */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
+    .map((word) => (word ? [...word][0] : ""))
+    .join("");
+  return letters.toLocaleUpperCase("it-IT") || "?";
 }
 
 export const WEEKDAYS = [

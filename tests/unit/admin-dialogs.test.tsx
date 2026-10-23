@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import axe from "axe-core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toasts }));
+
+import { AdminAction } from "@/components/admin/admin-controls";
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+let root: Root | undefined;
+afterEach(() => {
+  act(() => root?.unmount());
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+function mount(element: React.ReactElement) {
+  document.documentElement.lang = "it";
+  const container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  act(() => root?.render(element));
+  return container;
+}
+
+async function submit(container: HTMLElement) {
+  const form = container.querySelector("form") as HTMLFormElement;
+  await act(async () => {
+    form.requestSubmit();
+  });
+}
+
+// The dialog is portalled to the body, so axe runs on the whole document, not on the form.
+async function violations() {
+  const result = await axe.run(document.body, {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  });
+  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 90))}`);
+}
+
+describe("admin dialogs", () => {
+  it("a destructive confirmation has a name, a description and a red confirm button", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const container = mount(
+      <main>
+        <h1>Pagina</h1>
+        <AdminAction
+          endpoint="/api/admin/screenings/s1/cancel"
+          label="Annulla proiezione"
+          variant="destructive"
+          payload={{ confirm: true, reason: "Motivo di prova" }}
+          confirmText="La proiezione sarà annullata e non si può riaprire."
+        />
+      </main>,
+    );
+    await submit(container);
+
+    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const name = document.getElementById(dialog.getAttribute("aria-labelledby") ?? "");
+    const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
+    expect(name?.textContent).toBe("Annulla proiezione?");
+    expect(description?.textContent).toContain("non si può riaprire");
+    expect(await violations()).toEqual([]);
+    // Nothing is sent until the person confirms.
+    expect(fetchMock).not.toHaveBeenCalled();
+    const confirm = [...dialog.querySelectorAll("button")].find(
+      (button) => button.textContent === "Annulla proiezione",
+    );
+    expect(confirm?.className).toMatch(/destructive/);
+  });
+
+  it("the invitation link dialog labels the read-only field and copies the link", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ url: "https://example.test/invite/abc" }),
+      })),
+    );
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const container = mount(
+      <main>
+        <h1>Pagina</h1>
+        <AdminAction endpoint="/api/admin/invitations" label="Crea invito" />
+      </main>,
+    );
+    await submit(container);
+
+    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const field = dialog.querySelector("input") as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(field.value).toBe("https://example.test/invite/abc");
+    expect(await violations()).toEqual([]);
+
+    const copy = [...dialog.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes("Copia il link"),
+    );
+    await act(async () => copy?.click());
+    expect(writeText).toHaveBeenCalledWith("https://example.test/invite/abc");
+    expect(toasts.success).toHaveBeenCalledWith("Link copiato");
+  });
+});

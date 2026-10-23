@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMonth,
   formatRuntime,
+  initialsOf,
+  isUpcoming,
   joinNames,
   proposersLabel,
   releaseYear,
-  screeningDateLabel,
+  ticketParts,
 } from "@/lib/format";
 
 describe("formatRuntime", () => {
@@ -54,22 +57,49 @@ describe("proposersLabel", () => {
   });
 });
 
-describe("screeningDateLabel", () => {
+describe("ticketParts", () => {
+  it("splits the date in the group's time zone", () => {
+    // 20:00 UTC is 21:00 in Rome in March, before daylight saving time starts.
+    expect(ticketParts(new Date("2026-03-05T20:00:00Z"))).toEqual({
+      weekday: "giovedì",
+      day: "5",
+      month: "marzo",
+      year: "2026",
+      time: "21:00",
+    });
+  });
+
+  it("uses the Rome day when UTC is still on the previous one", () => {
+    expect(ticketParts(new Date("2026-03-05T23:30:00Z"))).toMatchObject({
+      weekday: "venerdì",
+      day: "6",
+      time: "00:30",
+    });
+  });
+});
+
+describe("isUpcoming", () => {
   const now = new Date("2026-03-05T12:00:00Z");
 
-  it("says next while the date is ahead", () => {
-    expect(screeningDateLabel(new Date("2026-03-06T20:00:00Z"), now)).toMatch(
-      /^Prossima proiezione:/,
-    );
+  it("is true while the date is ahead and false once it has passed", () => {
+    expect(isUpcoming(new Date("2026-03-06T20:00:00Z"), now)).toBe(true);
+    expect(isUpcoming(new Date("2026-03-01T20:00:00Z"), now)).toBe(false);
   });
+});
 
-  it("does not say next once the date has passed", () => {
-    expect(screeningDateLabel(new Date("2026-03-01T20:00:00Z"), now)).toMatch(
-      /^Proiezione prevista:/,
-    );
+describe("formatMonth", () => {
+  it("names the month and the year", () => {
+    expect(formatMonth(new Date("2026-03-05T20:00:00Z"))).toBe("marzo 2026");
   });
+});
 
-  it("asks for a date when there is none", () => {
-    expect(screeningDateLabel(null, now)).toBe("Data della proiezione da definire");
+describe("initialsOf", () => {
+  it.each([
+    ["Anna Rossi", "AR"],
+    ["mauro", "M"],
+    ["  Maria  Grazia  Verdi ", "MV"],
+    ["", "?"],
+  ])("%j gives %j", (name, initials) => {
+    expect(initialsOf(name)).toBe(initials);
   });
 });

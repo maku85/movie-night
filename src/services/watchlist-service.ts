@@ -201,11 +201,6 @@ export async function getMemberWatchlist(
   return { member, items: await buildItems(db, client, actor, rows, now) };
 }
 
-/**
- * The movies the draw can pick from, with who proposed each. Movies that are proposed but cannot
- * be picked right now (not on the group's services, availability unknown, current selection) are
- * listed apart, so nobody wonders where a proposal went.
- */
 /** Every movie someone in the group proposed, once. */
 export async function listProposedMovies(db: Database, groupId: string): Promise<MovieRow[]> {
   const rows = await db
@@ -216,6 +211,32 @@ export async function listProposedMovies(db: Database, groupId: string): Promise
   return rows.map((row) => row.movie);
 }
 
+/**
+ * How many movies each list shows, for the tabs of the Lists page. Counts the same movies the lists
+ * show (watched ones are dropped) without asking TMDB, so the tabs do not wait for availability.
+ */
+export async function getWatchlistCounts(
+  db: Database,
+  actor: Actor,
+): Promise<{ mine: number; shared: number }> {
+  await assertMember(db, actor);
+  const mine = await proposedMovies(db, actor.groupId, actor.profileId);
+  const shared = await listProposedMovies(db, actor.groupId);
+  const { watched } = await loadMovieStates(
+    db,
+    actor.groupId,
+    shared.map((movie) => movie.id),
+  );
+  const unwatched = (rows: readonly MovieRow[]) =>
+    rows.filter((movie) => !watched.has(movie.id)).length;
+  return { mine: unwatched(mine), shared: unwatched(shared) };
+}
+
+/**
+ * The movies the draw can pick from, with who proposed each. Movies that are proposed but cannot
+ * be picked right now (not on the group's services, availability unknown, current selection) are
+ * listed apart, so nobody wonders where a proposal went.
+ */
 export async function getSharedPool(
   db: Database,
   client: TmdbClient,

@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/layout/back-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
-import { MoviePoster } from "@/components/movies/movie-poster";
+import { MovieHero } from "@/components/movies/movie-hero";
 import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { AvatarStack } from "@/components/ui/member-avatar";
 import { requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
@@ -80,80 +81,91 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
     <article>
       <BackButton fallbackHref="/catalog" />
 
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,14rem)_1fr]">
-        <MoviePoster
-          path={movie.posterPath}
-          title={movie.title}
-          size="w500"
-          priority
-          className="max-w-56"
-        />
-
-        <div className="space-y-4">
-          <header>
-            <h1 className="text-2xl font-semibold tracking-tight">{movie.title}</h1>
-            {movie.originalTitle !== movie.title ? (
-              <p className="text-muted-foreground text-sm">{movie.originalTitle}</p>
-            ) : null}
-            <p className="text-muted-foreground mt-1 text-sm">
-              {[year, runtime].filter(Boolean).join(" · ")}
-            </p>
-          </header>
-
-          {movie.genres.length > 0 ? (
-            <ul className="flex flex-wrap gap-1.5" aria-label="Generi">
-              {movie.genres.map((genre) => (
-                <li key={genre.id}>
-                  <Badge variant="secondary">{genre.name}</Badge>
-                </li>
-              ))}
-            </ul>
+      <MovieHero
+        backdropPath={movie.backdropPath}
+        posterPath={movie.posterPath}
+        title={movie.title}
+      >
+        <header>
+          <h1 className="text-page-title">{movie.title}</h1>
+          {movie.originalTitle !== movie.title ? (
+            <p className="text-muted-foreground text-sm">{movie.originalTitle}</p>
           ) : null}
-
-          <p className="text-sm leading-relaxed">
-            {movie.overview || "Trama non disponibile in italiano."}
+          <p className="text-muted-foreground mt-1 text-sm tabular-nums">
+            {[year, runtime].filter(Boolean).join(" · ")}
           </p>
+        </header>
 
-          {proposedBy ? <p className="text-muted-foreground text-sm">{proposedBy}</p> : null}
-          {availability === "ELIGIBLE" || proposedByMe ? (
-            <WatchlistButton
-              tmdbId={movie.tmdbId}
-              movieId={movie.id}
-              proposedByMe={proposedByMe}
-              size="default"
-            />
-          ) : null}
+        {availability === "ELIGIBLE" || proposedByMe ? (
+          <WatchlistButton
+            tmdbId={movie.tmdbId}
+            movieId={movie.id}
+            proposedByMe={proposedByMe}
+            className="sm:w-auto"
+          />
+        ) : null}
 
-          <Card>
-            <CardContent className="space-y-3 pt-6">
-              <h2 className="text-sm font-medium">Dove guardarlo</h2>
-              {availability === "ELIGIBLE" ? (
-                <>
-                  <p className="text-sm">Disponibile sui servizi del gruppo:</p>
-                  <ProviderBadges offers={offers} directory={directory} />
-                </>
-              ) : (
-                <AvailabilityStatus availability={availability} />
-              )}
+        {proposedBy ? (
+          <div className="flex items-center gap-2">
+            <AvatarStack names={proposers.map((p) => p.displayName)} max={5} />
+            <p className="text-muted-foreground text-sm">{proposedBy}</p>
+          </div>
+        ) : null}
 
-              {offersByType.size > 0 ? (
-                <dl className="text-muted-foreground space-y-1 border-t pt-3 text-xs">
-                  {[...offersByType.entries()].map(([type, names]) => (
-                    <div key={type} className="flex gap-2">
-                      <dt className="shrink-0 font-medium">{OFFER_LABELS[type]}:</dt>
-                      <dd>{[...new Set(names)].join(", ")}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : allOffers?.length === 0 ? (
-                <p className="text-muted-foreground border-t pt-3 text-xs">
-                  Non risulta disponibile in nessun servizio in Italia.
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+        {movie.genres.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5" aria-label="Generi">
+            {movie.genres.map((genre) => (
+              <li key={genre.id}>
+                <Badge variant="secondary">{genre.name}</Badge>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <p className="leading-relaxed">{movie.overview || "Trama non disponibile in italiano."}</p>
+
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <h2 className="text-section">Dove guardarlo</h2>
+            {availability === "ELIGIBLE" ? (
+              <div className="space-y-2">
+                <p className="text-sm">Disponibile sui servizi del gruppo:</p>
+                <ProviderBadges offers={offers} directory={directory} size="lg" />
+              </div>
+            ) : (
+              <AvailabilityStatus availability={availability} />
+            )}
+
+            {offersByType.size > 0 ? (
+              <dl className="space-y-3 border-t pt-4">
+                {[...offersByType.entries()].map(([type, names]) => (
+                  <div key={type} className="space-y-1.5">
+                    <dt className="text-muted-foreground text-meta font-medium">
+                      {OFFER_LABELS[type]}
+                    </dt>
+                    <dd>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {[...new Set(names)].map((name) => (
+                          <li
+                            key={name}
+                            className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
+                          >
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : allOffers?.length === 0 ? (
+              <p className="text-muted-foreground border-t pt-4 text-sm">
+                Non risulta disponibile in nessun servizio in Italia.
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      </MovieHero>
 
       <TmdbAttribution className="mt-10" />
     </article>

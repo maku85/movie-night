@@ -18,7 +18,12 @@ export default async function AdminSettingsPage() {
       <PageHeader title="Impostazioni" />
       <AdminNav />
       <Card className="p-5">
-        <AdminAction endpoint="/api/admin/settings" method="PATCH" label="Salva impostazioni">
+        <AdminAction
+          endpoint="/api/admin/settings"
+          method="PATCH"
+          label="Salva impostazioni"
+          success="Impostazioni salvate"
+        >
           <AdminSelect
             name="selectionMethod"
             label="Metodo di selezione"

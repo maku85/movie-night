@@ -10,7 +10,7 @@ vi.mock("@/app/(app)/watchlist/actions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { AvailabilityStatus } from "@/components/movies/availability-status";
-import { CatalogFilters } from "@/components/movies/catalog-filters";
+import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
 import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
@@ -78,10 +78,10 @@ describe("MovieCard", () => {
     }
   });
 
-  it("offers to add an eligible movie to the viewer's list", () => {
+  it("offers a bookmark that is not pressed on an eligible movie, and a fixed label", () => {
     const out = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
-    expect(out).toContain("Aggiungi alla mia lista");
-    expect(out).not.toContain("Rimuovi");
+    expect(out).toContain('aria-label="Nella mia lista"');
+    expect(out).toContain('aria-pressed="false"');
   });
 
   it("shows who proposed it, and offers removal when the viewer is one of them", () => {
@@ -93,8 +93,7 @@ describe("MovieCard", () => {
       <MovieCard item={item({ proposers })} directory={directory} viewerProfileId="me" />,
     );
     expect(out).toContain("Proposto da te e Marco");
-    expect(out).toContain("Rimuovi");
-    expect(out).not.toContain("Aggiungi alla mia lista");
+    expect(out).toContain('aria-pressed="true"');
   });
 
   it("does not offer to propose a movie that cannot be drawn", () => {
@@ -106,7 +105,7 @@ describe("MovieCard", () => {
           viewerProfileId="me"
         />,
       );
-      expect(out, availability).not.toContain("Aggiungi alla mia lista");
+      expect(out, availability).not.toContain("aria-pressed");
     }
   });
 
@@ -119,7 +118,7 @@ describe("MovieCard", () => {
         viewerProfileId="me"
       />,
     );
-    expect(out).toContain("Rimuovi");
+    expect(out).toContain('aria-pressed="true"');
     expect(out).toContain("Non disponibile sui tuoi servizi");
   });
 
@@ -202,13 +201,46 @@ describe("CatalogFilters", () => {
     expect(out).toContain('action="/catalog"');
     expect(out).toContain('value="dune"');
     expect(out).toContain("Fantascienza");
-    expect(out).toContain("Azzera");
   });
 
-  it("leaves out the genre list when TMDB could not provide it, and the reset link when unfiltered", () => {
+  it("counts the filters in the panel button and keeps the search field outside the panel", () => {
+    const out = html(
+      <CatalogFilters query={{ q: "dune", genre: 878, year: 2021, page: 1 }} genres={genres} />,
+    );
+    expect(out).toMatch(/Filtri<span[^>]*>2<span class="sr-only"> attivi<\/span>/);
+    expect(out.indexOf('id="q"')).toBeLessThan(out.indexOf("<details"));
+    const plain = html(<CatalogFilters query={{ page: 1 }} genres={genres} />);
+    expect(plain).not.toContain("attivi");
+  });
+
+  it("leaves out the genre list when TMDB could not provide it", () => {
     const out = html(<CatalogFilters query={{ page: 1 }} genres={[]} />);
     expect(out).not.toContain('name="genre"');
-    expect(out).not.toContain("Azzera");
+  });
+});
+
+describe("ActiveFilters", () => {
+  const genres = [{ id: 878, name: "Fantascienza" }];
+
+  it("renders nothing without filters", () => {
+    expect(html(<ActiveFilters query={{ page: 1 }} genres={genres} />)).toBe("");
+  });
+
+  it("gives each filter a link that drops just that filter and goes back to page 1", () => {
+    const out = html(
+      <ActiveFilters query={{ q: "dune", genre: 878, year: 2021, page: 3 }} genres={genres} />,
+    );
+    expect(out).toContain("Fantascienza");
+    expect(out).toContain('href="/catalog?genre=878&amp;year=2021"');
+    expect(out).toContain('href="/catalog?q=dune&amp;year=2021"');
+    expect(out).toContain('href="/catalog?q=dune&amp;genre=878"');
+    expect(out).toContain('href="/catalog"');
+    expect(out).toContain("Azzera tutto");
+  });
+
+  it("does not offer to clear everything when a single filter is active", () => {
+    const out = html(<ActiveFilters query={{ year: 2021, page: 1 }} genres={genres} />);
+    expect(out).not.toContain("Azzera tutto");
   });
 });
 
@@ -253,14 +285,15 @@ describe("WatchlistRow", () => {
   it("shows the weight of a candidate and who proposed it", () => {
     const out = html(<WatchlistRow item={candidate()} directory={directory} viewerProfileId="x" />);
     expect(out).toContain("Interstellar");
-    expect(out).toContain("Proposto da Anna e Marco · peso 2");
+    expect(out).toContain("Proposto da Anna e Marco");
+    expect(out).toContain("Proposto da 2 persone");
     expect(out).toContain('href="/movies/157336"');
   });
 
   it("omits the weight for plain list items", () => {
     const { weight: _weight, ...plain } = candidate();
     const out = html(<WatchlistRow item={plain} directory={directory} viewerProfileId="x" />);
-    expect(out).not.toContain("peso");
+    expect(out).not.toContain("persone");
   });
 
   it("explains why an excluded proposal cannot be drawn", () => {

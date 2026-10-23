@@ -6,7 +6,10 @@ export default function Loading() {
   return (
     <LoadingShell label="Caricamento del catalogo">
       <HeaderSkeleton />
-      <Skeleton className="mb-6 h-32 w-full rounded-xl" />
+      <div className="mb-4 space-y-3">
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-28" />
+      </div>
       <ResultsSkeleton />
     </LoadingShell>
   );

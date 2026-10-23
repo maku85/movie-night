@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AvatarStack } from "@/components/ui/member-avatar";
 import { proposersLabel, releaseYear } from "@/lib/format";
 import type { ProviderDirectory } from "@/services/provider-service";
 import type { CandidateItem, WatchlistItem } from "@/services/watchlist-service";
@@ -6,8 +7,9 @@ import { AvailabilityStatus } from "./availability-status";
 import { MoviePoster } from "./movie-poster";
 import { ProviderBadges } from "./provider-badges";
 import { WatchlistButton } from "./watchlist-button";
+import { WeightDots } from "./weight-dots";
 
-/** One proposed movie: poster, state, who proposed it, and the caller's own add/remove action. */
+/** One proposed movie as a compact card: poster, state, who proposed it, the caller's own bookmark. */
 export function WatchlistRow({
   item,
   directory,
@@ -28,12 +30,12 @@ export function WatchlistRow({
   const weight = "weight" in item ? item.weight : null;
 
   return (
-    <li className="border-border flex gap-3 border-b pb-4 last:border-b-0">
+    <li className="bg-card flex gap-3 rounded-xl border p-3">
       <Link
         href={`/movies/${movie.tmdbId}`}
         aria-hidden="true"
         tabIndex={-1}
-        className="focus-visible:ring-ring w-16 shrink-0 rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+        className="focus-visible:ring-ring w-16 shrink-0 self-start rounded-lg focus-visible:ring-2 focus-visible:outline-none"
       >
         <MoviePoster path={movie.posterPath} title={movie.title} size="w154" decorative />
       </Link>
@@ -44,23 +46,30 @@ export function WatchlistRow({
               {movie.title}
             </Link>
           </Heading>
-          {year ? <p className="text-muted-foreground text-xs">{year}</p> : null}
+          {year ? <p className="text-muted-foreground text-meta tabular-nums">{year}</p> : null}
         </div>
         {item.availability === "ELIGIBLE" ? (
           <ProviderBadges offers={item.offers} directory={directory} />
         ) : (
           <AvailabilityStatus availability={item.availability} />
         )}
+        {weight !== null ? <WeightDots weight={weight} /> : null}
         {proposedBy ? (
-          <p className="text-muted-foreground text-xs">
-            {proposedBy}
-            {weight !== null ? ` · peso ${weight}` : null}
-          </p>
-        ) : null}
-        {item.availability === "ELIGIBLE" || proposedByMe ? (
-          <WatchlistButton tmdbId={movie.tmdbId} movieId={movie.id} proposedByMe={proposedByMe} />
+          <div className="flex items-center gap-2">
+            <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+            <p className="text-muted-foreground text-meta">{proposedBy}</p>
+          </div>
         ) : null}
       </div>
+      {item.availability === "ELIGIBLE" || proposedByMe ? (
+        <WatchlistButton
+          variant="icon"
+          tmdbId={movie.tmdbId}
+          movieId={movie.id}
+          proposedByMe={proposedByMe}
+          className="self-start"
+        />
+      ) : null}
     </li>
   );
 }

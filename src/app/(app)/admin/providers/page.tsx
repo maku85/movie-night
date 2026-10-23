@@ -4,6 +4,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { imageUrl } from "@/lib/tmdb/images";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { loadGroupContext } from "@/services/group-context-service";
 
@@ -37,19 +38,26 @@ export default async function AdminProvidersPage() {
           endpoint="/api/admin/providers"
           method="PUT"
           label="Salva servizi"
+          success="Servizi salvati"
           payload={{ providerIds: Array.from(selected, String) }}
         >
-          <fieldset className="grid gap-2 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {providers
               .toSorted((a, b) => a.name.localeCompare(b.name, "it"))
               .map((provider) => (
-                <AdminCheckbox key={provider.id} name="providerIds" value={provider.id}>
+                <AdminCheckbox
+                  key={provider.id}
+                  name="providerIds"
+                  value={provider.id}
+                  logoUrl={imageUrl(provider.logoPath, "w92")}
+                >
                   {provider.name}
                 </AdminCheckbox>
               ))}
           </fieldset>
           <p className="text-muted-foreground text-xs">
-            {selected.size} servizi attualmente attivi. Seleziona le caselle e salva.
+            {selected.size} servizi attualmente attivi. Tocca un servizio per sceglierlo o
+            toglierlo, poi salva.
           </p>
         </AdminAction>
       )}

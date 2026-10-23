@@ -1,17 +1,33 @@
-import { History } from "lucide-react";
+import { Dices, History, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MoviePoster } from "@/components/movies/movie-poster";
-import { buttonVariants } from "@/components/ui/button";
+import { PageNav } from "@/components/movies/pagination";
+import { AvatarStack } from "@/components/ui/member-avatar";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
-import { formatDate, proposersLabel, releaseYear } from "@/lib/format";
+import { formatMonth, proposersLabel, releaseYear, ticketParts } from "@/lib/format";
 import { historyQuerySchema } from "@/lib/validation/api";
-import { listScreeningHistory } from "@/services/screening-service";
+import { type HistoryItem, listScreeningHistory } from "@/services/screening-service";
 
 export const metadata: Metadata = { title: "Storico" };
+
+/** Consecutive items of the same month; the list is already newest first. */
+function groupByMonth(items: readonly HistoryItem[]) {
+  const groups: { month: string; items: HistoryItem[] }[] = [];
+  for (const item of items) {
+    const month = formatMonth(item.watchedAt);
+    const last = groups.at(-1);
+    if (last?.month === month) {
+      last.items.push(item);
+    } else {
+      groups.push({ month, items: [item] });
+    }
+  }
+  return groups;
+}
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {
   const access = await requireMember();
@@ -31,75 +47,77 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
           description="Dopo la prima serata, il film comparirà qui."
         />
       ) : (
-        <ol className="space-y-4">
-          {history.items.map((item) => (
-            <li
-              key={item.screeningId}
-              className="bg-card grid grid-cols-[5rem_1fr] gap-4 rounded-xl border p-3 sm:grid-cols-[7rem_1fr]"
-            >
-              <MoviePoster
-                path={item.movie.posterPath}
-                title={item.movie.title}
-                decorative
-                size="w154"
-              />
-              <div className="min-w-0 space-y-1">
-                <h2 className="font-semibold">{item.movie.title}</h2>
-                <p className="text-muted-foreground text-sm">
-                  {[releaseYear(item.movie.releaseDate), `Visto il ${formatDate(item.watchedAt)}`]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {item.scheduledFor && (
-                  <p className="text-muted-foreground text-sm">
-                    Serata prevista: {formatDate(item.scheduledFor)}
-                  </p>
-                )}
-                <p className="text-muted-foreground text-sm">
-                  {item.selectionSource === "ADMIN"
-                    ? `Scelto da ${item.selectedByName ?? "un amministratore"}`
-                    : "Estratto a sorte"}
-                </p>
-                {proposersLabel(item.proposers, access.profile.id) && (
-                  <p className="text-muted-foreground text-sm">
-                    {proposersLabel(item.proposers, access.profile.id)}
-                  </p>
-                )}
-              </div>
-            </li>
+        <div className="space-y-8">
+          {groupByMonth(history.items).map((group) => (
+            <section key={group.month} aria-label={group.month}>
+              <h2 className="text-section mb-3 capitalize">{group.month}</h2>
+              <ol className="space-y-3">
+                {group.items.map((item) => (
+                  <HistoryEntry
+                    key={item.screeningId}
+                    item={item}
+                    viewerProfileId={access.profile.id}
+                  />
+                ))}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
-      {history.totalPages > 1 && (
-        <nav
-          aria-label="Pagine dello storico"
-          className="mt-6 flex items-center justify-between gap-3"
-        >
-          {history.page > 1 ? (
-            <Link
-              className={buttonVariants({ variant: "outline" })}
-              href={`/history?page=${history.page - 1}`}
-            >
-              Precedente
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-muted-foreground text-sm">
-            Pagina {history.page} di {history.totalPages}
-          </span>
-          {history.page < history.totalPages ? (
-            <Link
-              className={buttonVariants({ variant: "outline" })}
-              href={`/history?page=${history.page + 1}`}
-            >
-              Successiva
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      {history.totalPages > 1 ? (
+        <PageNav
+          label="Pagine dello storico"
+          page={history.page}
+          totalPages={history.totalPages}
+          hrefFor={(page) => `/history?page=${page}`}
+        />
+      ) : null}
     </>
+  );
+}
+
+function HistoryEntry({ item, viewerProfileId }: { item: HistoryItem; viewerProfileId: string }) {
+  const date = ticketParts(item.watchedAt);
+  const year = releaseYear(item.movie.releaseDate);
+  const proposedBy = proposersLabel(item.proposers, viewerProfileId);
+  return (
+    <li className="grid grid-cols-[3rem_1fr] gap-3">
+      <time
+        dateTime={item.watchedAt.toISOString()}
+        className="flex flex-col items-center pt-2 leading-none"
+      >
+        <span aria-hidden className="text-2xl font-semibold tabular-nums">
+          {date.day}
+        </span>
+        <span aria-hidden className="text-muted-foreground text-meta mt-1 uppercase">
+          {date.weekday.slice(0, 3)}
+        </span>
+        <span className="sr-only">{`${date.weekday} ${date.day} ${date.month} ${date.year}`}</span>
+      </time>
+      <div className="bg-card grid grid-cols-[4rem_1fr] gap-3 rounded-xl border p-3">
+        <MoviePoster path={item.movie.posterPath} title={item.movie.title} decorative size="w154" />
+        <div className="min-w-0 space-y-2">
+          <div>
+            <h3 className="leading-snug font-semibold">{item.movie.title}</h3>
+            {year ? <p className="text-muted-foreground text-meta tabular-nums">{year}</p> : null}
+          </div>
+          {item.selectionSource === "ADMIN" ? (
+            <StatusBadge tone="info" icon={UserCheck}>
+              {`Scelto da ${item.selectedByName ?? "un amministratore"}`}
+            </StatusBadge>
+          ) : (
+            <StatusBadge tone="neutral" icon={Dices}>
+              Estratto a sorte
+            </StatusBadge>
+          )}
+          {proposedBy ? (
+            <div className="flex items-center gap-2">
+              <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+              <p className="text-muted-foreground text-meta">{proposedBy}</p>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </li>
   );
 }

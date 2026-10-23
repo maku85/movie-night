@@ -5,10 +5,7 @@ export default function Loading() {
   return (
     <LoadingShell label="Caricamento delle liste">
       <HeaderSkeleton />
-      <div className="mb-6 flex gap-2">
-        <Skeleton className="h-11 w-32 rounded-lg" />
-        <Skeleton className="h-11 w-36 rounded-lg" />
-      </div>
+      <Skeleton className="mb-6 h-[3.25rem] w-full rounded-xl" />
       <ListRowsSkeleton />
     </LoadingShell>
   );
