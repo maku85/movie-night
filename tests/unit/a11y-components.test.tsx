@@ -33,6 +33,7 @@ import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
+import { ShareButton } from "@/components/forms/share-button";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -418,6 +419,11 @@ describe("page designs (D3)", () => {
     expect(long).toContain("<details");
     expect(long).toContain("Leggi tutto");
     expect(renderToStaticMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
+  });
+
+  it("the share button has a visible name", async () => {
+    expect(await violationsOf(<ShareButton text="Giovedì guardiamo «Dune»" />)).toEqual([]);
+    expect(renderToStaticMarkup(<ShareButton />)).toContain("Condividi");
   });
 
   it("the bookmark has a fixed name and says whether the movie is in the list", async () => {

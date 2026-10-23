@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Share2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState, useTransition } from "react";
@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormError } from "@/components/forms/field";
+import { shareOrCopy } from "@/components/forms/share-button";
 import { APP_CONTAINER } from "@/components/layout/container";
 import {
   AlertDialog,
@@ -244,6 +245,16 @@ function InvitationLinkDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>Chiudi</AlertDialogCancel>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              if (url) void shareOrCopy({ url });
+            }}
+          >
+            <Share2 aria-hidden />
+            Condividi
+          </Button>
           <AlertDialogAction onClick={copy}>
             <Copy aria-hidden />
             Copia il link

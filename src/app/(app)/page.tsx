@@ -1,10 +1,11 @@
 import { Clapperboard } from "lucide-react";
 import Link from "next/link";
+import { ShareButton } from "@/components/forms/share-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
-import { ProviderBadges } from "@/components/movies/provider-badges";
+import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
+import { screeningShareText } from "@/lib/share";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { getHomeScreening } from "@/services/home-service";
 
@@ -128,11 +130,22 @@ function ScreeningMovie({
           </ul>
         ) : null}
         <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
-        {isAdmin ? (
-          <Link href="/admin/selections" className={buttonVariants({ size: "lg" })}>
-            Gestisci proiezione
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-3">
+          <ShareButton
+            text={screeningShareText({
+              title: screening.title,
+              scheduledFor: screening.scheduledFor,
+              providerNames: [...new Set(home.offers.map((offer) => offer.providerId))].map((id) =>
+                providerName(home.directory, id),
+              ),
+            })}
+          />
+          {isAdmin ? (
+            <Link href="/admin/selections" className={buttonVariants({ size: "lg" })}>
+              Gestisci proiezione
+            </Link>
+          ) : null}
+        </div>
       </MovieHero>
     </article>
   );
