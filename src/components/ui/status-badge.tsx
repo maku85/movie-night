@@ -27,11 +27,12 @@ export function StatusBadge({
     <span
       data-slot="status-badge"
       data-tone={tone}
-      className={cn(
-        "text-meta inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium",
+      // `text-meta` stays outside `cn`: it would take the custom size for a colour and drop it.
+      className={`text-meta ${cn(
+        "inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium",
         TONES[tone],
         className,
-      )}
+      )}`}
     >
       <Icon aria-hidden className="size-3.5 shrink-0" />
       <span>{children}</span>
