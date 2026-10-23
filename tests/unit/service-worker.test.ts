@@ -9,7 +9,7 @@ const ORIGIN = "https://movies.example.com";
 type Listener = (event: unknown) => void;
 
 /** Runs the real sw.js against an in-memory cache and a fake network. */
-function loadWorker(initialCaches: Record<string, string[]> = {}) {
+function loadWorker(initialCaches: Record<string, string[]> = {}, hostname = "movies.example.com") {
   const listeners: Record<string, Listener> = {};
   const stores = new Map<string, Map<string, Response>>();
   for (const [name, urls] of Object.entries(initialCaches)) {
@@ -33,7 +33,7 @@ function loadWorker(initialCaches: Record<string, string[]> = {}) {
 
   const context = {
     self: {
-      location: { origin: ORIGIN },
+      location: { origin: ORIGIN, hostname },
       skipWaiting: () => undefined,
       clients: {
         claim: async () => {
@@ -120,6 +120,12 @@ describe("service worker", () => {
     expect(worker.networkCalls).toHaveLength(1);
   });
 
+  it("caches nothing on localhost, where file names are not hashed", async () => {
+    const worker = loadWorker({}, "localhost");
+    expect(await worker.request(`${ORIGIN}/_next/static/chunks/app.js`)).toBeUndefined();
+    expect(worker.stores.size).toBe(0);
+  });
+
   it("does not remember a failed response", async () => {
     const worker = loadWorker();
     const url = `${ORIGIN}/_next/static/chunks/missing.js`;
@@ -151,8 +157,8 @@ describe("service worker", () => {
   });
 
   it("keeps the current cache when it activates", async () => {
-    const worker = loadWorker({ "movie-night-static-v2": [`${ORIGIN}/_next/static/a.js`] });
+    const worker = loadWorker({ "movie-night-static-v3": [`${ORIGIN}/_next/static/a.js`] });
     await worker.activate();
-    expect([...worker.stores.keys()]).toEqual(["movie-night-static-v2"]);
+    expect([...worker.stores.keys()]).toEqual(["movie-night-static-v3"]);
   });
 });

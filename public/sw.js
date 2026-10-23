@@ -1,7 +1,9 @@
 // Caches only the build's static files (JS, CSS, fonts). Pages, API responses and anything that
 // depends on who is signed in always go to the network.
-const CACHE = "movie-night-static-v2";
+const CACHE = "movie-night-static-v3";
 const MAX_ENTRIES = 150;
+// The dev server does not hash file names, so a cached copy would hide every code change.
+const LOCAL = ["localhost", "127.0.0.1"].includes(self.location.hostname);
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -28,7 +30,7 @@ async function trim(cache) {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (LOCAL || event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith("/_next/static/")) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
