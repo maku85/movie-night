@@ -56,6 +56,16 @@ export const movieDetailsSchema = z.object({
       ),
     })
     .default({ results: [] }),
+  translations: z
+    .object({
+      translations: z.array(
+        z.object({
+          iso_639_1: z.string(),
+          data: z.object({ overview: nullableString }),
+        }),
+      ),
+    })
+    .default({ translations: [] }),
   credits: z
     .object({
       cast: z.array(

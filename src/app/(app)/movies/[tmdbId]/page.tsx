@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/layout/back-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
-import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieFacts } from "@/components/movies/movie-facts";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
+import { Plot } from "@/components/movies/plot";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { Badge } from "@/components/ui/badge";
@@ -139,7 +139,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
           </ul>
         ) : null}
 
-        <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
+        <Plot overview={movie.overview} fallback={movie.extras?.fallbackOverview} />
 
         <MovieFacts extras={movie.extras} />
       </MovieHero>

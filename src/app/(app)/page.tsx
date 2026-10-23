@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ShareButton } from "@/components/forms/share-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieHero } from "@/components/movies/movie-hero";
+import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { Badge } from "@/components/ui/badge";
@@ -129,7 +129,7 @@ function ScreeningMovie({
             ))}
           </ul>
         ) : null}
-        <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
+        <Plot overview={movie.overview} fallback={movie.fallbackOverview} />
         <div className="flex flex-wrap gap-3">
           <ShareButton
             text={screeningShareText({

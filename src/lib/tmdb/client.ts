@@ -172,7 +172,11 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
       return toMovieDetails(
         await request(
           `/movie/${tmdbId}`,
-          { language, append_to_response: "videos,credits", include_video_language: "it,en" },
+          {
+            language,
+            append_to_response: "videos,credits,translations",
+            include_video_language: "it,en",
+          },
           movieDetailsSchema,
         ),
       );

@@ -4,6 +4,7 @@ import { AvatarStack } from "@/components/ui/member-avatar";
 import {
   formatRuntime,
   formatVote,
+  plotOf,
   proposersLabel,
   proposersSummary,
   releaseYear,
@@ -40,6 +41,7 @@ export function MovieCard({
     .filter(Boolean)
     .join(" · ");
   const vote = formatVote(item.voteAverage);
+  const plot = plotOf(item.overview, item.fallbackOverview);
   const proposedByMe = item.proposers.some((p) => p.profileId === viewerProfileId);
   const proposedBy = proposersLabel(item.proposers, viewerProfileId);
   // Only eligible movies can be proposed; a proposal that is no longer eligible can still be removed.
@@ -85,7 +87,14 @@ export function MovieCard({
           <p className="text-muted-foreground text-meta h-5 truncate tabular-nums">{meta}</p>
         </div>
         <p className="text-muted-foreground hidden px-0.5 text-sm group-data-[catalog-view=list]/catalog:line-clamp-3 sm:group-data-[catalog-view=list]/catalog:line-clamp-4">
-          {item.overview || "Trama non disponibile in italiano."}
+          {plot ? (
+            <>
+              <span lang={plot.english ? "en" : undefined}>{plot.text}</span>
+              {plot.english ? <span className="italic"> (in inglese)</span> : null}
+            </>
+          ) : (
+            "Trama non disponibile."
+          )}
         </p>
         <div className="flex items-start px-0.5 empty:hidden">
           {item.availability === "ELIGIBLE" ? (

@@ -82,6 +82,8 @@ function needsRefresh(row: MovieRow, now: Date): boolean {
   return (
     row.runtimeMinutes === null ||
     row.extras === null ||
+    // Stored before the English plot was kept.
+    !("fallbackOverview" in row.extras) ||
     now.getTime() - row.metadataUpdatedAt.getTime() > METADATA_TTL_MS
   );
 }

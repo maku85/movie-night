@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AuditAction } from "@/lib/audit-actions";
 import { movies, profiles, screeningEvents, screenings } from "@/lib/db/schema";
@@ -220,6 +220,7 @@ const movieColumns = {
   title: movies.title,
   originalTitle: movies.originalTitle,
   overview: movies.overview,
+  fallbackOverview: sql<string | null>`${movies.extras}->>'fallbackOverview'`,
   releaseDate: movies.releaseDate,
   runtimeMinutes: movies.runtimeMinutes,
   posterPath: movies.posterPath,
@@ -233,6 +234,8 @@ export type CurrentScreening = Omit<ScreeningSummary, "selectedBy"> & {
     title: string;
     originalTitle: string;
     overview: string;
+    /** The English plot, when there is no Italian one. */
+    fallbackOverview: string | null;
     releaseDate: string | null;
     runtimeMinutes: number | null;
     posterPath: string | null;

@@ -323,6 +323,34 @@ describe("getMovieDetail and ensureMovieDetails", () => {
   });
 });
 
+describe("movie details: English plot", () => {
+  it("refreshes a movie stored before the English plot was kept, once", async () => {
+    const tmdb = createFakeTmdb([{ summary: summary(1, "Dune"), offers: [] }]);
+    await db.insert(movies).values({
+      tmdbId: 1,
+      title: "Dune",
+      originalTitle: "Dune",
+      runtimeMinutes: 120,
+      metadataUpdatedAt: NOW,
+      extras: {
+        tagline: null,
+        voteAverage: null,
+        voteCount: 0,
+        originalLanguage: null,
+        countries: [],
+        directors: [],
+        writers: [],
+        cast: [],
+        trailerKey: null,
+      } as never,
+    });
+
+    await ensureMovieDetails(db, tmdb.client, 1, { now: NOW });
+    await ensureMovieDetails(db, tmdb.client, 1, { now: NOW });
+    expect(tmdb.calls.details).toEqual([1]);
+  });
+});
+
 describe("browseCatalog: filters", () => {
   it("passes sort, rating, runtime and language to TMDB when browsing", async () => {
     const { groupId } = await setup([NETFLIX]);

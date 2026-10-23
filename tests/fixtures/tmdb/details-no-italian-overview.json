@@ -1,0 +1,308 @@
+{
+  "adult": false,
+  "backdrop_path": "/rV9MLgLm4i5ImuhhqdJ2fa7JMc2.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 27,
+      "name": "Horror"
+    },
+    {
+      "id": 9648,
+      "name": "Mistero"
+    }
+  ],
+  "homepage": "",
+  "id": 1404791,
+  "imdb_id": "tt35276942",
+  "origin_country": ["JP"],
+  "original_language": "ja",
+  "original_title": "ドールハウス",
+  "overview": "",
+  "popularity": 8.7003,
+  "poster_path": "/gBCT1BbU5i0p9yj4M12Vvd2rVM2.jpg",
+  "production_companies": [
+    {
+      "id": 182161,
+      "logo_path": "/wvG4lK0m76M6jK8WbWkXNecA7SP.png",
+      "name": "TOHO Studios",
+      "origin_country": "JP"
+    },
+    {
+      "id": 146106,
+      "logo_path": "/eW8K469XBEJdaHtzgLe2r0IxZim.png",
+      "name": "Django Film",
+      "origin_country": "JP"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "JP",
+      "name": "Japan"
+    }
+  ],
+  "release_date": "2025-06-13",
+  "revenue": 11547839,
+  "runtime": 110,
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "Japanese",
+      "iso_639_1": "ja",
+      "name": "日本語"
+    }
+  ],
+  "status": "Released",
+  "tagline": "",
+  "title": "Dollhouse",
+  "video": false,
+  "vote_average": 7.638,
+  "vote_count": 159,
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "映画『ドールハウス』予告１【6月13日(金)公開】",
+        "key": "BETzErclqok",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "id": "6790f8d12d61c33e63dffcb2",
+        "published_at": "2025-01-21T19:00:13.000Z"
+      }
+    ]
+  },
+  "credits": {
+    "cast": [
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 87637,
+        "known_for_department": "Acting",
+        "name": "長澤まさみ",
+        "original_name": "長澤まさみ",
+        "popularity": 3.8441,
+        "profile_path": "/yvHhfDOral1DeyBRSzpxsoHz60t.jpg",
+        "cast_id": 4,
+        "character": "Yoshie Suzuki",
+        "credit_id": "67ff7903de5e4dec62aea2da",
+        "order": 0
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1112526,
+        "known_for_department": "Acting",
+        "name": "瀬戸康史",
+        "original_name": "瀬戸康史",
+        "popularity": 2.3878,
+        "profile_path": "/hWB2vHeOIZ9Eifp84hXFNLDzbp6.jpg",
+        "cast_id": 5,
+        "character": "Tadahiko Suzuki",
+        "credit_id": "67ff7911d8b85eb782d95893",
+        "order": 1
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 587661,
+        "known_for_department": "Acting",
+        "name": "Tetsushi Tanaka",
+        "original_name": "田中哲司",
+        "popularity": 2.089,
+        "profile_path": "/9DHDP2thxiholidGe6WKr38suJz.jpg",
+        "cast_id": 6,
+        "character": "Kanda",
+        "credit_id": "67ff791dc1e0a708cbad8cba",
+        "order": 2
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 5196238,
+        "known_for_department": "Acting",
+        "name": "池村碧彩",
+        "original_name": "池村碧彩",
+        "popularity": 0.7784,
+        "profile_path": "/484IuvLGngr79u48PVtTDmnBx4k.jpg",
+        "cast_id": 9,
+        "character": "Mai Suzuki",
+        "credit_id": "67ff794bde5e4dec62aea2e7",
+        "order": 3
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 66153,
+        "known_for_department": "Acting",
+        "name": "Naomi Nishida",
+        "original_name": "西田尚美",
+        "popularity": 2.2459,
+        "profile_path": "/oO9MWTZfBOKpFPuwWMiHFH9ksDJ.jpg",
+        "cast_id": 11,
+        "character": "Ryoko Takeuchi",
+        "credit_id": "67ff795caacf7cfb2699e19c",
+        "order": 4
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 233522,
+        "known_for_department": "Acting",
+        "name": "今野浩喜",
+        "original_name": "今野浩喜",
+        "popularity": 1.7732,
+        "profile_path": "/lkVY8SGQ4LviNHzWGVnEiVtJ6Aw.jpg",
+        "cast_id": 33,
+        "character": "Terashima",
+        "credit_id": "6915d9ce87eb54ced231c461",
+        "order": 5
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 5196239,
+        "known_for_department": "Acting",
+        "name": "Totoka Honda",
+        "original_name": "Totoka Honda",
+        "popularity": 0.2946,
+        "profile_path": null,
+        "cast_id": 32,
+        "character": "Mei Suzuki",
+        "credit_id": "6915d793cecfcf4c7e9ad681",
+        "order": 6
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1119732,
+        "known_for_department": "Acting",
+        "name": "Tōru Shinagawa",
+        "original_name": "品川徹",
+        "popularity": 1.5961,
+        "profile_path": "/z2OdQ8Gs6u5otdN2kg0AFeIOTKJ.jpg",
+        "cast_id": 12,
+        "character": "Muneharu Ikeya",
+        "credit_id": "67ff7963ef5ae687cbd99961",
+        "order": 7
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1039220,
+        "known_for_department": "Acting",
+        "name": "安田顕",
+        "original_name": "安田顕",
+        "popularity": 1.8784,
+        "profile_path": "/mSEnXFHj8MnighBVG0yZdKOVyxI.jpg",
+        "cast_id": 7,
+        "character": "Yamamoto",
+        "credit_id": "67ff792ad8b85eb782d958a2",
+        "order": 8
+      },
+      {
+        "adult": false,
+        "gender": 1,
+        "id": 119244,
+        "known_for_department": "Acting",
+        "name": "Jun Fubuki",
+        "original_name": "風吹ジュン",
+        "popularity": 2.437,
+        "profile_path": "/uHF9NdKrG1bN7GwZB7PI21Rkdv8.jpg",
+        "cast_id": 8,
+        "character": "Toshiko Suzuki",
+        "credit_id": "67ff7936c1e0a708cbad8cd1",
+        "order": 9
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 131192,
+        "known_for_department": "Acting",
+        "name": "本田博太郎",
+        "original_name": "本田博太郎",
+        "popularity": 1.4206,
+        "profile_path": "/ibgE0txHY6NnaXOHPSrQHi6tzvK.jpg",
+        "cast_id": 10,
+        "character": "",
+        "credit_id": "67ff795383c6e567c7d92d81",
+        "order": 10
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 1388729,
+        "known_for_department": "Acting",
+        "name": "原金太郎",
+        "original_name": "原金太郎",
+        "popularity": 0.5641,
+        "profile_path": null,
+        "cast_id": 34,
+        "character": "Monk",
+        "credit_id": "6915d9e461f4c08e56ac23b8",
+        "order": 11
+      }
+    ],
+    "crew": [
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 83524,
+        "known_for_department": "Directing",
+        "name": "矢口史靖",
+        "original_name": "矢口史靖",
+        "popularity": 1.9678,
+        "profile_path": "/pRY2AnANlCqGCLnJaFjCyS61xDR.jpg",
+        "credit_id": "6763c390d6d44159d8ffde82",
+        "department": "Directing",
+        "job": "Director"
+      },
+      {
+        "adult": false,
+        "gender": 2,
+        "id": 83524,
+        "known_for_department": "Directing",
+        "name": "矢口史靖",
+        "original_name": "矢口史靖",
+        "popularity": 1.9678,
+        "profile_path": "/pRY2AnANlCqGCLnJaFjCyS61xDR.jpg",
+        "credit_id": "67690db129e0ed83d35ce215",
+        "department": "Writing",
+        "job": "Screenplay"
+      }
+    ]
+  },
+  "translations": {
+    "translations": [
+      {
+        "iso_3166_1": "US",
+        "iso_639_1": "en",
+        "name": "English",
+        "english_name": "English",
+        "data": {
+          "homepage": "",
+          "overview": "After losing their child, a mother finds solace in a life-sized ancient doll she finds on the market.  When a new daughter enters the family's life, strange things begin to happen and no matter how hard the family tries to get rid of it, the doll always finds its way back.",
+          "runtime": 110,
+          "tagline": "It Wants to Play.",
+          "title": "Dollhouse"
+        }
+      },
+      {
+        "iso_3166_1": "IT",
+        "iso_639_1": "it",
+        "name": "Italiano",
+        "english_name": "Italian",
+        "data": {
+          "homepage": "",
+          "overview": "",
+          "runtime": 0,
+          "tagline": "",
+          "title": "Dollhouse"
+        }
+      }
+    ]
+  }
+}

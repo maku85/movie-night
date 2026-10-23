@@ -173,3 +173,17 @@ export function formatVote(average: number | null): string | null {
     ? null
     : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(average);
 }
+
+/**
+ * The plot to show: the Italian one, else the English one marked as such, else nothing. The
+ * caller words the empty case.
+ */
+export function plotOf(
+  overview: string,
+  fallbackOverview: string | null | undefined,
+): { text: string; english: boolean } | null {
+  if (overview.trim()) {
+    return { text: overview, english: false };
+  }
+  return fallbackOverview?.trim() ? { text: fallbackOverview, english: true } : null;
+}

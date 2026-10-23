@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createTmdbClient } from "@/lib/tmdb/client";
 import { TmdbError } from "@/lib/tmdb/types";
 import details from "../fixtures/tmdb/details.json";
+import noItalian from "../fixtures/tmdb/details-no-italian-overview.json";
 import discover from "../fixtures/tmdb/discover.json";
 import genres from "../fixtures/tmdb/genres.json";
 import providers from "../fixtures/tmdb/providers-it.json";
@@ -77,7 +78,7 @@ describe("responses are normalised", () => {
     const { extras } = await client.getMovieDetails(157336);
 
     const url = new URL(String(fetchMock.mock.calls[0][0]));
-    expect(url.searchParams.get("append_to_response")).toBe("videos,credits");
+    expect(url.searchParams.get("append_to_response")).toBe("videos,credits,translations");
     expect(url.searchParams.get("include_video_language")).toBe("it,en");
     expect(extras).toMatchObject({
       tagline: "La fine del mondo non sarà la nostra fine.",
@@ -98,6 +99,32 @@ describe("responses are normalised", () => {
         .filter((v) => v.iso_639_1 === "it")
         .sort((a, b) => b.published_at.localeCompare(a.published_at))[0].key,
     );
+  });
+
+  it("details: keeps the English plot, from the same call, only when there is no Italian one", async () => {
+    const { client, fetchMock } = setup(() => json(noItalian));
+    const { overview, extras } = await client.getMovieDetails(1404791);
+
+    expect(overview).toBe("");
+    expect(extras.fallbackOverview).toMatch(/^After losing their child/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("append_to_response"),
+    ).toContain("translations");
+
+    const italian = setup(() => json(details));
+    expect((await italian.client.getMovieDetails(157336)).extras.fallbackOverview).toBeNull();
+  });
+
+  it("details: no fallback when the translations are missing or have no English plot", async () => {
+    const { translations: _t, ...bare } = noItalian;
+    expect(
+      (await setup(() => json(bare)).client.getMovieDetails(1)).extras.fallbackOverview,
+    ).toBeNull();
+    const noEnglish = { ...noItalian, translations: { translations: [] } };
+    expect(
+      (await setup(() => json(noEnglish)).client.getMovieDetails(1)).extras.fallbackOverview,
+    ).toBeNull();
   });
 
   it("details: a response without videos and credits has empty extras", async () => {

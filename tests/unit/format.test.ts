@@ -9,6 +9,7 @@ import {
   joinNames,
   languageName,
   memberCountLabel,
+  plotOf,
   proposersLabel,
   proposersSummary,
   ratingLabel,
@@ -160,5 +161,19 @@ describe("formatVote", () => {
     expect(formatVote(7)).toBe("7");
     expect(formatVote(null)).toBeNull();
     expect(formatVote(0)).toBeNull();
+  });
+});
+
+describe("plotOf", () => {
+  it("prefers the Italian plot, then the English one marked as such", () => {
+    expect(plotOf("Trama", "Plot")).toEqual({ text: "Trama", english: false });
+    expect(plotOf("", "Plot")).toEqual({ text: "Plot", english: true });
+    expect(plotOf("  ", "Plot")).toEqual({ text: "Plot", english: true });
+  });
+
+  it("is null when there is neither", () => {
+    expect(plotOf("", null)).toBeNull();
+    expect(plotOf("", undefined)).toBeNull();
+    expect(plotOf("", "  ")).toBeNull();
   });
 });

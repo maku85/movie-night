@@ -75,6 +75,12 @@ function uniqueNames(names: readonly string[]): string[] {
   return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
 }
 
+/** The English plot from the translations that came with the details, when there is one. */
+function englishOverview(raw: z.infer<typeof movieDetailsSchema>): string | null {
+  const english = raw.translations.translations.find((t) => t.iso_639_1 === "en");
+  return english?.data.overview?.trim() || null;
+}
+
 export function toMovieExtras(raw: z.infer<typeof movieDetailsSchema>): MovieExtras {
   return {
     tagline: raw.tagline?.trim() || null,
@@ -93,6 +99,7 @@ export function toMovieExtras(raw: z.infer<typeof movieDetailsSchema>): MovieExt
       .slice(0, CAST_SIZE)
       .map((member) => ({ name: member.name.trim(), character: member.character?.trim() || null })),
     trailerKey: pickTrailerKey(raw.videos.results),
+    fallbackOverview: raw.overview.trim() ? null : englishOverview(raw),
   };
 }
 

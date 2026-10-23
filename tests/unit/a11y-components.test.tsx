@@ -95,6 +95,7 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   title: "Interstellar",
   originalTitle: "Interstellar",
   overview: "",
+  fallbackOverview: null,
   releaseDate: "2014-11-04",
   posterPath: "/poster.jpg",
   backdropPath: null,
@@ -119,6 +120,7 @@ const movie = {
   title: "Interstellar",
   originalTitle: "Interstellar",
   overview: "",
+  fallbackOverview: null,
   releaseDate: "2014-11-04",
   runtimeMinutes: 169,
   posterPath: "/poster.jpg",
@@ -439,6 +441,7 @@ describe("page designs (D3)", () => {
       writers: ["Jonathan Nolan", "Christopher Nolan"],
       cast: [{ name: "Anne Hathaway", character: "Brand" }],
       trailerKey: "zSWdZVtXT7E",
+      fallbackOverview: null,
     };
     expect(await violationsOf(<MovieFacts extras={extras} />)).toEqual([]);
     const html = renderToStaticMarkup(<MovieFacts extras={extras} />);

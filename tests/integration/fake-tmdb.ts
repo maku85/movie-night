@@ -109,6 +109,7 @@ export function createFakeTmdb(initial: FakeMovie[] = []) {
           writers: [],
           cast: [],
           trailerKey: null,
+          fallbackOverview: null,
         },
       } satisfies MovieDetails;
     },

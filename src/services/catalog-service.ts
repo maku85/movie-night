@@ -25,6 +25,8 @@ export type CatalogItem = MovieSummary & {
   proposers: Proposer[];
   /** Null only when TMDB could not be reached for the details. */
   runtimeMinutes: number | null;
+  /** The English plot, when TMDB has no Italian one. */
+  fallbackOverview: string | null;
 };
 
 export type CatalogPage = {
@@ -193,6 +195,7 @@ export async function browseCatalog(
             offers: evaluation.matchingOffers,
             proposers: proposers.get(row.id) ?? [],
             runtimeMinutes: row.runtimeMinutes,
+            fallbackOverview: row.extras?.fallbackOverview ?? null,
           },
         ]
       : [];

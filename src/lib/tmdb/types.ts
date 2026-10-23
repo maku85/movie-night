@@ -44,6 +44,8 @@ export type MovieExtras = {
   cast: { name: string; character: string | null }[];
   /** YouTube key of the best trailer, null when TMDB lists none. */
   trailerKey: string | null;
+  /** The English plot, kept only when TMDB has no Italian one. */
+  fallbackOverview: string | null;
 };
 
 export type MovieDetails = Omit<

@@ -15,6 +15,7 @@ import { MovieCard } from "@/components/movies/movie-card";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { Pagination } from "@/components/movies/pagination";
+import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, purchaseLabel } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { showsTmdbData } from "@/components/movies/tmdb-footer";
@@ -32,6 +33,7 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   title: "Interstellar",
   originalTitle: "Interstellar",
   overview: "",
+  fallbackOverview: null,
   releaseDate: "2014-11-04",
   posterPath: "/poster.jpg",
   backdropPath: null,
@@ -82,7 +84,26 @@ describe("MovieCard", () => {
     expect(out).toContain("after:inset-0");
     expect(
       html(<MovieCard item={item({ overview: "" })} directory={directory} viewerProfileId="me" />),
-    ).toContain("Trama non disponibile in italiano.");
+    ).toContain("Trama non disponibile.");
+  });
+
+  it("falls back to the English plot, marked as English, and then to a notice", () => {
+    const english = html(
+      <MovieCard
+        item={item({ overview: "", fallbackOverview: "After losing their child." })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    );
+    expect(english).toContain('lang="en"');
+    expect(english).toContain("After losing their child.");
+    expect(english).toContain("(in inglese)");
+
+    const none = html(
+      <MovieCard item={item({ overview: "" })} directory={directory} viewerProfileId="me" />,
+    );
+    expect(none).toContain("Trama non disponibile.");
+    expect(none).not.toContain('lang="en"');
   });
 
   it("uses a second-level heading for the title, under the page's h1", () => {
@@ -541,5 +562,24 @@ describe("MoviePoster without a poster", () => {
     const out = html(<MoviePoster path={null} title="Avatar Aang" decorative />);
     expect(out).toContain('aria-hidden="true"');
     expect(out).not.toContain("role=");
+  });
+});
+
+describe("Plot", () => {
+  it("shows the Italian plot as it is", () => {
+    const out = html(<Plot overview="Una trama." fallback="A plot." />);
+    expect(out).toContain("Una trama.");
+    expect(out).not.toContain("A plot.");
+    expect(out).not.toContain("inglese");
+  });
+
+  it("shows the English plot with a note and the right language", () => {
+    const out = html(<Plot overview="" fallback="A plot." />);
+    expect(out).toContain("Trama in inglese");
+    expect(out).toMatch(/lang="en"[\s\S]*A plot\./);
+  });
+
+  it("says when there is no plot at all", () => {
+    expect(html(<Plot overview="" fallback={null} />)).toContain("Trama non disponibile.");
   });
 });
