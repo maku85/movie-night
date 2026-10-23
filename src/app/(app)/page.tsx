@@ -1,4 +1,4 @@
-import { Clapperboard, ShieldCheck } from "lucide-react";
+import { Clapperboard } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,21 +21,7 @@ export default async function HomePage() {
   const isAdmin = access.role === "ADMIN";
   return (
     <>
-      <PageHeader
-        title="Film della settimana"
-        description="La prossima serata del gruppo."
-        action={
-          isAdmin ? (
-            <Link
-              href="/admin"
-              aria-label="Amministrazione"
-              className={buttonVariants({ variant: "outline", size: "icon" })}
-            >
-              <ShieldCheck aria-hidden />
-            </Link>
-          ) : null
-        }
-      />
+      <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
       {!home ? (
         <EmptyState
           icon={Clapperboard}
