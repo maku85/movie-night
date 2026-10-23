@@ -434,7 +434,7 @@ describe("page designs (D3)", () => {
     expect(renderToStaticMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
   });
 
-  it("the movie facts have a trailer link that says it opens elsewhere, and a cast list", async () => {
+  it("the movie facts have a trailer button that loads nothing until pressed, and a cast list", async () => {
     const extras = {
       tagline: null,
       voteAverage: 8.4,
@@ -447,12 +447,13 @@ describe("page designs (D3)", () => {
       trailerKey: "zSWdZVtXT7E",
       fallbackOverview: null,
     };
-    expect(await violationsOf(<MovieFacts extras={extras} />)).toEqual([]);
-    const html = renderToStaticMarkup(<MovieFacts extras={extras} />);
+    expect(await violationsOf(<MovieFacts extras={extras} title="Interstellar" />)).toEqual([]);
+    const html = renderToStaticMarkup(<MovieFacts extras={extras} title="Interstellar" />);
     expect(html).toContain("Guarda il trailer");
-    expect(html).toContain("nuova scheda");
-    expect(html).toContain('rel="noopener noreferrer"');
-    expect(renderToStaticMarkup(<MovieFacts extras={null} />)).toBe("");
+    // Closed: nothing of YouTube is on the page yet.
+    expect(html).not.toContain("youtube");
+    expect(html).not.toContain("<iframe");
+    expect(renderToStaticMarkup(<MovieFacts extras={null} title="Interstellar" />)).toBe("");
   });
 
   it("the view switch is a labelled group of two toggle buttons", async () => {

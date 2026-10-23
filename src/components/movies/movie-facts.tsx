@@ -1,10 +1,9 @@
-import { ExternalLink } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { countryName, joinNames, languageName, ratingLabel } from "@/lib/format";
 import type { MovieExtras } from "@/lib/tmdb/types";
+import { TrailerButton } from "./trailer-button";
 
-/** The trailer link, the people and the numbers behind a movie. Nothing renders without extras. */
-export function MovieFacts({ extras }: { extras: MovieExtras | null }) {
+/** The trailer button, the people and the numbers behind a movie. Nothing renders without extras. */
+export function MovieFacts({ extras, title }: { extras: MovieExtras | null; title: string }) {
   if (!extras) {
     return null;
   }
@@ -19,18 +18,7 @@ export function MovieFacts({ extras }: { extras: MovieExtras | null }) {
 
   return (
     <>
-      {extras.trailerKey ? (
-        <a
-          href={`https://www.youtube.com/watch?v=${encodeURIComponent(extras.trailerKey)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({ variant: "outline", className: "sm:w-auto" })}
-        >
-          <ExternalLink aria-hidden />
-          Guarda il trailer
-          <span className="sr-only"> (si apre su YouTube, in una nuova scheda)</span>
-        </a>
-      ) : null}
+      {extras.trailerKey ? <TrailerButton trailerKey={extras.trailerKey} title={title} /> : null}
       {shown.length > 0 ? (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
           {shown.map(([term, value]) => (

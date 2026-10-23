@@ -141,7 +141,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
 
         <Plot overview={movie.overview} fallback={movie.extras?.fallbackOverview} />
 
-        <MovieFacts extras={movie.extras} />
+        <MovieFacts extras={movie.extras} title={movie.title} />
       </MovieHero>
     </article>
   );
