@@ -18,3 +18,7 @@ export const changeRoleSchema = z.object({
 });
 
 export const uuidParam = z.uuid();
+
+export const addToWatchlistSchema = z.object({
+  tmdbId: z.int().positive(),
+});

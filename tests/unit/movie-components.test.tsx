@@ -1,11 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The cards embed a client button that calls server actions; the actions and the router are the
+// boundary with the server and are not what these tests are about.
+vi.mock("@/app/(app)/watchlist/actions", () => ({
+  addToWatchlistAction: vi.fn(),
+  removeFromWatchlistAction: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
 import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
+import { WatchlistRow } from "@/components/movies/watchlist-row";
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
 
@@ -26,6 +36,7 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   movieId: "m1",
   availability: "ELIGIBLE",
   offers: [{ providerId: 8, monetizationType: "flatrate" }],
+  proposers: [],
   ...overrides,
 });
 
@@ -33,11 +44,13 @@ const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 
 describe("MovieCard", () => {
   it("uses a second-level heading for the title, under the page's h1", () => {
-    expect(html(<MovieCard item={item()} directory={directory} />)).toContain("<h2");
+    expect(html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />)).toContain(
+      "<h2",
+    );
   });
 
   it("links to the movie page and shows title, year and the providers", () => {
-    const out = html(<MovieCard item={item()} directory={directory} />);
+    const out = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
     expect(out).toContain('href="/movies/157336"');
     expect(out).toContain("Interstellar");
     expect(out).toContain("2014");
@@ -54,16 +67,69 @@ describe("MovieCard", () => {
     ];
     for (const [availability, label] of cases) {
       const out = html(
-        <MovieCard item={item({ availability, offers: [] })} directory={directory} />,
+        <MovieCard
+          item={item({ availability, offers: [] })}
+          directory={directory}
+          viewerProfileId="me"
+        />,
       );
       expect(out).toContain(label);
       expect(out).not.toContain("Netflix");
     }
   });
 
+  it("offers to add an eligible movie to the viewer's list", () => {
+    const out = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
+    expect(out).toContain("Aggiungi alla mia lista");
+    expect(out).not.toContain("Rimuovi");
+  });
+
+  it("shows who proposed it, and offers removal when the viewer is one of them", () => {
+    const proposers = [
+      { profileId: "me", displayName: "Mauro" },
+      { profileId: "m", displayName: "Marco" },
+    ];
+    const out = html(
+      <MovieCard item={item({ proposers })} directory={directory} viewerProfileId="me" />,
+    );
+    expect(out).toContain("Proposto da te e Marco");
+    expect(out).toContain("Rimuovi");
+    expect(out).not.toContain("Aggiungi alla mia lista");
+  });
+
+  it("does not offer to propose a movie that cannot be drawn", () => {
+    for (const availability of ["NOT_AVAILABLE", "UNKNOWN", "WATCHED", "ACTIVE"] as const) {
+      const out = html(
+        <MovieCard
+          item={item({ availability, offers: [] })}
+          directory={directory}
+          viewerProfileId="me"
+        />,
+      );
+      expect(out, availability).not.toContain("Aggiungi alla mia lista");
+    }
+  });
+
+  it("still lets the viewer withdraw a proposal that stopped being eligible", () => {
+    const proposers = [{ profileId: "me", displayName: "Mauro" }];
+    const out = html(
+      <MovieCard
+        item={item({ availability: "NOT_AVAILABLE", offers: [], proposers })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    );
+    expect(out).toContain("Rimuovi");
+    expect(out).toContain("Non disponibile sui tuoi servizi");
+  });
+
   it("copes with a missing poster and a missing date", () => {
     const out = html(
-      <MovieCard item={item({ posterPath: null, releaseDate: null })} directory={directory} />,
+      <MovieCard
+        item={item({ posterPath: null, releaseDate: null })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
     );
     expect(out).not.toContain("/w342/");
     expect(out).toContain("Interstellar");
@@ -154,5 +220,86 @@ describe("TmdbAttribution", () => {
     );
     expect(out).toContain("JustWatch");
     expect(out).toContain("https://www.themoviedb.org");
+  });
+});
+
+describe("WatchlistRow", () => {
+  const movie = {
+    id: "m1",
+    tmdbId: 157336,
+    title: "Interstellar",
+    originalTitle: "Interstellar",
+    overview: "",
+    releaseDate: "2014-11-04",
+    runtimeMinutes: 169,
+    posterPath: "/poster.jpg",
+    backdropPath: null,
+    genres: [],
+    metadataUpdatedAt: new Date(),
+    createdAt: new Date(),
+  };
+  const candidate = (overrides = {}) => ({
+    movie,
+    availability: "ELIGIBLE" as const,
+    offers: [{ providerId: 8, monetizationType: "flatrate" as const }],
+    proposers: [
+      { profileId: "a", displayName: "Anna" },
+      { profileId: "m", displayName: "Marco" },
+    ],
+    weight: 2,
+    ...overrides,
+  });
+
+  it("shows the weight of a candidate and who proposed it", () => {
+    const out = html(<WatchlistRow item={candidate()} directory={directory} viewerProfileId="x" />);
+    expect(out).toContain("Interstellar");
+    expect(out).toContain("Proposto da Anna e Marco · peso 2");
+    expect(out).toContain('href="/movies/157336"');
+  });
+
+  it("omits the weight for plain list items", () => {
+    const { weight: _weight, ...plain } = candidate();
+    const out = html(<WatchlistRow item={plain} directory={directory} viewerProfileId="x" />);
+    expect(out).not.toContain("peso");
+  });
+
+  it("explains why an excluded proposal cannot be drawn", () => {
+    const out = html(
+      <WatchlistRow
+        item={candidate({ availability: "ACTIVE", offers: [] })}
+        directory={directory}
+        viewerProfileId="x"
+      />,
+    );
+    expect(out).toContain("Film della settimana");
+    expect(out).not.toContain("Aggiungi alla mia lista");
+  });
+});
+
+describe("WatchlistRow heading level", () => {
+  it("uses h2 on its own and h3 inside a section with an h2", () => {
+    const movie = {
+      id: "m1",
+      tmdbId: 1,
+      title: "Dune",
+      originalTitle: "Dune",
+      overview: "",
+      releaseDate: null,
+      runtimeMinutes: null,
+      posterPath: null,
+      backdropPath: null,
+      genres: [],
+      metadataUpdatedAt: new Date(),
+      createdAt: new Date(),
+    };
+    const item = { movie, availability: "NOT_AVAILABLE" as const, offers: [], proposers: [] };
+    expect(html(<WatchlistRow item={item} directory={directory} viewerProfileId="x" />)).toContain(
+      "<h2",
+    );
+    const nested = html(
+      <WatchlistRow item={item} directory={directory} viewerProfileId="x" headingLevel={3} />,
+    );
+    expect(nested).toContain("<h3");
+    expect(nested).not.toContain("<h2");
   });
 });

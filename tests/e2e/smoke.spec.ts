@@ -9,6 +9,7 @@ test.describe("signed out", () => {
     "/catalog?q=dune&genre=878&year=2021",
     "/movies/157336",
     "/watchlist",
+    "/watchlist?view=shared",
     "/history",
     "/profile",
     "/admin",
@@ -61,6 +62,9 @@ test.describe("API without a session", () => {
       "/api/movies/search?q=dune",
       "/api/movies/157336",
       "/api/providers",
+      "/api/watchlist",
+      "/api/candidates",
+      "/api/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
     ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(401);
@@ -83,6 +87,29 @@ test.describe("API without a session", () => {
       headers: { origin: "http://localhost:3100" },
     });
     expect(signedOut.status()).toBe(401);
+  });
+
+  test("nobody can add or remove proposals from another origin", async ({ request }) => {
+    const foreign = { origin: "https://evil.example" };
+    const add = await request.post("/api/watchlist", {
+      data: { tmdbId: 157336 },
+      headers: foreign,
+    });
+    expect(add.status()).toBe(403);
+    const remove = await request.delete("/api/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10", {
+      headers: foreign,
+    });
+    expect(remove.status()).toBe(403);
+  });
+
+  test("proposals need a session", async ({ request }) => {
+    const headers = { origin: "http://localhost:3100" };
+    const add = await request.post("/api/watchlist", { data: { tmdbId: 157336 }, headers });
+    expect(add.status()).toBe(401);
+    const remove = await request.delete("/api/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10", {
+      headers,
+    });
+    expect(remove.status()).toBe(401);
   });
 
   test("rejects state changes from another origin before anything else", async ({ request }) => {

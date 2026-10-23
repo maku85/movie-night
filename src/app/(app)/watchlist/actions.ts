@@ -1,0 +1,44 @@
+"use server";
+
+import type { ActionResult } from "@/lib/action-result";
+import { actorOf, requireMember } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { userMessage } from "@/lib/errors";
+import { getTmdbClient } from "@/lib/tmdb/server";
+import { addToWatchlistSchema, uuidParam } from "@/lib/validation/api";
+import { consumeRateLimit } from "@/services/rate-limit-service";
+import { addToWatchlist, removeFromWatchlist } from "@/services/watchlist-service";
+
+export async function addToWatchlistAction(tmdbId: number): Promise<ActionResult> {
+  const access = await requireMember();
+  const parsed = addToWatchlistSchema.safeParse({ tmdbId });
+  if (!parsed.success) {
+    return { error: "Film non valido." };
+  }
+  try {
+    const db = getDb();
+    await consumeRateLimit(db, {
+      key: `watchlist-add:${access.profile.id}`,
+      limit: 60,
+      windowSeconds: 60,
+    });
+    await addToWatchlist(db, getTmdbClient(), actorOf(access), parsed.data.tmdbId);
+    return undefined;
+  } catch (error) {
+    return { error: userMessage(error) };
+  }
+}
+
+export async function removeFromWatchlistAction(movieId: string): Promise<ActionResult> {
+  const access = await requireMember();
+  const parsed = uuidParam.safeParse(movieId);
+  if (!parsed.success) {
+    return { error: "Film non valido." };
+  }
+  try {
+    await removeFromWatchlist(getDb(), actorOf(access), parsed.data);
+    return undefined;
+  } catch (error) {
+    return { error: userMessage(error) };
+  }
+}

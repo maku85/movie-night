@@ -1,3 +1,5 @@
+import { TmdbError } from "@/lib/tmdb/types";
+
 const STATUS_BY_CODE = {
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
@@ -13,6 +15,9 @@ const STATUS_BY_CODE = {
   INVITATION_REVOKED: 410,
   BOOTSTRAP_COMPLETED: 409,
   BOOTSTRAP_SECRET_INVALID: 403,
+  MOVIE_ALREADY_WATCHED: 409,
+  MOVIE_ALREADY_SELECTED: 409,
+  MOVIE_NOT_AVAILABLE: 409,
   RATE_LIMITED: 429,
   CATALOG_UNAVAILABLE: 503,
   INTERNAL: 500,
@@ -51,6 +56,9 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   INVITATION_REVOKED: "L'invito è stato revocato.",
   BOOTSTRAP_COMPLETED: "Il gruppo è già stato creato.",
   BOOTSTRAP_SECRET_INVALID: "Codice di configurazione non valido.",
+  MOVIE_ALREADY_WATCHED: "Questo film è già stato guardato dal gruppo.",
+  MOVIE_ALREADY_SELECTED: "Questo è il film della settimana: non si può più proporre.",
+  MOVIE_NOT_AVAILABLE: "Questo film non è disponibile sui servizi del gruppo.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",
   CATALOG_UNAVAILABLE: "Il catalogo dei film non è raggiungibile al momento. Riprova tra poco.",
   INTERNAL: "Qualcosa è andato storto. Riprova più tardi.",
@@ -58,5 +66,11 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
 
 /** Message to show to end users, in Italian. */
 export function userMessage(error: unknown): string {
-  return error instanceof DomainError ? MESSAGES_IT[error.code] : MESSAGES_IT.INTERNAL;
+  if (error instanceof DomainError) {
+    return MESSAGES_IT[error.code];
+  }
+  if (error instanceof TmdbError) {
+    return MESSAGES_IT[error.kind === "not_found" ? "NOT_FOUND" : "CATALOG_UNAVAILABLE"];
+  }
+  return MESSAGES_IT.INTERNAL;
 }

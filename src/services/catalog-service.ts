@@ -1,17 +1,19 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { type Availability, evaluateEligibility } from "@/lib/tmdb/eligibility";
 import type { MovieSummary, Offer, TmdbClient } from "@/lib/tmdb/types";
 import { getOffersForMovies } from "./availability-service";
-import { type GroupContext, loadGroupContext } from "./group-context-service";
+import { evaluateMovies, loadMovieStates } from "./eligibility-service";
+import { loadGroupContext } from "./group-context-service";
 import { ensureMovieDetails, type MovieRow, upsertMovieSummaries } from "./movie-service";
+import { loadProposers, type Proposer } from "./watchlist-service";
 
 export type CatalogItem = MovieSummary & {
   movieId: string;
   availability: Availability;
   /** The offers that make the movie eligible for this group. */
   offers: Offer[];
+  /** Members who already proposed it. */
+  proposers: Proposer[];
 };
 
 export type CatalogPage = {
@@ -27,58 +29,6 @@ export type CatalogPage = {
 };
 
 type Options = { now?: Date };
-
-/** Which movies the group already watched or currently has selected. */
-async function loadMovieStates(db: Database, groupId: string, movieIds: readonly string[]) {
-  const watched = new Set<string>();
-  const active = new Set<string>();
-  if (movieIds.length === 0) {
-    return { watched, active };
-  }
-  const rows = await db
-    .select({ movieId: screenings.movieId, status: screenings.status })
-    .from(screenings)
-    .where(
-      and(
-        eq(screenings.groupId, groupId),
-        inArray(screenings.movieId, [...movieIds]),
-        inArray(screenings.status, ["SELECTED", "POSTPONED", "WATCHED"]),
-      ),
-    );
-  for (const row of rows) {
-    (row.status === "WATCHED" ? watched : active).add(row.movieId);
-  }
-  return { watched, active };
-}
-
-async function evaluate(
-  db: Database,
-  client: TmdbClient,
-  context: GroupContext,
-  rows: readonly MovieRow[],
-  now: Date,
-) {
-  const [offersByMovie, states] = await Promise.all([
-    getOffersForMovies(db, client, rows, { region: context.region, now }),
-    loadMovieStates(
-      db,
-      context.groupId,
-      rows.map((row) => row.id),
-    ),
-  ]);
-  return new Map(
-    rows.map((row) => [
-      row.id,
-      evaluateEligibility({
-        offers: offersByMovie.get(row.id) ?? null,
-        providerIds: context.providerIds,
-        allowedTypes: context.allowedTypes,
-        watched: states.watched.has(row.id),
-        active: states.active.has(row.id),
-      }),
-    ]),
-  );
-}
 
 /**
  * Text search when there is a query, otherwise a browse of what the group's streaming services
@@ -128,7 +78,14 @@ export async function browseCatalog(
 
   const rows = await upsertMovieSummaries(db, results, now);
   const byTmdbId = new Map(rows.map((row) => [row.tmdbId, row]));
-  const evaluations = await evaluate(db, client, context, rows, now);
+  const [evaluations, proposers] = await Promise.all([
+    evaluateMovies(db, client, context, rows, now),
+    loadProposers(
+      db,
+      input.groupId,
+      rows.map((row) => row.id),
+    ),
+  ]);
 
   const items = results.flatMap((movie): CatalogItem[] => {
     const row = byTmdbId.get(movie.tmdbId);
@@ -140,6 +97,7 @@ export async function browseCatalog(
             movieId: row.id,
             availability: evaluation.availability,
             offers: evaluation.matchingOffers,
+            proposers: proposers.get(row.id) ?? [],
           },
         ]
       : [];
@@ -164,6 +122,8 @@ export type MovieDetail = {
   offers: Offer[];
   /** Every offer TMDB lists in the group's country; null if it could not be checked. */
   allOffers: Offer[] | null;
+  /** Members who already proposed it. */
+  proposers: Proposer[];
   region: string;
   groupProviders: { id: number; name: string }[];
 };
@@ -193,6 +153,7 @@ export async function getMovieDetail(
     availability: evaluation.availability,
     offers: evaluation.matchingOffers,
     allOffers,
+    proposers: (await loadProposers(db, context.groupId, [movie.id])).get(movie.id) ?? [],
     region: context.region,
     groupProviders: context.providers,
   };

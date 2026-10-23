@@ -6,7 +6,7 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Neon PostgreSQ
 
 ## Status
 
-Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) and 4 (TMDB catalog) are done; watchlists come next.
+Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) 4 (TMDB catalog) and 5 (watchlists) are done; the selection engine comes next.
 
 ## Requirements
 
@@ -78,3 +78,7 @@ fetch("/api/admin/providers", {
 Note that "Amazon Video" (rent and buy only) is not "Amazon Prime Video", and "Netflix" is not "Netflix with ads".
 
 TMDB data is cached: availability for 12 hours, movie details for 7 days.
+
+### Proposing movies
+
+In the catalog, each movie that is available on the group's services has an "Aggiungi alla mia lista" button. The "Liste" page shows your own proposals and the shared list: the movies the draw can pick from, with who proposed each (the weight of a movie is the number of people who proposed it). Proposals that are not available anymore are listed apart and stay out of the draw.

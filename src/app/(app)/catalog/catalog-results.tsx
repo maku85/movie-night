@@ -94,7 +94,12 @@ export async function CatalogResults({
       </p>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
         {page.items.map((item) => (
-          <MovieCard key={item.tmdbId} item={item} directory={directory} />
+          <MovieCard
+            key={item.tmdbId}
+            item={item}
+            directory={directory}
+            viewerProfileId={access.profile.id}
+          />
         ))}
       </ul>
       <Pagination query={query} page={page.page} totalPages={Math.min(page.totalPages, 500)} />

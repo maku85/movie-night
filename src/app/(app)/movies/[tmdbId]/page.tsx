@@ -7,11 +7,12 @@ import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { ProviderBadges, providerName } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
+import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
-import { formatRuntime, releaseYear } from "@/lib/format";
+import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type MonetizationType, TmdbError } from "@/lib/tmdb/types";
 import { tmdbIdParam } from "@/lib/validation/catalog";
@@ -59,7 +60,9 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
     throw error;
   }
 
-  const { movie, availability, offers, allOffers } = detail;
+  const { movie, availability, offers, allOffers, proposers } = detail;
+  const proposedByMe = proposers.some((p) => p.profileId === access.profile.id);
+  const proposedBy = proposersLabel(proposers, access.profile.id);
   const directory = await loadProviderDirectory(client, detail.region, detail.groupProviders);
   const year = releaseYear(movie.releaseDate);
   const runtime = formatRuntime(movie.runtimeMinutes);
@@ -115,6 +118,16 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
           <p className="text-sm leading-relaxed">
             {movie.overview || "Trama non disponibile in italiano."}
           </p>
+
+          {proposedBy ? <p className="text-muted-foreground text-sm">{proposedBy}</p> : null}
+          {availability === "ELIGIBLE" || proposedByMe ? (
+            <WatchlistButton
+              tmdbId={movie.tmdbId}
+              movieId={movie.id}
+              proposedByMe={proposedByMe}
+              size="default"
+            />
+          ) : null}
 
           <Card>
             <CardContent className="space-y-3 pt-6">
