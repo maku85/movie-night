@@ -86,6 +86,49 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
         posterPath={movie.posterPath}
         title={movie.title}
         posterTransitionName={`poster-${movie.tmdbId}`}
+        aside={
+          <Card>
+            <CardContent className="space-y-4 pt-6">
+              <h2 className="text-section">Dove guardarlo</h2>
+              {availability === "ELIGIBLE" ? (
+                <div className="space-y-2">
+                  <p className="text-sm">Disponibile sui servizi del gruppo:</p>
+                  <ProviderBadges offers={offers} directory={directory} size="lg" />
+                </div>
+              ) : (
+                <AvailabilityStatus availability={availability} />
+              )}
+
+              {offersByType.size > 0 ? (
+                <dl className="space-y-3 border-t pt-4">
+                  {[...offersByType.entries()].map(([type, names]) => (
+                    <div key={type} className="space-y-1.5">
+                      <dt className="text-muted-foreground text-meta font-medium">
+                        {OFFER_LABELS[type]}
+                      </dt>
+                      <dd>
+                        <ul className="flex flex-wrap gap-1.5">
+                          {[...new Set(names)].map((name) => (
+                            <li
+                              key={name}
+                              className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
+                            >
+                              {name}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : allOffers?.length === 0 ? (
+                <p className="text-muted-foreground border-t pt-4 text-sm">
+                  Non risulta disponibile in nessun servizio in Italia.
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        }
       >
         <header>
           <h1 className="text-page-title">{movie.title}</h1>
@@ -124,48 +167,6 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
         ) : null}
 
         <p className="leading-relaxed">{movie.overview || "Trama non disponibile in italiano."}</p>
-
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            <h2 className="text-section">Dove guardarlo</h2>
-            {availability === "ELIGIBLE" ? (
-              <div className="space-y-2">
-                <p className="text-sm">Disponibile sui servizi del gruppo:</p>
-                <ProviderBadges offers={offers} directory={directory} size="lg" />
-              </div>
-            ) : (
-              <AvailabilityStatus availability={availability} />
-            )}
-
-            {offersByType.size > 0 ? (
-              <dl className="space-y-3 border-t pt-4">
-                {[...offersByType.entries()].map(([type, names]) => (
-                  <div key={type} className="space-y-1.5">
-                    <dt className="text-muted-foreground text-meta font-medium">
-                      {OFFER_LABELS[type]}
-                    </dt>
-                    <dd>
-                      <ul className="flex flex-wrap gap-1.5">
-                        {[...new Set(names)].map((name) => (
-                          <li
-                            key={name}
-                            className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
-                          >
-                            {name}
-                          </li>
-                        ))}
-                      </ul>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : allOffers?.length === 0 ? (
-              <p className="text-muted-foreground border-t pt-4 text-sm">
-                Non risulta disponibile in nessun servizio in Italia.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
       </MovieHero>
 
       <TmdbAttribution className="mt-10" />

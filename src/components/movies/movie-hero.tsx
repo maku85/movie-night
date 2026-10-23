@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { imageUrl } from "@/lib/tmdb/images";
+import { cn } from "@/lib/utils";
 import { MoviePoster } from "./movie-poster";
 
 /**
@@ -32,6 +33,7 @@ export function MovieHero({
   title,
   decorativePoster = false,
   posterTransitionName,
+  aside,
   children,
 }: {
   backdropPath: string | null;
@@ -40,12 +42,19 @@ export function MovieHero({
   /** True when the title is printed right next to the poster. */
   decorativePoster?: boolean;
   posterTransitionName?: string;
+  /** Under the poster from 1024 px, so the text beside it stays short; under everything below that. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="relative isolate">
       <Backdrop path={backdropPath} />
-      <div className="grid gap-6 pt-2 sm:grid-cols-[minmax(0,14rem)_1fr] sm:pt-8">
+      <div
+        className={cn(
+          "grid gap-6 pt-2 sm:grid-cols-[minmax(0,14rem)_1fr] sm:pt-8",
+          aside && "lg:grid-cols-[minmax(0,18rem)_1fr]",
+        )}
+      >
         <MoviePoster
           path={posterPath}
           title={title}
@@ -53,9 +62,21 @@ export function MovieHero({
           priority
           decorative={decorativePoster}
           transitionName={posterTransitionName}
-          className="shadow-raised mx-auto max-w-56 sm:mx-0"
+          className={cn("shadow-raised mx-auto max-w-56 sm:mx-0", aside && "lg:max-w-72")}
         />
-        <div className="min-w-0 space-y-4">{children}</div>
+        <div
+          className={cn(
+            "min-w-0 space-y-4",
+            aside && "lg:col-start-2 lg:row-span-2 lg:row-start-1",
+          )}
+        >
+          {children}
+        </div>
+        {aside ? (
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-2">
+            {aside}
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 // Pages laid out as a grid on desktop get the full width; the others keep a reading column.
 const WIDE_PATHS = new Set(["/catalog", "/watchlist", "/history"]);
 
+const isWide = (pathname: string) => WIDE_PATHS.has(pathname) || pathname.startsWith("/movies/");
+
 export function PageShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const first = useRef(true);
@@ -33,7 +35,7 @@ export function PageShell({ children }: { children: ReactNode }) {
       {/* Keyed by path: a new page replaces the old one with a short crossfade; a refresh keeps it. */}
       <ViewTransition key={pathname} enter="page-fade" exit="page-fade" default="none">
         {/* Narrow pages stay on the left edge, aligned with the bar, until their desktop layouts use the width. */}
-        <div className={WIDE_PATHS.has(pathname) ? undefined : "max-w-3xl"}>{children}</div>
+        <div className={isWide(pathname) ? undefined : "max-w-3xl"}>{children}</div>
       </ViewTransition>
     </main>
   );
