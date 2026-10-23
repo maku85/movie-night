@@ -373,3 +373,61 @@ describe("browseCatalog: filters", () => {
     ]);
   });
 });
+
+describe("browseCatalog: pages of two TMDB pages", () => {
+  const pages = (perPage: number, count: number) =>
+    Array.from({ length: count }, (_, p) =>
+      Array.from({ length: perPage }, (_, i) =>
+        summary(p * perPage + i + 1, `Film ${p * perPage + i + 1}`),
+      ),
+    );
+  const offersFor = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      summary: summary(i + 1, `Film ${i + 1}`),
+      offers: [flatrate(NETFLIX)],
+    }));
+
+  async function browse(page: number, tmdbPages: ReturnType<typeof pages>) {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = createFakeTmdb(offersFor(tmdbPages.flat().length));
+    tmdb.setDiscoverPages(tmdbPages);
+    const result = await browseCatalog(db, tmdb.client, { groupId, page }, { now: NOW });
+    return { result, tmdb };
+  }
+
+  it("joins TMDB pages 1 and 2 on page 1, and 3 and 4 on page 2", async () => {
+    const tmdbPages = pages(3, 5);
+    const first = await browse(1, tmdbPages);
+    expect(first.result.items.map((i) => i.tmdbId)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(first.tmdb.calls.discover.map((f) => f.page)).toEqual([1, 2]);
+
+    await resetDb(db);
+    const second = await browse(2, tmdbPages);
+    expect(second.result.items.map((i) => i.tmdbId)).toEqual([7, 8, 9, 10, 11, 12]);
+    expect(second.tmdb.calls.discover.map((f) => f.page)).toEqual([3, 4]);
+  });
+
+  it("counts two TMDB pages as one, and reads only one at the end", async () => {
+    const tmdbPages = pages(3, 5);
+    const last = await browse(3, tmdbPages);
+    expect(last.result.totalPages).toBe(3);
+    expect(last.result.items.map((i) => i.tmdbId)).toEqual([13, 14, 15]);
+    expect(last.tmdb.calls.discover.map((f) => f.page)).toEqual([5]);
+  });
+
+  it("never lists a movie twice when TMDB repeats it across the two pages", async () => {
+    const tmdbPages = [
+      [summary(1, "Film 1"), summary(2, "Film 2")],
+      [summary(2, "Film 2"), summary(3, "Film 3")],
+    ];
+    const { result } = await browse(1, tmdbPages);
+    expect(result.items.map((i) => i.tmdbId)).toEqual([1, 2, 3]);
+  });
+
+  it("does not change text search, which stays one TMDB page per page", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    await browseCatalog(db, tmdb.client, { groupId, query: "dune", page: 2 }, { now: NOW });
+    expect(tmdb.calls.search.map((s) => s.page)).toEqual([2]);
+  });
+});

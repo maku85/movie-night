@@ -2,7 +2,9 @@ import { mapLimit } from "@/lib/concurrency";
 import type { Database } from "@/lib/db/types";
 import { type Availability, evaluateEligibility } from "@/lib/tmdb/eligibility";
 import {
+  type DiscoverFilters,
   type MonetizationType,
+  type MovieSearchPage,
   type MovieSummary,
   type Offer,
   type TmdbClient,
@@ -38,6 +40,37 @@ export type CatalogPage = {
 };
 
 const DETAILS_CONCURRENCY = 6;
+// TMDB shows no page beyond the 500th.
+const TMDB_MAX_PAGE = 500;
+// Browsing drops what the group's own check rules out, often a third of a TMDB page or more, which
+// would leave short pages and half-empty rows. Each page of ours is therefore two TMDB pages,
+// always the same two, so page numbers stay stable and no movie is skipped or repeated.
+const TMDB_PAGES_PER_PAGE = 2;
+
+async function discoverPage(
+  client: TmdbClient,
+  page: number,
+  filtersFor: (tmdbPage: number) => DiscoverFilters,
+): Promise<MovieSearchPage> {
+  const first = (page - 1) * TMDB_PAGES_PER_PAGE + 1;
+  const head = await client.discoverMovies(filtersFor(first));
+  const tmdbPages = Math.min(head.totalPages, TMDB_MAX_PAGE);
+  const rest: MovieSearchPage[] = [];
+  for (let tmdbPage = first + 1; tmdbPage < first + TMDB_PAGES_PER_PAGE; tmdbPage++) {
+    if (tmdbPage <= tmdbPages) {
+      rest.push(await client.discoverMovies(filtersFor(tmdbPage)));
+    }
+  }
+  const results = [
+    ...new Map([head, ...rest].flatMap((p) => p.results).map((m) => [m.tmdbId, m])).values(),
+  ];
+  return {
+    page,
+    totalPages: Math.ceil(tmdbPages / TMDB_PAGES_PER_PAGE),
+    totalResults: head.totalResults,
+    results,
+  };
+}
 
 type Options = { now?: Date };
 
@@ -82,18 +115,18 @@ export async function browseCatalog(
   const found =
     mode === "search"
       ? await client.searchMovies({ query: input.query ?? "", page: input.page, year: input.year })
-      : await client.discoverMovies({
+      : await discoverPage(client, input.page, (tmdbPage) => ({
           region: context.region,
           providerIds: context.providers.map((p) => p.id),
           monetizationTypes: context.allowedTypes,
           genreId: input.genreId,
           year: input.year,
-          page: input.page,
+          page: tmdbPage,
           sort: input.sort,
           minRating: input.minRating,
           maxRuntimeMinutes: input.maxRuntimeMinutes,
           language: input.language,
-        });
+        }));
 
   // Text search has no genre filter on TMDB's side: filter this page's results.
   const results =

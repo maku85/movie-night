@@ -63,6 +63,7 @@ export function createFakeTmdb(initial: FakeMovie[] = []) {
   const failing = { watchProviders: false, details: false, search: false, discover: false };
   const failingMovies = new Set<number>();
   let discoverReturnsEverything = false;
+  let discoverPages: MovieSummary[][] | null = null;
 
   const down = () => new TmdbError("unavailable", "fake TMDB is down", 503);
   const pageOf = (list: MovieSummary[]) => ({
@@ -126,6 +127,14 @@ export function createFakeTmdb(initial: FakeMovie[] = []) {
     async discoverMovies(filters) {
       calls.discover.push(filters);
       if (failing.discover) throw down();
+      if (discoverPages) {
+        return {
+          page: filters.page ?? 1,
+          totalPages: discoverPages.length,
+          totalResults: discoverPages.flat().length,
+          results: discoverPages[(filters.page ?? 1) - 1] ?? [],
+        };
+      }
       const list = [...movies.values()]
         .filter(
           (m) =>
@@ -162,6 +171,10 @@ export function createFakeTmdb(initial: FakeMovie[] = []) {
     },
     failSearch(value = true) {
       failing.search = value;
+    },
+    /** Makes discover return these pages, one list per TMDB page, whatever the filters. */
+    setDiscoverPages(pages: MovieSummary[][]) {
+      discoverPages = pages;
     },
     /** Simulates TMDB's discover filter being out of date with its own availability data. */
     discoverReturnsEverything(value = true) {
