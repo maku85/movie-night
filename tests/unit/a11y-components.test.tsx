@@ -31,7 +31,7 @@ import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { BackButton } from "@/components/layout/back-button";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import {
@@ -292,6 +292,15 @@ describe("shared building blocks", () => {
     );
     expect(await violationsOf(page)).toEqual([]);
     expect(renderToStaticMarkup(page).match(/role="status"/g)).toHaveLength(1);
+  });
+
+  it("the brand mark has a name, with or without a link, and hides the drawing", async () => {
+    expect(await violationsOf(<BrandMark href="/" />)).toEqual([]);
+    expect(await violationsOf(<BrandMark />)).toEqual([]);
+    const linked = renderToStaticMarkup(<BrandMark href="/" />);
+    expect(linked).toContain('href="/"');
+    expect(linked).toContain('aria-hidden="true"');
+    expect(renderToStaticMarkup(<BrandMark />)).not.toContain("<a ");
   });
 
   it("empty and error states are announced with a heading", async () => {

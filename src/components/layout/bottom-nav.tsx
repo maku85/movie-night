@@ -1,12 +1,13 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Clapperboard, Film, History, Home, ListVideo, User } from "lucide-react";
+import { Film, History, Home, ListVideo, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "./brand-logo";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; solid: boolean };
 
@@ -35,7 +36,7 @@ export function BottomNav() {
       className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
       <div className="mx-auto flex max-w-5xl items-center lg:px-4">
-        <BrandMark className="mr-6 hidden lg:inline-flex" />
+        <BrandMark href="/" className="mr-6 hidden lg:inline-flex" />
         <ul className="flex flex-1 lg:flex-none lg:gap-1">
           {items.map(({ href, label, icon: Icon, solid }) => {
             const active = isActive(pathname, href);
@@ -83,16 +84,23 @@ export function BottomNav() {
   );
 }
 
-export function BrandMark({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "text-primary inline-flex items-center gap-2 font-semibold tracking-tight",
-        className,
-      )}
-    >
-      <Clapperboard aria-hidden className="size-5" />
+/** The name and mark. A link to Home on the app bars; plain on the sign-in pages, where Home is not reachable. */
+export function BrandMark({ className, href }: { className?: string; href?: string }) {
+  const classes = cn(
+    "text-primary inline-flex items-center gap-2 font-semibold tracking-tight",
+    className,
+  );
+  const content = (
+    <>
+      <BrandLogo className="size-6" />
       Movie Night
-    </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={classes}>
+      {content}
+    </Link>
+  ) : (
+    <span className={classes}>{content}</span>
   );
 }
