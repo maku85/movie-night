@@ -18,8 +18,6 @@ const links = [
 
 export function AdminNav() {
   const pathname = usePathname();
-  // /admin/screening renders the same page as /admin/selections.
-  const current = pathname === "/admin/screening" ? "/admin/selections" : pathname;
 
   const nav = useRef<HTMLElement>(null);
 
@@ -32,7 +30,7 @@ export function AdminNav() {
     if (row && link) {
       row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
     }
-  }, [current]);
+  }, [pathname]);
 
   return (
     <div className="relative mb-4">
@@ -42,7 +40,7 @@ export function AdminNav() {
         className="relative flex gap-2 overflow-x-auto pr-8 pb-1"
       >
         {links.map(([href, label]) => {
-          const active = current === href;
+          const active = pathname === href;
           return (
             <Link
               key={href}

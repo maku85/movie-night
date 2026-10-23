@@ -238,7 +238,7 @@ describe("shared building blocks", () => {
     expect(bar).toMatch(/aria-current="page"[^>]*>.*Catalogo/);
     expect(bar).not.toContain("Admin");
 
-    pathname.current = "/admin/screening";
+    pathname.current = "/admin/selections";
     const admin = renderToStaticMarkup(<AdminNav />);
     expect(admin.match(/aria-current="page"/g)).toHaveLength(1);
     expect(admin).toMatch(/aria-current="page"[^>]*>Proiezione/);
