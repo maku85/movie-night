@@ -39,11 +39,11 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   );
   return (
     <>
-      <PageHeader title="Storico" description="I film che avete già guardato insieme." />
+      <PageHeader title="Storico" description="I film che avete già visto insieme." />
       {history.items.length === 0 ? (
         <EmptyState
           icon={History}
-          title="Ancora nessun film guardato"
+          title="Ancora nessun film visto"
           description="Dopo la prima serata, il film comparirà qui."
         />
       ) : (

@@ -79,14 +79,14 @@ export default async function AdminScreeningPage() {
             <Card className="border-destructive/40 mt-8 p-5">
               <h2 className="text-section mb-1">Annulla selezione</h2>
               <p className="text-muted-foreground mb-3 text-sm">
-                Il film tornerà nel pool e potrà essere estratto di nuovo.
+                Il film tornerà tra le proposte e potrà essere estratto di nuovo.
               </p>
               <AdminAction
                 endpoint={`/api/admin/screenings/${screening.id}/cancel`}
-                confirmText="Il film tornerà nel pool e potrà essere estratto di nuovo."
-                success="Proiezione annullata"
+                confirmText="Il film tornerà tra le proposte e potrà essere estratto di nuovo."
+                success="Selezione annullata"
                 payload={{ confirm: true }}
-                label="Annulla proiezione"
+                label="Annulla selezione"
                 variant="destructive"
               >
                 <AdminTextarea name="reason" label="Motivo" required />

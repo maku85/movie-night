@@ -29,7 +29,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "selection.drawn": "Film estratto",
   "selection.chosen": "Film scelto a mano",
   "screening.postponed": "Proiezione posticipata",
-  "screening.watched": "Film segnato come guardato",
+  "screening.watched": "Film segnato come visto",
   "screening.cancelled": "Selezione annullata",
 };
 

@@ -63,7 +63,7 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   SCREENING_ACTIVE:
     "C'è già un film selezionato: chiudi quella proiezione prima di sceglierne un altro.",
   DRAW_NOT_ALLOWED: "Con questo metodo di selezione il film non si estrae: sceglilo a mano.",
-  MOVIE_ALREADY_WATCHED: "Questo film è già stato guardato dal gruppo.",
+  MOVIE_ALREADY_WATCHED: "Questo film è già stato visto dal gruppo.",
   MOVIE_ALREADY_SELECTED: "Questo è il film della settimana: non si può più proporre.",
   MOVIE_NOT_AVAILABLE: "Questo film non è disponibile sui servizi del gruppo.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",

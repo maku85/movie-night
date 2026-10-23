@@ -393,7 +393,7 @@ describe("page designs (D3)", () => {
     );
     expect(upcoming).toContain("Prossima serata");
     expect(upcoming).toContain("21:00");
-    expect(upcoming).toContain("Selezionato");
+    expect(upcoming).toContain("Selezionata");
     const past = renderToStaticMarkup(
       <ScreeningTicket
         scheduledFor={new Date("2026-03-05T20:00:00Z")}
@@ -403,7 +403,7 @@ describe("page designs (D3)", () => {
       />,
     );
     expect(past).toContain("Serata prevista");
-    expect(past).toContain("Posticipato");
+    expect(past).toContain("Posticipata");
     expect(
       renderToStaticMarkup(<ScreeningTicket scheduledFor={null} postponed={false} chosenBy="x" />),
     ).toContain("Data da definire");

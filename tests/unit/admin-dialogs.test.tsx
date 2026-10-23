@@ -55,7 +55,7 @@ describe("admin dialogs", () => {
         <h1>Pagina</h1>
         <AdminAction
           endpoint="/api/admin/screenings/s1/cancel"
-          label="Annulla proiezione"
+          label="Annulla selezione"
           variant="destructive"
           payload={{ confirm: true, reason: "Motivo di prova" }}
           confirmText="La proiezione sarà annullata e non si può riaprire."
@@ -68,13 +68,13 @@ describe("admin dialogs", () => {
     expect(dialog).not.toBeNull();
     const name = document.getElementById(dialog.getAttribute("aria-labelledby") ?? "");
     const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
-    expect(name?.textContent).toBe("Annulla proiezione?");
+    expect(name?.textContent).toBe("Annulla selezione?");
     expect(description?.textContent).toContain("non si può riaprire");
     expect(await violations()).toEqual([]);
     // Nothing is sent until the person confirms.
     expect(fetchMock).not.toHaveBeenCalled();
     const confirm = [...dialog.querySelectorAll("button")].find(
-      (button) => button.textContent === "Annulla proiezione",
+      (button) => button.textContent === "Annulla selezione",
     );
     expect(confirm?.className).toMatch(/destructive/);
   });

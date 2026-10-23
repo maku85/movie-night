@@ -56,11 +56,11 @@ export function ScreeningTicket({
       <div className="border-border flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t pt-3">
         {postponed ? (
           <StatusBadge tone="warning" icon={CalendarClock}>
-            Posticipato
+            Posticipata
           </StatusBadge>
         ) : (
           <StatusBadge tone="info" icon={Clapperboard}>
-            Selezionato
+            Selezionata
           </StatusBadge>
         )}
         <span className="text-muted-foreground text-meta">{chosenBy}</span>
