@@ -32,3 +32,21 @@ export const chooseSchema = z.object({
   tmdbId: z.int().positive(),
   scheduledFor: scheduledFor.optional(),
 });
+
+export const postponeSchema = z.object({
+  scheduledFor,
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const watchedSchema = z.object({ watchedAt: scheduledFor.optional() });
+
+/** Cancelling must be confirmed explicitly and explained. */
+export const cancelSchema = z.object({
+  confirm: z.literal(true),
+  reason: z.string().trim().min(1).max(500),
+});
+
+export const historyQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});

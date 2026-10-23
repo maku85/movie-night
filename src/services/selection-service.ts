@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { movies, profiles, screeningEvents, screenings, selectionRuns } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
@@ -12,66 +12,20 @@ import { type Actor, assertAdmin } from "./authorization";
 import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
 import { type GroupContext, loadGroupContext } from "./group-context-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
+import {
+  activeConflict,
+  activeScreening,
+  assertScheduleDate,
+  getScreeningSummary,
+  type ScreeningSummary,
+} from "./screening-queries";
 import { listProposedMovies, loadProposers, type Proposer } from "./watchlist-service";
 
 type Deps = { now?: Date; randomInt?: RandomInt };
 
-const ACTIVE_STATUSES = ["SELECTED", "POSTPONED"] as const;
-const PAST_TOLERANCE_MS = 5 * 60 * 1000;
-const MAX_DAYS_AHEAD = 400;
-
-export type ScreeningSummary = {
-  id: string;
-  movieId: string;
-  tmdbId: number;
-  title: string;
-  status: "SELECTED" | "POSTPONED" | "WATCHED" | "CANCELLED";
-  selectionMethod: "WEIGHTED" | "UNIFORM" | "ADMIN_CHOICE";
-  selectionSource: "MANUAL" | "ADMIN";
-  selectedAt: Date;
-  scheduledFor: Date | null;
-  selectedBy: string | null;
-};
-
 export type SelectionOutcome =
   | { outcome: "SELECTED"; screening: ScreeningSummary; runId: string }
   | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string };
-
-const summaryColumns = {
-  id: screenings.id,
-  movieId: screenings.movieId,
-  tmdbId: movies.tmdbId,
-  title: movies.title,
-  status: screenings.status,
-  selectionMethod: screenings.selectionMethod,
-  selectionSource: screenings.selectionSource,
-  selectedAt: screenings.selectedAt,
-  scheduledFor: screenings.scheduledFor,
-  selectedBy: screenings.selectedBy,
-};
-
-async function activeScreening(db: Database, groupId: string): Promise<ScreeningSummary | null> {
-  const [row] = await db
-    .select(summaryColumns)
-    .from(screenings)
-    .innerJoin(movies, eq(movies.id, screenings.movieId))
-    .where(and(eq(screenings.groupId, groupId), inArray(screenings.status, ACTIVE_STATUSES)))
-    .limit(1);
-  return row ?? null;
-}
-
-/** The 409 for "there is already a current screening", carrying that screening. */
-function activeConflict(screening: ScreeningSummary): DomainError {
-  return new DomainError("SCREENING_ACTIVE", "A screening is already selected", { screening });
-}
-
-function assertScheduleDate(date: Date, now: Date): void {
-  const tooEarly = date.getTime() < now.getTime() - PAST_TOLERANCE_MS;
-  const tooLate = date.getTime() > now.getTime() + MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000;
-  if (Number.isNaN(date.getTime()) || tooEarly || tooLate) {
-    throw new DomainError("VALIDATION_ERROR", "scheduledFor must be a date within the next year");
-  }
-}
 
 /** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
 function screeningDate(context: GroupContext, requested: Date | undefined, now: Date): Date | null {
@@ -155,12 +109,11 @@ async function recordSelection(tx: Database, input: NewScreening): Promise<Selec
     details: { movieId: movie.id, method: input.method },
   });
 
-  const [screening] = await tx
-    .select(summaryColumns)
-    .from(screenings)
-    .innerJoin(movies, eq(movies.id, screenings.movieId))
-    .where(eq(screenings.id, screeningId));
-  return { outcome: "SELECTED", screening, runId: run.id };
+  return {
+    outcome: "SELECTED",
+    screening: await getScreeningSummary(tx, screeningId),
+    runId: run.id,
+  };
 }
 
 /**

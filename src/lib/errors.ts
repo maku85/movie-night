@@ -16,6 +16,7 @@ const STATUS_BY_CODE = {
   BOOTSTRAP_COMPLETED: 409,
   BOOTSTRAP_SECRET_INVALID: 403,
   SCREENING_ACTIVE: 409,
+  INVALID_SCREENING_TRANSITION: 409,
   DRAW_NOT_ALLOWED: 409,
   MOVIE_ALREADY_WATCHED: 409,
   MOVIE_ALREADY_SELECTED: 409,
@@ -58,6 +59,7 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   INVITATION_REVOKED: "L'invito è stato revocato.",
   BOOTSTRAP_COMPLETED: "Il gruppo è già stato creato.",
   BOOTSTRAP_SECRET_INVALID: "Codice di configurazione non valido.",
+  INVALID_SCREENING_TRANSITION: "Questa proiezione è già chiusa: non si può più modificare.",
   SCREENING_ACTIVE:
     "C'è già un film selezionato: chiudi quella proiezione prima di sceglierne un altro.",
   DRAW_NOT_ALLOWED: "Con questo metodo di selezione il film non si estrae: sceglilo a mano.",

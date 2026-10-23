@@ -64,6 +64,9 @@ test.describe("API without a session", () => {
       "/api/providers",
       "/api/watchlist",
       "/api/admin/selections",
+      "/api/screenings/current",
+      "/api/screenings/history",
+      "/api/screenings/history?page=2&pageSize=10",
       "/api/candidates",
       "/api/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
     ]) {
@@ -114,6 +117,30 @@ test.describe("API without a session", () => {
       expect(foreign.status(), path).toBe(403);
       const signedOut = await request.post(path, {
         data: { tmdbId: 157336 },
+        headers: { origin: "http://localhost:3100" },
+      });
+      expect(signedOut.status(), path).toBe(401);
+    }
+  });
+
+  test("nobody can postpone, close or cancel a screening from another origin or signed out", async ({
+    request,
+  }) => {
+    const id = "3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10";
+    const bodies = {
+      postpone: { scheduledFor: "2026-03-12T20:00:00Z" },
+      watched: {},
+      cancel: { confirm: true, reason: "x" },
+    };
+    for (const [action, data] of Object.entries(bodies)) {
+      const path = `/api/admin/screenings/${id}/${action}`;
+      const foreign = await request.post(path, {
+        data,
+        headers: { origin: "https://evil.example" },
+      });
+      expect(foreign.status(), path).toBe(403);
+      const signedOut = await request.post(path, {
+        data,
         headers: { origin: "http://localhost:3100" },
       });
       expect(signedOut.status(), path).toBe(401);

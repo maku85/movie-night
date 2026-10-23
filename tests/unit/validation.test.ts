@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { chooseSchema, drawSchema } from "@/lib/validation/api";
+import {
+  cancelSchema,
+  chooseSchema,
+  drawSchema,
+  historyQuerySchema,
+  postponeSchema,
+  watchedSchema,
+} from "@/lib/validation/api";
 
 describe("drawSchema", () => {
   it("accepts an empty body and turns an ISO date into a Date", () => {
@@ -29,6 +36,72 @@ describe("chooseSchema", () => {
     expect(chooseSchema.safeParse({ tmdbId: 157336 }).success).toBe(true);
     for (const tmdbId of [0, -1, 1.5, "157336", null, undefined]) {
       expect(chooseSchema.safeParse({ tmdbId }).success, String(tmdbId)).toBe(false);
+    }
+  });
+});
+
+describe("postponeSchema", () => {
+  it("needs a date and accepts an optional reason", () => {
+    expect(
+      postponeSchema.parse({ scheduledFor: "2026-03-12T20:00:00Z", reason: "  Anna è via " }),
+    ).toMatchObject({
+      reason: "Anna è via",
+    });
+    for (const body of [
+      {},
+      { scheduledFor: "domani" },
+      { scheduledFor: "2026-03-12T20:00:00Z", reason: "x".repeat(501) },
+    ]) {
+      expect(postponeSchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+});
+
+describe("watchedSchema", () => {
+  it("accepts an empty body or a date with an offset", () => {
+    expect(watchedSchema.parse({})).toEqual({});
+    expect(
+      watchedSchema.parse({ watchedAt: "2026-03-12T22:30:00+01:00" }).watchedAt,
+    ).toBeInstanceOf(Date);
+    expect(watchedSchema.safeParse({ watchedAt: "ieri" }).success).toBe(false);
+  });
+});
+
+describe("cancelSchema", () => {
+  it("requires an explicit confirmation and a reason", () => {
+    expect(cancelSchema.parse({ confirm: true, reason: "  Rinviamo  " })).toEqual({
+      confirm: true,
+      reason: "Rinviamo",
+    });
+    for (const body of [
+      { reason: "ok" },
+      { confirm: false, reason: "ok" },
+      { confirm: "true", reason: "ok" },
+      { confirm: 1, reason: "ok" },
+      { confirm: true },
+      { confirm: true, reason: "   " },
+      { confirm: true, reason: "x".repeat(501) },
+    ]) {
+      expect(cancelSchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+});
+
+describe("historyQuerySchema", () => {
+  it("defaults and bounds the pagination, reading strings from the URL", () => {
+    expect(historyQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(historyQuerySchema.parse({ page: "3", pageSize: "50" })).toEqual({
+      page: 3,
+      pageSize: 50,
+    });
+    for (const body of [
+      { page: "0" },
+      { page: "-1" },
+      { pageSize: "51" },
+      { pageSize: "abc" },
+      { page: "1.5" },
+    ]) {
+      expect(historyQuerySchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
     }
   });
 });

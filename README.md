@@ -6,7 +6,7 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Neon PostgreSQ
 
 ## Status
 
-Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) 4 (TMDB catalog) and 5 (watchlists) and 6 (selection engine) are done; the screening lifecycle comes next.
+Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) 4 (TMDB catalog) and 5 (watchlists) and 6 (selection engine) and 7 (screening lifecycle) are done; the admin screens come next.
 
 ## Requirements
 
@@ -107,3 +107,23 @@ fetch("/api/admin/selections").then((r) => r.json());
 ```
 
 With the weighted method a movie's chance is its number of proposers divided by the total. If a movie is already selected the answer is a 409 with that movie.
+
+### After the draw
+
+The movie of the week is at `GET /api/screenings/current`. Signed in as admin, in the browser console (take the screening `id` from that response):
+
+```js
+const id = "…"; // the screening id
+const post = (action, body) =>
+  fetch(`/api/admin/screenings/${id}/${action}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).then((r) => r.json());
+
+post("postpone", { scheduledFor: "2026-11-12T21:00:00+01:00", reason: "Anna è via" }); // keeps the movie, new date
+post("watched", {}); // the group watched it: it goes to the history, the movie is never drawn again
+post("cancel", { confirm: true, reason: "Nessuno ha tempo" }); // the movie goes back to the pool
+```
+
+A watched or cancelled screening cannot be changed again. The watched ones are listed at `GET /api/screenings/history`.
