@@ -26,6 +26,7 @@ export function MovieCard({
     <li className="flex flex-col gap-2">
       <Link
         href={`/movies/${item.tmdbId}`}
+        prefetch={false}
         className="focus-visible:ring-ring flex flex-col gap-2 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
       >
         <MoviePoster path={item.posterPath} title={item.title} decorative />

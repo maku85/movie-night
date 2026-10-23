@@ -15,7 +15,17 @@ import { AcceptButton } from "./accept-button";
 
 export const metadata: Metadata = { title: "Invito" };
 
+// Same shape as generateToken(): anything else cannot match, so skip the database.
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
 async function checkInvitation(token: string) {
+  if (!TOKEN_SHAPE.test(token)) {
+    return {
+      preview: null,
+      error: userMessage(new DomainError("INVITATION_INVALID", "Invitation not found")),
+      invitationProblem: true,
+    };
+  }
   const db = getDb();
   const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
   try {

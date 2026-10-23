@@ -27,7 +27,11 @@ export function Pagination({
   return (
     <nav aria-label="Pagine dei risultati" className="mt-8 flex items-center justify-between gap-3">
       {page > 1 ? (
-        <Link href={hrefFor(query, page - 1)} className={buttonVariants({ variant: "outline" })}>
+        <Link
+          href={hrefFor(query, page - 1)}
+          prefetch={false}
+          className={buttonVariants({ variant: "outline" })}
+        >
           Precedente
         </Link>
       ) : (
@@ -37,7 +41,11 @@ export function Pagination({
         Pagina {page} di {totalPages}
       </p>
       {page < totalPages ? (
-        <Link href={hrefFor(query, page + 1)} className={buttonVariants({ variant: "outline" })}>
+        <Link
+          href={hrefFor(query, page + 1)}
+          prefetch={false}
+          className={buttonVariants({ variant: "outline" })}
+        >
           Successiva
         </Link>
       ) : (
