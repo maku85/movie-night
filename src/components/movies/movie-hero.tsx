@@ -4,7 +4,7 @@ import { imageUrl } from "@/lib/tmdb/images";
 import { MoviePoster } from "./movie-poster";
 
 /**
- * The backdrop fades into the page with a mask instead of a blur filter: a filter on a large
+ * The backdrop spans the viewport, so it has no side edges, and fades out at the top and bottom with a mask instead of a blur filter: a filter on a large
  * image is costly on cheap phones (risk 3 in docs/PLAN-DESIGN.md).
  */
 function Backdrop({ path }: { path: string | null }) {
@@ -20,7 +20,7 @@ function Backdrop({ path }: { path: string | null }) {
       height={439}
       priority
       unoptimized
-      className="pointer-events-none absolute -top-6 -left-4 -z-10 h-64 w-[calc(100%+2rem)] max-w-none [mask-image:linear-gradient(to_bottom,black_20%,transparent)] object-cover opacity-30 sm:h-72"
+      className="pointer-events-none absolute -top-16 left-1/2 -z-10 h-80 w-screen max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_40%,transparent)] object-cover opacity-30 sm:h-96"
     />
   );
 }
