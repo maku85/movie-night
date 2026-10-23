@@ -8,8 +8,8 @@ import { APP_CONTAINER } from "@/components/layout/container";
 import { markInAppNavigation } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
-// The catalogue is the only page laid out as a grid, so it gets the wider column.
-const WIDE_PATHS = new Set(["/catalog"]);
+// Pages laid out as a grid on desktop get the full width; the others keep a reading column.
+const WIDE_PATHS = new Set(["/catalog", "/watchlist", "/history"]);
 
 export function PageShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();

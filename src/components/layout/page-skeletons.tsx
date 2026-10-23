@@ -43,7 +43,7 @@ export function MovieHeroSkeleton() {
 /** Compact cards of the lists: poster, three lines, the round bookmark. */
 export function ListRowsSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-3 lg:grid-cols-2">
       {Array.from({ length: rows }, (_, i) => (
         <li
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
@@ -68,7 +68,7 @@ export function TimelineSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div>
       <Skeleton className="mb-3 h-7 w-40" />
-      <ul className="space-y-3">
+      <ul className="grid gap-3 lg:grid-cols-2">
         {Array.from({ length: rows }, (_, i) => (
           <li
             // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders

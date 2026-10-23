@@ -51,7 +51,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
           {groupByMonth(history.items).map((group) => (
             <section key={group.month} aria-label={group.month}>
               <h2 className="text-section mb-3 capitalize">{group.month}</h2>
-              <ol className="space-y-3">
+              <ol className="grid gap-3 lg:grid-cols-2">
                 {group.items.map((item) => (
                   <HistoryEntry
                     key={item.screeningId}

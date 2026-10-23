@@ -32,7 +32,7 @@ function Rows({
   headingLevel?: 2 | 3;
 }) {
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-3 lg:grid-cols-2">
       {items.map((item) => (
         <WatchlistRow
           key={item.movie.id}
