@@ -51,7 +51,7 @@ export function MovieHero({
       <Backdrop path={backdropPath} />
       <div
         className={cn(
-          "grid gap-6 pt-2 sm:grid-cols-[minmax(0,14rem)_1fr] sm:pt-8",
+          "grid gap-4 pt-2 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6 sm:pt-8",
           aside && "lg:grid-cols-[minmax(0,18rem)_1fr]",
         )}
       >
@@ -62,7 +62,10 @@ export function MovieHero({
           priority
           decorative={decorativePoster}
           transitionName={posterTransitionName}
-          className={cn("shadow-raised mx-auto max-w-56 sm:mx-0", aside && "lg:max-w-72")}
+          className={cn(
+            "shadow-raised mx-auto max-w-36 sm:mx-0 sm:max-w-56",
+            aside && "lg:max-w-72",
+          )}
         />
         <div
           className={cn(
