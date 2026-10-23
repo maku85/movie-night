@@ -37,14 +37,31 @@ export function MoviePoster({
     );
 
   if (!src) {
-    const placeholder = <Film aria-hidden className="size-8" />;
-    const missing = cn(frame, "text-muted-foreground flex items-center justify-center");
+    // A small frame has no room for a legible title; the title is printed beside it anyway.
+    const showTitle = size !== "w154";
+    const content = (
+      <>
+        <Film aria-hidden className="size-8 shrink-0" />
+        {showTitle ? (
+          <span
+            aria-hidden={decorative || undefined}
+            className="line-clamp-4 px-3 text-center text-xs leading-snug font-medium"
+          >
+            {title}
+          </span>
+        ) : null}
+      </>
+    );
+    const missing = cn(
+      frame,
+      "text-muted-foreground flex flex-col items-center justify-center gap-2",
+    );
     return shared(
       decorative ? (
-        <div className={missing}>{placeholder}</div>
+        <div className={missing}>{content}</div>
       ) : (
         <div role="img" aria-label={`Locandina non disponibile per ${title}`} className={missing}>
-          {placeholder}
+          {content}
         </div>
       ),
     );

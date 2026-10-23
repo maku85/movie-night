@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
+import { MoviePoster } from "@/components/movies/movie-poster";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
@@ -394,5 +395,21 @@ describe("OtherServices", () => {
     expect(out).toContain("Prime Video, Tubi");
     expect(out).not.toContain("rounded-full");
     expect(renderToStaticMarkup(<OtherServices names={[]} />)).toBe("");
+  });
+});
+
+describe("MoviePoster without a poster", () => {
+  it("prints the title in the placeholder, except in the small frame", () => {
+    const big = html(<MoviePoster path={null} title="Avatar Aang" />);
+    expect(big).toContain("Avatar Aang");
+    expect(big).toContain('aria-label="Locandina non disponibile per Avatar Aang"');
+    const small = html(<MoviePoster path={null} title="Avatar Aang" size="w154" decorative />);
+    expect(small).not.toContain("Avatar Aang");
+  });
+
+  it("hides the printed title from assistive technology when the title is beside it", () => {
+    const out = html(<MoviePoster path={null} title="Avatar Aang" decorative />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).not.toContain("role=");
   });
 });
