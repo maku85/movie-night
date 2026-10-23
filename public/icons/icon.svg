@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Movie Night">
+  <rect width="512" height="512" rx="112" fill="#12141c"/>
+  <rect x="102" y="166" width="308" height="222" rx="28" fill="#f0c96b"/>
+  <path d="M102 208h308" stroke="#12141c" stroke-width="25"/>
+  <path d="M146 166l48 42m30-42 48 42m30-42 48 42" stroke="#12141c" stroke-width="24"/>
+  <circle cx="256" cy="294" r="52" fill="#12141c"/>
+  <path d="m242 268 42 26-42 26z" fill="#f0c96b"/>
+</svg>
