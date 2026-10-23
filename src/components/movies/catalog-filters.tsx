@@ -9,7 +9,8 @@ import { catalogHref } from "./catalog-href";
 
 /**
  * A plain GET form: it works without JavaScript and keeps the filters in the URL. The search
- * field is always in view; genre and year sit in a panel that opens on demand.
+ * field is always in view; genre and year sit in a panel that opens on demand. One submit
+ * button serves the whole form, the fields of the closed panel included.
  */
 export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres: Genre[] }) {
   const activeFilters = Number(Boolean(query.genre)) + Number(Boolean(query.year));
@@ -61,7 +62,7 @@ export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres:
               </NativeSelect>
             </div>
           ) : null}
-          <div className="w-28 space-y-1.5">
+          <div className="w-32 space-y-1.5">
             <label htmlFor="year" className="text-sm font-medium">
               Anno
             </label>
@@ -73,12 +74,9 @@ export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres:
               min={1870}
               max={new Date().getFullYear() + 5}
               defaultValue={query.year ?? ""}
-              placeholder="2014"
+              placeholder="Es. 2014"
             />
           </div>
-          <Button type="submit" variant="outline" className="w-full">
-            Applica i filtri
-          </Button>
         </div>
       </details>
     </form>
