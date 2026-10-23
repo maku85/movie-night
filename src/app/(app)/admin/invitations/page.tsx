@@ -33,36 +33,44 @@ export default async function AdminInvitationsPage() {
         </p>
       </Card>
       <h2 className="mb-3 font-semibold">Inviti precedenti</h2>
-      <ul className="divide-y rounded-xl border">
-        {invitations.map((invitation) => (
-          <li key={invitation.id} className="flex flex-wrap items-center gap-3 p-4">
-            <span className="min-w-40 flex-1">
-              <strong>
-                {invitation.status === "PENDING"
-                  ? "In attesa"
-                  : invitation.status === "USED"
-                    ? "Utilizzato"
-                    : invitation.status === "EXPIRED"
-                      ? "Scaduto"
-                      : "Revocato"}
-              </strong>
-              <span className="text-muted-foreground block text-sm">
-                Scade {formatDateTime(invitation.expiresAt)} · creato da {invitation.createdByName}
+      {invitations.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Non hai ancora creato nessun invito. Creane uno qui sopra per far entrare qualcuno nel
+          gruppo.
+        </p>
+      ) : (
+        <ul className="divide-y rounded-xl border">
+          {invitations.map((invitation) => (
+            <li key={invitation.id} className="flex flex-wrap items-center gap-3 p-4">
+              <span className="min-w-40 flex-1">
+                <strong>
+                  {invitation.status === "PENDING"
+                    ? "In attesa"
+                    : invitation.status === "USED"
+                      ? "Utilizzato"
+                      : invitation.status === "EXPIRED"
+                        ? "Scaduto"
+                        : "Revocato"}
+                </strong>
+                <span className="text-muted-foreground block text-sm">
+                  Scade {formatDateTime(invitation.expiresAt)} · creato da{" "}
+                  {invitation.createdByName}
+                </span>
               </span>
-            </span>
-            {invitation.status === "PENDING" && (
-              <AdminAction
-                endpoint={`/api/admin/invitations/${invitation.id}`}
-                method="DELETE"
-                confirmText="Chi ha ricevuto il link non potrà più usarlo per entrare nel gruppo."
-                success="Invito revocato"
-                variant="destructive"
-                label="Revoca"
-              />
-            )}
-          </li>
-        ))}
-      </ul>
+              {invitation.status === "PENDING" && (
+                <AdminAction
+                  endpoint={`/api/admin/invitations/${invitation.id}`}
+                  method="DELETE"
+                  confirmText="Chi ha ricevuto il link non potrà più usarlo per entrare nel gruppo."
+                  success="Invito revocato"
+                  variant="destructive"
+                  label="Revoca"
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

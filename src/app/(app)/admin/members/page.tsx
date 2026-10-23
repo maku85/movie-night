@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminAction } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,6 +17,15 @@ export default async function AdminMembersPage() {
     <>
       <PageHeader title="Membri" />
       <AdminNav />
+      {members.length === 1 ? (
+        <p className="text-muted-foreground mb-4 text-sm">
+          Per ora ci sei solo tu.{" "}
+          <Link href="/admin/invitations" className="text-foreground underline underline-offset-4">
+            Crea un invito
+          </Link>{" "}
+          per far entrare gli altri.
+        </p>
+      ) : null}
       <ul className="divide-y rounded-xl border">
         {members.map((member) => (
           <li key={member.membershipId} className="flex flex-wrap items-center gap-3 p-4">

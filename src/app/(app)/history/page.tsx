@@ -1,9 +1,11 @@
 import { Dices, History, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { PageNav } from "@/components/movies/pagination";
+import { buttonVariants } from "@/components/ui/button";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireMember } from "@/lib/auth/guards";
@@ -45,7 +47,11 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
           icon={History}
           title="Ancora nessun film visto"
           description="Dopo la prima serata, il film comparirà qui."
-        />
+        >
+          <Link href="/watchlist" className={buttonVariants({ size: "lg" })}>
+            Vai alle Liste
+          </Link>
+        </EmptyState>
       ) : (
         <div className="space-y-8">
           {groupByMonth(history.items).map((group) => (
