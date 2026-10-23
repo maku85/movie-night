@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 
+import { APP_CONTAINER } from "@/components/layout/container";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "./brand-logo";
 
@@ -43,7 +44,7 @@ export function BottomNav() {
       style={{ viewTransitionName: "bottom-nav" }}
       className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
-      <div className="mx-auto flex max-w-5xl items-center lg:px-4">
+      <div className={cn(APP_CONTAINER, "flex items-center lg:px-4")}>
         <BrandMark href="/" className="mr-6 hidden lg:inline-flex" />
         <ul className="flex flex-1 lg:flex-none lg:gap-1">
           {items.map(({ href, label, icon: Icon, solid }) => {
