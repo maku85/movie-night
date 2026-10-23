@@ -54,6 +54,7 @@ import { WatchlistRow } from "@/components/movies/watchlist-row";
 import { WeightDots } from "@/components/movies/weight-dots";
 import { Button } from "@/components/ui/button";
 import { AvatarStack, MemberAvatar } from "@/components/ui/member-avatar";
+import { NativeSelect } from "@/components/ui/native-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { CatalogItem } from "@/services/catalog-service";
@@ -301,6 +302,19 @@ describe("shared building blocks", () => {
     expect(linked).toContain('href="/"');
     expect(linked).toContain('aria-hidden="true"');
     expect(renderToStaticMarkup(<BrandMark />)).not.toContain("<a ");
+  });
+
+  it("a native select with a label is accessible and shares the field border", async () => {
+    const field = (
+      <div>
+        <label htmlFor="s">Genere</label>
+        <NativeSelect id="s" defaultValue="">
+          <option value="">Tutti</option>
+        </NativeSelect>
+      </div>
+    );
+    expect(await violationsOf(field)).toEqual([]);
+    expect(renderToStaticMarkup(field)).toContain("border-input");
   });
 
   it("empty and error states are announced with a heading", async () => {

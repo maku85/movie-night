@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import type { Genre } from "@/lib/tmdb/types";
 import type { CatalogQuery } from "@/lib/validation/catalog";
 import { catalogHref } from "./catalog-href";
@@ -50,19 +51,14 @@ export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres:
               <label htmlFor="genre" className="text-sm font-medium">
                 Genere
               </label>
-              <select
-                id="genre"
-                name="genre"
-                defaultValue={query.genre ?? ""}
-                className="border-input bg-background h-11 w-full rounded-lg border px-3 text-sm"
-              >
+              <NativeSelect id="genre" name="genre" defaultValue={query.genre ?? ""}>
                 <option value="">Tutti</option>
                 {genres.map((genre) => (
                   <option key={genre.id} value={genre.id}>
                     {genre.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           ) : null}
           <div className="w-28 space-y-1.5">

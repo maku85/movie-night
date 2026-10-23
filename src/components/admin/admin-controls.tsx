@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { apiErrorMessage } from "@/lib/errors";
 import { isLocalDateTime, localDateTimeToDate } from "@/lib/scheduling/local-time";
@@ -385,18 +386,13 @@ export function AdminSelect({
   return (
     <label htmlFor={`admin-${name}`} className="grid gap-1.5 text-sm">
       {label}
-      <select
-        id={`admin-${name}`}
-        defaultValue={defaultValue}
-        className="border-input bg-background h-11 rounded-lg border px-3"
-        {...registration}
-      >
+      <NativeSelect id={`admin-${name}`} defaultValue={defaultValue} {...registration}>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }
