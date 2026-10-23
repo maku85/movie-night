@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  countryName,
   formatMonth,
   formatRuntime,
+  formatVote,
   initialsOf,
   isUpcoming,
   joinNames,
+  languageName,
   memberCountLabel,
   proposersLabel,
   proposersSummary,
+  ratingLabel,
   releaseYear,
   ticketParts,
 } from "@/lib/format";
@@ -127,5 +131,34 @@ describe("proposersSummary", () => {
     expect(proposersSummary([anna, marco], "x")).toBe("Anna e Marco");
     expect(proposersSummary([anna, marco, luca], "x")).toBe("Anna e altri 2");
     expect(proposersSummary([anna], "x")).toBe("Anna");
+  });
+});
+
+describe("countryName and languageName", () => {
+  it("name codes in Italian", () => {
+    expect(countryName("US")).toBe("Stati Uniti");
+    expect(countryName("gb")).toBe("Regno Unito");
+    expect(languageName("en")).toBe("inglese");
+  });
+});
+
+describe("ratingLabel", () => {
+  it("rounds to one decimal and counts the votes", () => {
+    expect(ratingLabel(8.491, 39000)).toBe("8,5/10 · 39.000 voti");
+    expect(ratingLabel(7, 1)).toBe("7/10 · 1 voto");
+  });
+
+  it("is null while nobody has voted", () => {
+    expect(ratingLabel(null, 0)).toBeNull();
+    expect(ratingLabel(0, 0)).toBeNull();
+  });
+});
+
+describe("formatVote", () => {
+  it("shows one decimal with a comma, or nothing without a vote", () => {
+    expect(formatVote(8.491)).toBe("8,5");
+    expect(formatVote(7)).toBe("7");
+    expect(formatVote(null)).toBeNull();
+    expect(formatVote(0)).toBeNull();
   });
 });

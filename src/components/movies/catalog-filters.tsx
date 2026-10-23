@@ -3,9 +3,22 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { languageName } from "@/lib/format";
 import type { Genre } from "@/lib/tmdb/types";
 import type { CatalogQuery } from "@/lib/validation/catalog";
 import { catalogHref } from "./catalog-href";
+
+export const SORT_LABELS = {
+  popular: "Più popolari",
+  rating: "Meglio valutati",
+  newest: "Più recenti",
+} as const;
+
+export const RATING_OPTIONS = [6, 7, 8] as const;
+export const RUNTIME_OPTIONS = [90, 120, 150] as const;
+export const LANGUAGE_OPTIONS = ["it", "en", "fr", "es", "de", "ja", "ko"] as const;
+
+const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1);
 
 /**
  * A plain GET form: it works without JavaScript and keeps the filters in the URL. The search
@@ -13,7 +26,14 @@ import { catalogHref } from "./catalog-href";
  * button serves the whole form, the fields of the closed panel included.
  */
 export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres: Genre[] }) {
-  const activeFilters = Number(Boolean(query.genre)) + Number(Boolean(query.year));
+  const activeFilters = [
+    query.genre,
+    query.year,
+    query.sort && query.sort !== "popular",
+    query.minRating,
+    query.maxRuntime,
+    query.language,
+  ].filter(Boolean).length;
   return (
     <form action="/catalog" method="get" aria-label="Cerca nel catalogo" className="mb-4 space-y-3">
       <div className="flex gap-2">
@@ -77,6 +97,61 @@ export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres:
               placeholder="Es. 2014"
             />
           </div>
+          <div className="min-w-40 flex-1 space-y-1.5">
+            <label htmlFor="minRating" className="text-sm font-medium">
+              Voto minimo
+            </label>
+            <NativeSelect id="minRating" name="minRating" defaultValue={query.minRating ?? ""}>
+              <option value="">Qualsiasi</option>
+              {RATING_OPTIONS.map((rating) => (
+                <option key={rating} value={rating}>
+                  {rating} o più
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="min-w-40 flex-1 space-y-1.5">
+            <label htmlFor="maxRuntime" className="text-sm font-medium">
+              Durata massima
+            </label>
+            <NativeSelect id="maxRuntime" name="maxRuntime" defaultValue={query.maxRuntime ?? ""}>
+              <option value="">Qualsiasi</option>
+              {RUNTIME_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} minuti
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="min-w-40 flex-1 space-y-1.5">
+            <label htmlFor="language" className="text-sm font-medium">
+              Lingua originale
+            </label>
+            <NativeSelect id="language" name="language" defaultValue={query.language ?? ""}>
+              <option value="">Tutte</option>
+              {LANGUAGE_OPTIONS.map((code) => (
+                <option key={code} value={code}>
+                  {capitalized(languageName(code))}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="min-w-40 flex-1 space-y-1.5">
+            <label htmlFor="sort" className="text-sm font-medium">
+              Ordina per
+            </label>
+            <NativeSelect id="sort" name="sort" defaultValue={query.sort ?? "popular"}>
+              {Object.entries(SORT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <p className="text-muted-foreground w-full text-xs">
+            Cercando per titolo i risultati restano nell'ordine di TMDB, e voto, durata e lingua
+            tolgono solo i film della pagina che non vanno bene.
+          </p>
         </div>
       </details>
     </form>
@@ -101,6 +176,34 @@ export function ActiveFilters({ query, genres }: { query: CatalogQuery; genres: 
           key: "year",
           label: String(query.year),
           href: catalogHref(query, { year: undefined, page: 1 }),
+        }
+      : null,
+    query.sort && query.sort !== "popular"
+      ? {
+          key: "sort",
+          label: SORT_LABELS[query.sort],
+          href: catalogHref(query, { sort: undefined, page: 1 }),
+        }
+      : null,
+    query.minRating
+      ? {
+          key: "minRating",
+          label: `Voto ${query.minRating}+`,
+          href: catalogHref(query, { minRating: undefined, page: 1 }),
+        }
+      : null,
+    query.maxRuntime
+      ? {
+          key: "maxRuntime",
+          label: `Fino a ${query.maxRuntime} min`,
+          href: catalogHref(query, { maxRuntime: undefined, page: 1 }),
+        }
+      : null,
+    query.language
+      ? {
+          key: "language",
+          label: capitalized(languageName(query.language)),
+          href: catalogHref(query, { language: undefined, page: 1 }),
         }
       : null,
   ].filter((chip) => chip !== null);

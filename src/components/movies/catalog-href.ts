@@ -7,6 +7,10 @@ export function catalogHref(query: CatalogQuery, changes: Partial<CatalogQuery> 
   if (next.q) params.set("q", next.q);
   if (next.genre) params.set("genre", String(next.genre));
   if (next.year) params.set("year", String(next.year));
+  if (next.sort && next.sort !== "popular") params.set("sort", next.sort);
+  if (next.minRating) params.set("minRating", String(next.minRating));
+  if (next.maxRuntime) params.set("maxRuntime", String(next.maxRuntime));
+  if (next.language) params.set("language", next.language);
   if (next.page && next.page > 1) params.set("page", String(next.page));
   const qs = params.toString();
   return qs ? `/catalog?${qs}` : "/catalog";

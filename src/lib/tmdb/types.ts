@@ -19,13 +19,40 @@ export type MovieSummary = {
   posterPath: string | null;
   backdropPath: string | null;
   genreIds: number[];
+  /** ISO 639-1 code, e.g. "en". */
+  originalLanguage: string | null;
+  /** 0-10 average of TMDB users; null while nobody has voted. */
+  voteAverage: number | null;
+  voteCount: number;
 };
 
 export type Genre = { id: number; name: string };
 
-export type MovieDetails = Omit<MovieSummary, "genreIds"> & {
+/** What the movie page shows beyond the summary. Stored with the movie, so it costs no extra call. */
+export type MovieExtras = {
+  tagline: string | null;
+  /** 0-10 average of TMDB users; null while nobody has voted. */
+  voteAverage: number | null;
+  voteCount: number;
+  /** ISO 639-1 code, e.g. "en". */
+  originalLanguage: string | null;
+  /** ISO 3166-1 codes of the production countries. */
+  countries: string[];
+  directors: string[];
+  writers: string[];
+  /** The first billed actors, in billing order. */
+  cast: { name: string; character: string | null }[];
+  /** YouTube key of the best trailer, null when TMDB lists none. */
+  trailerKey: string | null;
+};
+
+export type MovieDetails = Omit<
+  MovieSummary,
+  "genreIds" | "voteAverage" | "voteCount" | "originalLanguage"
+> & {
   runtimeMinutes: number | null;
   genres: Genre[];
+  extras: MovieExtras;
 };
 
 export type MovieSearchPage = {
@@ -47,6 +74,12 @@ export type DiscoverFilters = {
   genreId?: number;
   year?: number;
   page?: number;
+  sort?: "popular" | "rating" | "newest";
+  /** Minimum TMDB average, 0-10. */
+  minRating?: number;
+  maxRuntimeMinutes?: number;
+  /** ISO 639-1 code of the original language. */
+  language?: string;
 };
 
 export type TmdbClient = {

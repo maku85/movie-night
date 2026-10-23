@@ -36,6 +36,10 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   posterPath: "/poster.jpg",
   backdropPath: null,
   genreIds: [],
+  originalLanguage: "en",
+  voteAverage: 8.5,
+  voteCount: 39000,
+  runtimeMinutes: 169,
   movieId: "m1",
   availability: "ELIGIBLE",
   offers: [{ providerId: 8, monetizationType: "flatrate" }],
@@ -46,6 +50,23 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 
 describe("MovieCard", () => {
+  it("shows year, runtime and the TMDB vote, and leaves out what is unknown", () => {
+    const full = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
+    expect(full).toContain("2014 · 2 h 49 min");
+    expect(full).toContain("Voto TMDB");
+    expect(full).toContain("8,5");
+
+    const bare = html(
+      <MovieCard
+        item={item({ runtimeMinutes: null, voteAverage: null })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    );
+    expect(bare).toContain("2014<");
+    expect(bare).not.toContain("Voto TMDB");
+  });
+
   it("uses a second-level heading for the title, under the page's h1", () => {
     expect(html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />)).toContain(
       "<h2",
@@ -216,6 +237,22 @@ describe("CatalogFilters", () => {
     expect(plain).not.toContain("attivi");
   });
 
+  it("offers sort, minimum vote, maximum runtime and original language", () => {
+    const out = html(
+      <CatalogFilters
+        query={{ page: 1, sort: "rating", minRating: 7, maxRuntime: 120, language: "it" }}
+        genres={genres}
+      />,
+    );
+    for (const name of ["sort", "minRating", "maxRuntime", "language"]) {
+      expect(out).toContain(`name="${name}"`);
+    }
+    expect(out).toMatch(/Filtri<span[^>]*>4<span/);
+    expect(out).toContain("Meglio valutati");
+    expect(out).toContain("Giapponese");
+    expect(out).toMatch(/<option value="7" selected="">7 o più/);
+  });
+
   it("leaves out the genre list when TMDB could not provide it", () => {
     const out = html(<CatalogFilters query={{ page: 1 }} genres={[]} />);
     expect(out).not.toContain('name="genre"');
@@ -239,6 +276,21 @@ describe("ActiveFilters", () => {
     expect(out).toContain('href="/catalog?q=dune&amp;genre=878"');
     expect(out).toContain('href="/catalog"');
     expect(out).toContain("Azzera tutto");
+  });
+
+  it("shows a chip for each new filter, and none for the default sort", () => {
+    const out = html(
+      <ActiveFilters
+        query={{ page: 1, sort: "newest", minRating: 7, maxRuntime: 120, language: "it" }}
+        genres={genres}
+      />,
+    );
+    expect(out).toContain("Più recenti");
+    expect(out).toContain("Voto 7+");
+    expect(out).toContain("Fino a 120 min");
+    expect(out).toContain("Italiano");
+    expect(out).toContain('href="/catalog?minRating=7&amp;maxRuntime=120&amp;language=it"');
+    expect(html(<ActiveFilters query={{ page: 1, sort: "popular" }} genres={genres} />)).toBe("");
   });
 
   it("does not offer to clear everything when a single filter is active", () => {
@@ -291,6 +343,7 @@ describe("WatchlistRow", () => {
     posterPath: "/poster.jpg",
     backdropPath: null,
     genres: [],
+    extras: null,
     metadataUpdatedAt: new Date(),
     createdAt: new Date(),
   };
@@ -364,6 +417,7 @@ describe("WatchlistRow heading level", () => {
       posterPath: null,
       backdropPath: null,
       genres: [],
+      extras: null,
       metadataUpdatedAt: new Date(),
       createdAt: new Date(),
     };

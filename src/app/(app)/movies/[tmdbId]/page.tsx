@@ -5,6 +5,7 @@ import { BackButton } from "@/components/layout/back-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ExpandableText } from "@/components/movies/expandable-text";
+import { MovieFacts } from "@/components/movies/movie-facts";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { OtherServices, otherServiceNames } from "@/components/movies/other-services";
 import { ProviderBadges } from "@/components/movies/provider-badges";
@@ -107,6 +108,9 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
           <p className="text-muted-foreground mt-1 text-sm tabular-nums">
             {[year, runtime].filter(Boolean).join(" · ")}
           </p>
+          {movie.extras?.tagline ? (
+            <p className="mt-2 text-sm italic">{movie.extras.tagline}</p>
+          ) : null}
         </header>
 
         {availability === "ELIGIBLE" || proposedByMe ? (
@@ -136,6 +140,8 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
         ) : null}
 
         <ExpandableText text={movie.overview || "Trama non disponibile in italiano."} />
+
+        <MovieFacts extras={movie.extras} />
       </MovieHero>
     </article>
   );

@@ -10,7 +10,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { Genre } from "@/lib/tmdb/types";
+import type { Genre, MovieExtras } from "@/lib/tmdb/types";
 import { createdAt, id, timestamptz } from "./columns";
 
 export const movies = pgTable("movies", {
@@ -24,6 +24,8 @@ export const movies = pgTable("movies", {
   posterPath: text("poster_path"),
   backdropPath: text("backdrop_path"),
   genres: jsonb("genres").$type<Genre[]>().notNull().default([]),
+  // Null until the details endpoint has been read; such a row counts as needing a refresh.
+  extras: jsonb("extras").$type<MovieExtras>(),
   metadataUpdatedAt: timestamptz("metadata_updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 });

@@ -66,6 +66,7 @@ export async function upsertMovieDetails(
     posterPath: details.posterPath,
     backdropPath: details.backdropPath,
     genres: details.genres,
+    extras: details.extras,
     metadataUpdatedAt: now,
   };
   const [row] = await db
@@ -76,10 +77,12 @@ export async function upsertMovieDetails(
   return row;
 }
 
-/** A row created from a search has no runtime yet, so it counts as needing details. */
+/** A row created from a search has no runtime or extras yet, so it counts as needing details. */
 function needsRefresh(row: MovieRow, now: Date): boolean {
   return (
-    row.runtimeMinutes === null || now.getTime() - row.metadataUpdatedAt.getTime() > METADATA_TTL_MS
+    row.runtimeMinutes === null ||
+    row.extras === null ||
+    now.getTime() - row.metadataUpdatedAt.getTime() > METADATA_TTL_MS
   );
 }
 

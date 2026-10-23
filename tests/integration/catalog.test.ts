@@ -63,6 +63,35 @@ describe("browseCatalog: search", () => {
     expect(page.items[0].offers).toEqual([flatrate(NETFLIX)]);
   });
 
+  it("reads the runtime of new movies once and carries the TMDB vote", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    const input = { groupId, query: "dune", page: 1 };
+
+    const first = await browseCatalog(db, tmdb.client, input, { now: NOW });
+    expect(first.items.every((item) => item.runtimeMinutes === 120)).toBe(true);
+    expect(first.items.every((item) => item.voteAverage === 7.5)).toBe(true);
+    expect(tmdb.calls.details.sort()).toEqual([1, 2, 3, 4]);
+
+    await browseCatalog(db, tmdb.client, input, { now: NOW });
+    expect(tmdb.calls.details).toHaveLength(4);
+  });
+
+  it("still lists the movies, without a runtime, when the details cannot be read", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.failDetails();
+
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1 },
+      { now: NOW },
+    );
+    expect(page.items).toHaveLength(4);
+    expect(page.items.every((item) => item.runtimeMinutes === null)).toBe(true);
+  });
+
   it("counts rentals only when the group enabled them", async () => {
     const { groupId } = await setup([NETFLIX]);
     await db
@@ -291,5 +320,56 @@ describe("getMovieDetail and ensureMovieDetails", () => {
       { now: NOW },
     );
     expect(detail.availability).toBe("WATCHED");
+  });
+});
+
+describe("browseCatalog: filters", () => {
+  it("passes sort, rating, runtime and language to TMDB when browsing", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    await browseCatalog(
+      db,
+      tmdb.client,
+      {
+        groupId,
+        page: 1,
+        sort: "rating",
+        minRating: 7,
+        maxRuntimeMinutes: 120,
+        language: "it",
+      },
+      { now: NOW },
+    );
+    expect(tmdb.calls.discover[0]).toMatchObject({
+      sort: "rating",
+      minRating: 7,
+      maxRuntimeMinutes: 120,
+      language: "it",
+    });
+  });
+
+  it("trims the results of a text search by language, rating and runtime", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = createFakeTmdb([
+      { summary: { ...summary(1, "Dune"), originalLanguage: "it" }, offers: [flatrate(NETFLIX)] },
+      { summary: { ...summary(2, "Dune Two"), voteAverage: 5 }, offers: [flatrate(NETFLIX)] },
+      {
+        summary: summary(3, "Dune Long"),
+        offers: [flatrate(NETFLIX)],
+        runtimeMinutes: 200,
+      },
+    ]);
+    const search = (filters: object) =>
+      browseCatalog(db, tmdb.client, { groupId, query: "dune", page: 1, ...filters }, { now: NOW });
+
+    expect((await search({ language: "it" })).items.map((i) => i.title)).toEqual(["Dune"]);
+    expect((await search({ minRating: 7 })).items.map((i) => i.title).sort()).toEqual([
+      "Dune",
+      "Dune Long",
+    ]);
+    expect((await search({ maxRuntimeMinutes: 150 })).items.map((i) => i.title).sort()).toEqual([
+      "Dune",
+      "Dune Two",
+    ]);
   });
 });

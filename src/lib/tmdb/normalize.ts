@@ -1,6 +1,12 @@
 import type { z } from "zod";
 import type { movieDetailsSchema, searchResultSchema, watchProvidersSchema } from "./schemas";
-import { MONETIZATION_TYPES, type MovieDetails, type MovieSummary, type Offer } from "./types";
+import {
+  MONETIZATION_TYPES,
+  type MovieDetails,
+  type MovieExtras,
+  type MovieSummary,
+  type Offer,
+} from "./types";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -20,6 +26,14 @@ function pathOrNull(value: string | null | undefined): string | null {
   return value?.startsWith("/") ? value : null;
 }
 
+/** TMDB reports 0 for a movie nobody has voted on. */
+function voteAverageOrNull(
+  average: number | null | undefined,
+  count: number | null | undefined,
+): number | null {
+  return average && (count ?? 0) > 0 ? average : null;
+}
+
 export function toMovieSummary(raw: z.infer<typeof searchResultSchema>): MovieSummary {
   return {
     tmdbId: raw.id,
@@ -30,6 +44,55 @@ export function toMovieSummary(raw: z.infer<typeof searchResultSchema>): MovieSu
     posterPath: pathOrNull(raw.poster_path),
     backdropPath: pathOrNull(raw.backdrop_path),
     genreIds: raw.genre_ids,
+    originalLanguage: raw.original_language || null,
+    voteAverage: voteAverageOrNull(raw.vote_average, raw.vote_count),
+    voteCount: raw.vote_count ?? 0,
+  };
+}
+
+const CAST_SIZE = 8;
+const WRITER_JOBS = new Set(["Screenplay", "Writer", "Novel"]);
+// Italian trailers first, then English ones: the group watches in Italian but TMDB often has only English.
+const TRAILER_LANGUAGE_RANK: Record<string, number> = { it: 0, en: 1 };
+
+type RawVideo = z.infer<typeof movieDetailsSchema>["videos"]["results"][number];
+
+/** Best YouTube trailer: language (it, en, other), then official, then most recent. */
+export function pickTrailerKey(videos: readonly RawVideo[]): string | null {
+  const rank = (video: RawVideo) => TRAILER_LANGUAGE_RANK[video.iso_639_1 ?? ""] ?? 2;
+  const [best] = videos
+    .filter((video) => video.site === "YouTube" && video.type === "Trailer")
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        Number(b.official) - Number(a.official) ||
+        (b.published_at ?? "").localeCompare(a.published_at ?? ""),
+    );
+  return best?.key ?? null;
+}
+
+function uniqueNames(names: readonly string[]): string[] {
+  return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
+}
+
+export function toMovieExtras(raw: z.infer<typeof movieDetailsSchema>): MovieExtras {
+  return {
+    tagline: raw.tagline?.trim() || null,
+    voteAverage: voteAverageOrNull(raw.vote_average, raw.vote_count),
+    voteCount: raw.vote_count ?? 0,
+    originalLanguage: raw.original_language || null,
+    countries: raw.production_countries.map((country) => country.iso_3166_1),
+    directors: uniqueNames(
+      raw.credits.crew.filter((member) => member.job === "Director").map((m) => m.name),
+    ),
+    writers: uniqueNames(
+      raw.credits.crew.filter((member) => WRITER_JOBS.has(member.job)).map((m) => m.name),
+    ),
+    cast: [...raw.credits.cast]
+      .sort((a, b) => a.order - b.order)
+      .slice(0, CAST_SIZE)
+      .map((member) => ({ name: member.name.trim(), character: member.character?.trim() || null })),
+    trailerKey: pickTrailerKey(raw.videos.results),
   };
 }
 
@@ -44,6 +107,7 @@ export function toMovieDetails(raw: z.infer<typeof movieDetailsSchema>): MovieDe
     backdropPath: pathOrNull(raw.backdrop_path),
     runtimeMinutes: runtimeOrNull(raw.runtime),
     genres: raw.genres,
+    extras: toMovieExtras(raw),
   };
 }
 

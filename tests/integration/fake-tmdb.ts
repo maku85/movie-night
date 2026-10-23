@@ -36,6 +36,9 @@ export function summary(tmdbId: number, title: string, genreIds: number[] = [878
     posterPath: `/${tmdbId}.jpg`,
     backdropPath: null,
     genreIds,
+    originalLanguage: "en",
+    voteAverage: 7.5,
+    voteCount: 1000,
   };
 }
 
@@ -84,11 +87,28 @@ export function createFakeTmdb(initial: FakeMovie[] = []) {
       if (failing.details) throw down();
       const movie = movies.get(tmdbId);
       if (!movie) throw new TmdbError("not_found", "no such movie", 404);
-      const { genreIds, ...rest } = movie.summary;
+      const {
+        genreIds,
+        voteAverage: _average,
+        voteCount: _count,
+        originalLanguage: _lang,
+        ...rest
+      } = movie.summary;
       return {
         ...rest,
         runtimeMinutes: movie.runtimeMinutes ?? 120,
         genres: genres.filter((g) => genreIds.includes(g.id)),
+        extras: {
+          tagline: null,
+          voteAverage: null,
+          voteCount: 0,
+          originalLanguage: null,
+          countries: [],
+          directors: [],
+          writers: [],
+          cast: [],
+          trailerKey: null,
+        },
       } satisfies MovieDetails;
     },
     async getMovieWatchProviders(tmdbId) {

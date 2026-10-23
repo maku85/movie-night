@@ -14,6 +14,9 @@ export const searchResultSchema = z.object({
   poster_path: nullableString,
   backdrop_path: nullableString,
   genre_ids: z.array(z.number().int()).default([]),
+  original_language: nullableString,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 
 export const searchPageSchema = z.object({
@@ -33,6 +36,34 @@ export const movieDetailsSchema = z.object({
   backdrop_path: nullableString,
   runtime: z.number().nullish(),
   genres: z.array(z.object({ id: z.number().int(), name: z.string() })).default([]),
+  tagline: nullableString,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
+  original_language: nullableString,
+  production_countries: z.array(z.object({ iso_3166_1: z.string() })).default([]),
+  // Both come from `append_to_response`; a response without them still parses.
+  videos: z
+    .object({
+      results: z.array(
+        z.object({
+          key: z.string(),
+          site: z.string(),
+          type: z.string(),
+          iso_639_1: nullableString,
+          official: z.boolean().default(false),
+          published_at: nullableString,
+        }),
+      ),
+    })
+    .default({ results: [] }),
+  credits: z
+    .object({
+      cast: z.array(
+        z.object({ name: z.string(), character: nullableString, order: z.number().default(0) }),
+      ),
+      crew: z.array(z.object({ name: z.string(), job: z.string() })),
+    })
+    .default({ cast: [], crew: [] }),
 });
 
 const watchProviderSchema = z.object({

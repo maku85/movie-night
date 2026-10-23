@@ -48,6 +48,7 @@ import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MovieCard } from "@/components/movies/movie-card";
+import { MovieFacts } from "@/components/movies/movie-facts";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { OtherServices } from "@/components/movies/other-services";
 import { PageNav, Pagination } from "@/components/movies/pagination";
@@ -97,6 +98,10 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   posterPath: "/poster.jpg",
   backdropPath: null,
   genreIds: [],
+  originalLanguage: "en",
+  voteAverage: 8.5,
+  voteCount: 39000,
+  runtimeMinutes: 169,
   movieId: "m1",
   availability: "ELIGIBLE",
   offers: [
@@ -118,6 +123,7 @@ const movie = {
   posterPath: "/poster.jpg",
   backdropPath: null,
   genres: [],
+  extras: null,
   metadataUpdatedAt: new Date(),
   createdAt: new Date(),
 };
@@ -419,6 +425,26 @@ describe("page designs (D3)", () => {
     expect(long).toContain("<details");
     expect(long).toContain("Leggi tutto");
     expect(renderToStaticMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
+  });
+
+  it("the movie facts have a trailer link that says it opens elsewhere, and a cast list", async () => {
+    const extras = {
+      tagline: null,
+      voteAverage: 8.4,
+      voteCount: 100,
+      originalLanguage: "en",
+      countries: ["US"],
+      directors: ["Christopher Nolan"],
+      writers: ["Jonathan Nolan", "Christopher Nolan"],
+      cast: [{ name: "Anne Hathaway", character: "Brand" }],
+      trailerKey: "zSWdZVtXT7E",
+    };
+    expect(await violationsOf(<MovieFacts extras={extras} />)).toEqual([]);
+    const html = renderToStaticMarkup(<MovieFacts extras={extras} />);
+    expect(html).toContain("Guarda il trailer");
+    expect(html).toContain("nuova scheda");
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(renderToStaticMarkup(<MovieFacts extras={null} />)).toBe("");
   });
 
   it("the share button has a visible name", async () => {

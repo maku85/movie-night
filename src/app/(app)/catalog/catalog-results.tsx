@@ -36,6 +36,10 @@ export async function CatalogResults({
       page: query.page,
       genreId: query.genre,
       year: query.year,
+      sort: query.sort,
+      minRating: query.minRating,
+      maxRuntimeMinutes: query.maxRuntime,
+      language: query.language,
     });
   } catch (error) {
     if (error instanceof TmdbError) {
@@ -115,7 +119,7 @@ export async function CatalogResults({
       <Pagination query={query} page={page.page} totalPages={Math.min(page.totalPages, 500)} />
       {page.mode === "search" && page.items.length < 20 && page.totalPages > 1 ? (
         <p className="text-muted-foreground mt-4 text-xs">
-          Alcuni risultati possono essere nascosti dal filtro per genere.{" "}
+          Alcuni risultati possono essere nascosti dai filtri.{" "}
           <Link href="/catalog" className="underline underline-offset-4">
             Azzera i filtri
           </Link>

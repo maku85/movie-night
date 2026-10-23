@@ -32,6 +32,7 @@ const expectedColumns: Record<string, string[]> = {
     "runtime_minutes",
     "poster_path",
     "backdrop_path",
+    "extras",
     "genres",
     "metadata_updated_at",
     "created_at",

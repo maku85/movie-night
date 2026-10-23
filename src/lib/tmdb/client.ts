@@ -7,7 +7,7 @@ import {
   searchPageSchema,
   watchProvidersSchema,
 } from "./schemas";
-import { type MovieSearchPage, type TmdbClient, TmdbError } from "./types";
+import { type DiscoverFilters, type MovieSearchPage, type TmdbClient, TmdbError } from "./types";
 
 export type TmdbClientOptions = {
   token: string;
@@ -55,6 +55,40 @@ const clampPage = (page: number | undefined) =>
  * Server-side TMDB client: bearer auth, timeout, retries with backoff on 429 and 5xx, and every
  * response validated before it is used. The token never appears in errors.
  */
+const SORT_BY = {
+  popular: "popularity.desc",
+  rating: "vote_average.desc",
+  newest: "primary_release_date.desc",
+} as const;
+
+/**
+ * Sorting by rating or date, and any rating floor, need a minimum number of votes: without it a
+ * film with three votes tops the list. "Newest" must not start with films not out yet.
+ */
+function discoverSortAndLimits({
+  sort = "popular",
+  minRating,
+  maxRuntimeMinutes,
+  language,
+}: DiscoverFilters) {
+  const minVotes = Math.max(
+    sort === "rating" ? 300 : 0,
+    sort === "newest" ? 10 : 0,
+    minRating ? 100 : 0,
+  );
+  return {
+    sort_by: SORT_BY[sort],
+    "vote_average.gte": minRating,
+    "vote_count.gte": minVotes || undefined,
+    "primary_release_date.lte":
+      sort === "newest" ? new Date().toISOString().slice(0, 10) : undefined,
+    // 0 is how TMDB stores an unknown runtime, and shorts are not an evening's film.
+    "with_runtime.lte": maxRuntimeMinutes,
+    "with_runtime.gte": maxRuntimeMinutes ? 40 : undefined,
+    with_original_language: language,
+  };
+}
+
 export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
   const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
   const language = options.language ?? "it-IT";
@@ -135,7 +169,13 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
     },
 
     async getMovieDetails(tmdbId) {
-      return toMovieDetails(await request(`/movie/${tmdbId}`, { language }, movieDetailsSchema));
+      return toMovieDetails(
+        await request(
+          `/movie/${tmdbId}`,
+          { language, append_to_response: "videos,credits", include_video_language: "it,en" },
+          movieDetailsSchema,
+        ),
+      );
     },
 
     async getMovieWatchProviders(tmdbId, region) {
@@ -170,7 +210,7 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
           with_watch_monetization_types: filters.monetizationTypes.join("|"),
           with_genres: filters.genreId,
           primary_release_year: filters.year,
-          sort_by: "popularity.desc",
+          ...discoverSortAndLimits(filters),
           include_adult: false,
           page: clampPage(filters.page),
         },

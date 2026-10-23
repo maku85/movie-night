@@ -1,6 +1,13 @@
+import { mapLimit } from "@/lib/concurrency";
 import type { Database } from "@/lib/db/types";
 import { type Availability, evaluateEligibility } from "@/lib/tmdb/eligibility";
-import type { MonetizationType, MovieSummary, Offer, TmdbClient } from "@/lib/tmdb/types";
+import {
+  type MonetizationType,
+  type MovieSummary,
+  type Offer,
+  type TmdbClient,
+  TmdbError,
+} from "@/lib/tmdb/types";
 import { getOffersForMovies } from "./availability-service";
 import { evaluateMovies, loadMovieStates } from "./eligibility-service";
 import { loadGroupContext } from "./group-context-service";
@@ -14,6 +21,8 @@ export type CatalogItem = MovieSummary & {
   offers: Offer[];
   /** Members who already proposed it. */
   proposers: Proposer[];
+  /** Null only when TMDB could not be reached for the details. */
+  runtimeMinutes: number | null;
 };
 
 export type CatalogPage = {
@@ -28,6 +37,8 @@ export type CatalogPage = {
   groupProviders: { id: number; name: string }[];
 };
 
+const DETAILS_CONCURRENCY = 6;
+
 type Options = { now?: Date };
 
 /**
@@ -38,7 +49,17 @@ type Options = { now?: Date };
 export async function browseCatalog(
   db: Database,
   client: TmdbClient,
-  input: { groupId: string; query?: string; page: number; genreId?: number; year?: number },
+  input: {
+    groupId: string;
+    query?: string;
+    page: number;
+    genreId?: number;
+    year?: number;
+    sort?: "popular" | "rating" | "newest";
+    minRating?: number;
+    maxRuntimeMinutes?: number;
+    language?: string;
+  },
   { now = new Date() }: Options = {},
 ): Promise<CatalogPage> {
   const context = await loadGroupContext(db, input.groupId);
@@ -68,6 +89,10 @@ export async function browseCatalog(
           genreId: input.genreId,
           year: input.year,
           page: input.page,
+          sort: input.sort,
+          minRating: input.minRating,
+          maxRuntimeMinutes: input.maxRuntimeMinutes,
+          language: input.language,
         });
 
   // Text search has no genre filter on TMDB's side: filter this page's results.
@@ -76,8 +101,38 @@ export async function browseCatalog(
       ? found.results.filter((movie) => movie.genreIds.includes(input.genreId as number))
       : found.results;
 
-  const rows = await upsertMovieSummaries(db, results, now);
+  const summaries = await upsertMovieSummaries(db, results, now);
+  // Search results carry no runtime: read the details of the movies that have none yet. They are
+  // stored, so each movie costs one call, and a failure only leaves the runtime out of the card.
+  const rows = await mapLimit(summaries, DETAILS_CONCURRENCY, async (row) => {
+    if (row.runtimeMinutes !== null) {
+      return row;
+    }
+    try {
+      return await ensureMovieDetails(db, client, row.tmdbId, { now });
+    } catch (error) {
+      if (error instanceof TmdbError) {
+        return row;
+      }
+      throw error;
+    }
+  });
   const byTmdbId = new Map(rows.map((row) => [row.tmdbId, row]));
+  // A text search cannot be filtered by TMDB, so rating, runtime and language trim this page.
+  // What a filter cannot be checked on (no runtime, no vote) is left out.
+  const kept =
+    mode === "search"
+      ? results.filter((movie) => {
+          const runtime = byTmdbId.get(movie.tmdbId)?.runtimeMinutes ?? null;
+          return (
+            (input.minRating === undefined ||
+              (movie.voteAverage !== null && movie.voteAverage >= input.minRating)) &&
+            (input.maxRuntimeMinutes === undefined ||
+              (runtime !== null && runtime <= input.maxRuntimeMinutes)) &&
+            (input.language === undefined || movie.originalLanguage === input.language)
+          );
+        })
+      : results;
   const [evaluations, proposers] = await Promise.all([
     evaluateMovies(db, client, context, rows, now),
     loadProposers(
@@ -87,7 +142,7 @@ export async function browseCatalog(
     ),
   ]);
 
-  const items = results.flatMap((movie): CatalogItem[] => {
+  const items = kept.flatMap((movie): CatalogItem[] => {
     const row = byTmdbId.get(movie.tmdbId);
     const evaluation = row && evaluations.get(row.id);
     // TMDB's discover matches providers and monetization types independently (a movie rentable
@@ -104,6 +159,7 @@ export async function browseCatalog(
             availability: evaluation.availability,
             offers: evaluation.matchingOffers,
             proposers: proposers.get(row.id) ?? [],
+            runtimeMinutes: row.runtimeMinutes,
           },
         ]
       : [];

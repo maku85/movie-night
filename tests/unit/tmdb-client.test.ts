@@ -72,6 +72,45 @@ describe("responses are normalised", () => {
     expect(movie.genres).toContainEqual({ id: 878, name: "Fantascienza" });
   });
 
+  it("details: trailer, people and numbers come from the same call", async () => {
+    const { client, fetchMock } = setup(() => json(details));
+    const { extras } = await client.getMovieDetails(157336);
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("append_to_response")).toBe("videos,credits");
+    expect(url.searchParams.get("include_video_language")).toBe("it,en");
+    expect(extras).toMatchObject({
+      tagline: "La fine del mondo non sarà la nostra fine.",
+      originalLanguage: "en",
+      countries: ["GB", "US"],
+      directors: ["Christopher Nolan"],
+      writers: ["Jonathan Nolan", "Christopher Nolan"],
+    });
+    expect(extras.voteAverage).toBeGreaterThan(8);
+    expect(extras.cast).toHaveLength(8);
+    expect(extras.cast[0].name).toBe("Matthew McConaughey");
+    const trailers = details.videos.results.filter(
+      (v) => v.type === "Trailer" && v.site === "YouTube",
+    );
+    // The most recent official Italian trailer wins over the newer English ones.
+    expect(extras.trailerKey).toBe(
+      trailers
+        .filter((v) => v.iso_639_1 === "it")
+        .sort((a, b) => b.published_at.localeCompare(a.published_at))[0].key,
+    );
+  });
+
+  it("details: a response without videos and credits has empty extras", async () => {
+    const { videos: _v, credits: _c, tagline: _t, ...bare } = details;
+    const { client } = setup(() => json(bare));
+    expect((await client.getMovieDetails(157336)).extras).toMatchObject({
+      tagline: null,
+      directors: [],
+      cast: [],
+      trailerKey: null,
+    });
+  });
+
   it("details: a runtime of 0 means unknown", async () => {
     const { client } = setup(() => json({ ...details, runtime: 0 }));
     expect((await client.getMovieDetails(1)).runtimeMinutes).toBeNull();
@@ -126,6 +165,49 @@ describe("responses are normalised", () => {
     expect(params.get("primary_release_year")).toBe("2014");
     expect(params.get("page")).toBe("2");
     expect(page.results.length).toBeGreaterThan(0);
+  });
+});
+
+describe("discover filters", () => {
+  const base = { region: "IT", providerIds: [8], monetizationTypes: ["flatrate" as const] };
+  const paramsOf = async (filters: object) => {
+    const { client, fetchMock } = setup(() => json(discover));
+    await client.discoverMovies({ ...base, ...filters });
+    return new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams;
+  };
+
+  it("sorts by popularity with no extra limits by default", async () => {
+    const params = await paramsOf({});
+    expect(params.get("sort_by")).toBe("popularity.desc");
+    for (const key of [
+      "vote_average.gte",
+      "vote_count.gte",
+      "with_runtime.lte",
+      "with_original_language",
+    ]) {
+      expect(params.has(key), key).toBe(false);
+    }
+  });
+
+  it("asks for enough votes when sorting by rating", async () => {
+    const params = await paramsOf({ sort: "rating" });
+    expect(params.get("sort_by")).toBe("vote_average.desc");
+    expect(params.get("vote_count.gte")).toBe("300");
+  });
+
+  it("keeps unreleased films out of the newest first", async () => {
+    const params = await paramsOf({ sort: "newest" });
+    expect(params.get("sort_by")).toBe("primary_release_date.desc");
+    expect(params.get("primary_release_date.lte")).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it("sends minimum rating with a vote floor, runtime between 40 min and the limit, and language", async () => {
+    const params = await paramsOf({ minRating: 7, maxRuntimeMinutes: 120, language: "it" });
+    expect(params.get("vote_average.gte")).toBe("7");
+    expect(params.get("vote_count.gte")).toBe("100");
+    expect(params.get("with_runtime.lte")).toBe("120");
+    expect(params.get("with_runtime.gte")).toBe("40");
+    expect(params.get("with_original_language")).toBe("it");
   });
 });
 

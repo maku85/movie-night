@@ -15,6 +15,13 @@
       "when": 1792778559338,
       "tag": "0001_worthless_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792779197748,
+      "tag": "0002_wakeful_odin",
+      "breakpoints": true
     }
   ]
 }

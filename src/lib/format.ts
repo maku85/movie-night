@@ -138,3 +138,38 @@ export const WEEKDAYS = [
 export function memberCountLabel(count: number): string {
   return count === 1 ? "1 membro" : `${count} membri`;
 }
+
+/** `Stati Uniti`, from an ISO 3166-1 code; the code itself when the runtime does not know it. */
+export function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames("it-IT", { type: "region" }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** `inglese`, from an ISO 639-1 code; the code itself when the runtime does not know it. */
+export function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames("it-IT", { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** `8,5/10 · 39.000 voti`; null while nobody has voted. */
+export function ratingLabel(average: number | null, votes: number): string | null {
+  if (average === null || votes <= 0) {
+    return null;
+  }
+  const score = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(average);
+  const count = new Intl.NumberFormat("it-IT").format(votes);
+  return `${score}/10 · ${count} ${votes === 1 ? "voto" : "voti"}`;
+}
+
+/** `8,5`, the TMDB average on a card; null when there is no vote. */
+export function formatVote(average: number | null): string | null {
+  return average === null || average <= 0
+    ? null
+    : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(average);
+}

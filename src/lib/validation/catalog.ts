@@ -6,11 +6,22 @@ const FIRST_FILM_YEAR = 1870;
 const optionalInt = (min: number, max: number) =>
   z.coerce.number().int().min(min).max(max).optional();
 
+export const CATALOG_SORTS = ["popular", "rating", "newest"] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
 export const catalogQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   genre: optionalInt(1, 1_000_000),
   year: optionalInt(FIRST_FILM_YEAR, new Date().getFullYear() + 5),
+  // Without a text search these go to TMDB; with one they only trim the results of the page.
+  sort: z.enum(CATALOG_SORTS).optional(),
+  minRating: optionalInt(1, 9),
+  maxRuntime: optionalInt(30, 600),
+  language: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .optional(),
 });
 
 export type CatalogQuery = z.infer<typeof catalogQuerySchema>;

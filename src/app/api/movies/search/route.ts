@@ -24,6 +24,10 @@ export function GET(request: Request) {
       page: query.page,
       genreId: query.genre,
       year: query.year,
+      sort: query.sort,
+      minRating: query.minRating,
+      maxRuntimeMinutes: query.maxRuntime,
+      language: query.language,
     });
     return json(page);
   });
