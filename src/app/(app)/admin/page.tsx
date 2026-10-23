@@ -1,21 +1,74 @@
-import { ShieldCheck } from "lucide-react";
+import { ArrowRight, ClipboardList, Film, Settings2, Users } from "lucide-react";
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/layout/empty-state";
+import Link from "next/link";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
-import { requireAdmin } from "@/lib/auth/guards";
+import { Card } from "@/components/ui/card";
+import { actorOf, requireAdmin } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { getAdminOverview } from "@/services/overview-service";
 
 export const metadata: Metadata = { title: "Amministrazione" };
 
 export default async function AdminPage() {
-  await requireAdmin();
+  const access = await requireAdmin();
+  const overview = await getAdminOverview(getDb(), actorOf(access));
+  const items = [
+    [
+      Users,
+      "Membri",
+      `${overview.memberCount} membri · ${overview.adminCount} admin`,
+      "/admin/members",
+    ],
+    [
+      ClipboardList,
+      "Inviti",
+      `${overview.pendingInvitations} inviti in attesa`,
+      "/admin/invitations",
+    ],
+    [
+      Film,
+      "Servizi streaming",
+      `${overview.providerCount} servizi selezionati`,
+      "/admin/providers",
+    ],
+    [Settings2, "Impostazioni", "Metodo di scelta e data abituale", "/admin/settings"],
+  ] as const;
   return (
     <>
       <PageHeader title="Amministrazione" />
-      <EmptyState
-        icon={ShieldCheck}
-        title="Area amministrazione"
-        description="Qui gestirai membri, inviti e impostazioni del gruppo."
-      />
+      <AdminNav />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {items.map(([Icon, title, description, href]) => (
+          <Link href={href} key={href}>
+            <Card className="hover:bg-muted/50 flex items-center gap-4 p-4 transition-colors">
+              <Icon aria-hidden="true" className="text-primary size-5" />
+              <span className="min-w-0 flex-1">
+                <strong className="block">{title}</strong>
+                <span className="text-muted-foreground text-sm">{description}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Card>
+          </Link>
+        ))}
+      </div>
+      <section className="mt-6 rounded-xl border p-4">
+        <h2 className="font-semibold">Proiezione attiva</h2>
+        {overview.currentScreening ? (
+          <p className="mt-2">
+            {overview.currentScreening.title} ·{" "}
+            {overview.currentScreening.status === "POSTPONED" ? "posticipata" : "selezionata"}
+          </p>
+        ) : (
+          <p className="text-muted-foreground mt-2 text-sm">Nessun film selezionato.</p>
+        )}
+        <Link
+          className="text-primary mt-3 inline-flex text-sm font-medium underline"
+          href="/admin/selections"
+        >
+          Gestisci la proiezione
+        </Link>
+      </section>
     </>
   );
 }

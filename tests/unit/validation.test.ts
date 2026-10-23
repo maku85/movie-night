@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  auditQuerySchema,
   cancelSchema,
   chooseSchema,
   drawSchema,
   historyQuerySchema,
   postponeSchema,
+  settingsSchema,
   watchedSchema,
 } from "@/lib/validation/api";
 
@@ -103,5 +105,46 @@ describe("historyQuerySchema", () => {
     ]) {
       expect(historyQuerySchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
     }
+  });
+});
+
+describe("settingsSchema", () => {
+  it("accepts any subset of the editable fields", () => {
+    expect(settingsSchema.parse({ includeRentals: true })).toEqual({ includeRentals: true });
+    expect(
+      settingsSchema.parse({
+        selectionMethod: "UNIFORM",
+        screeningDayOfWeek: 4,
+        screeningTime: "21:00",
+      }),
+    ).toBeTruthy();
+    expect(settingsSchema.parse({ screeningDayOfWeek: null, screeningTime: null })).toEqual({
+      screeningDayOfWeek: null,
+      screeningTime: null,
+    });
+  });
+
+  it("refuses an empty change and values out of range", () => {
+    for (const body of [
+      {},
+      { selectionMethod: "RANDOM" },
+      { includeRentals: "yes" },
+      { screeningDayOfWeek: 0 },
+      { screeningDayOfWeek: 8 },
+      { screeningDayOfWeek: 1.5 },
+      { screeningTime: "25:00" },
+      { screeningTime: "9:00" },
+      { screeningTime: "21:60" },
+      { screeningTime: "21h" },
+    ]) {
+      expect(settingsSchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+});
+
+describe("auditQuerySchema", () => {
+  it("defaults and bounds the pagination", () => {
+    expect(auditQuerySchema.parse({})).toEqual({ page: 1, pageSize: 30 });
+    expect(auditQuerySchema.safeParse({ pageSize: "101" }).success).toBe(false);
   });
 });

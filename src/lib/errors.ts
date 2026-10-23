@@ -81,3 +81,14 @@ export function userMessage(error: unknown): string {
   }
   return MESSAGES_IT.INTERNAL;
 }
+
+/** Converts the public API error shape to text suitable for the Italian UI. */
+export function apiErrorMessage(value: unknown): string {
+  if (typeof value !== "object" || value === null || !("code" in value)) {
+    return MESSAGES_IT.INTERNAL;
+  }
+  const code = value.code;
+  return typeof code === "string" && code in MESSAGES_IT
+    ? MESSAGES_IT[code as ErrorCode]
+    : MESSAGES_IT.INTERNAL;
+}

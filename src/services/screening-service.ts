@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import type { AuditAction } from "@/lib/audit-actions";
 import { movies, profiles, screeningEvents, screenings } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
@@ -35,7 +36,7 @@ type Change = {
   values: Partial<typeof screenings.$inferInsert>;
   eventType: string;
   eventPayload: Record<string, unknown>;
-  audit: { action: string; details: Record<string, unknown> };
+  audit: { action: AuditAction; details: Record<string, unknown> };
 };
 
 /**

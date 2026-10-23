@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { MovieChooser } from "@/components/admin/movie-chooser";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card } from "@/components/ui/card";
+import { actorOf, requireAdmin } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { formatDateTime } from "@/lib/format";
+import { activeScreening } from "@/services/screening-queries";
+import { getSettings } from "@/services/settings-service";
+
+export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
+
+export default async function AdminScreeningPage() {
+  const access = await requireAdmin();
+  const db = getDb();
+  const [screening, settings] = await Promise.all([
+    activeScreening(db, access.groupId),
+    getSettings(db, actorOf(access)),
+  ]);
+  return (
+    <>
+      <PageHeader title="Proiezione" />
+      <AdminNav />
+      {screening ? (
+        <>
+          <Card className="mb-5 p-5">
+            <p className="text-muted-foreground text-sm">
+              {screening.status === "POSTPONED" ? "Posticipata" : "Selezionata"}
+            </p>
+            <h2 className="mt-1 text-xl font-semibold">{screening.title}</h2>
+            <p className="mt-2 text-sm">
+              {screening.scheduledFor
+                ? `Data: ${formatDateTime(screening.scheduledFor)}`
+                : "Data non impostata"}
+            </p>
+          </Card>
+          <div className="grid gap-4">
+            <Card className="p-5">
+              <h2 className="mb-3 font-semibold">Posticipa</h2>
+              <AdminAction
+                endpoint={`/api/admin/screenings/${screening.id}/postpone`}
+                confirmText="Confermi il nuovo appuntamento?"
+                label="Salva nuova data"
+              >
+                <AdminInput
+                  name="scheduledFor"
+                  label="Nuova data e ora"
+                  type="datetime-local"
+                  required
+                />
+                <AdminTextarea name="reason" label="Motivo (facoltativo)" />
+              </AdminAction>
+            </Card>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card className="p-5">
+                <h2 className="mb-3 font-semibold">Segna come visto</h2>
+                <AdminAction
+                  endpoint={`/api/admin/screenings/${screening.id}/watched`}
+                  confirmText="Segnare il film come visto? Non potrà più essere proposto."
+                  label="Segna come visto"
+                >
+                  <AdminInput name="watchedAt" label="Data (facoltativa)" type="datetime-local" />
+                </AdminAction>
+              </Card>
+              <Card className="p-5">
+                <h2 className="mb-3 font-semibold">Annulla selezione</h2>
+                <AdminAction
+                  endpoint={`/api/admin/screenings/${screening.id}/cancel`}
+                  confirmText="Annullare la selezione? Il film tornerà nel pool."
+                  payload={{ confirm: true }}
+                  label="Annulla proiezione"
+                >
+                  <AdminTextarea name="reason" label="Motivo" required />
+                </AdminAction>
+              </Card>
+            </div>
+          </div>
+        </>
+      ) : (
+        <Card className="p-5">
+          <h2 className="font-semibold">Nessuna proiezione attiva</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Scegli il prossimo film per il gruppo.
+          </p>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            {settings.selectionMethod !== "ADMIN_CHOICE" && (
+              <section>
+                <h3 className="mb-3 font-medium">Estrazione</h3>
+                <AdminAction
+                  endpoint="/api/admin/selections/draw"
+                  label="Estrai un film"
+                  payload={{}}
+                >
+                  <AdminInput
+                    name="scheduledFor"
+                    label="Data e ora (facoltative)"
+                    type="datetime-local"
+                  />
+                </AdminAction>
+              </section>
+            )}
+            <section>
+              <h3 className="mb-3 font-medium">Scelta diretta</h3>
+              <MovieChooser />
+            </section>
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}

@@ -5,6 +5,7 @@ import { getTmdbClient } from "@/lib/tmdb/server";
 import { providerIdsSchema } from "@/lib/validation/catalog";
 import { loadGroupContext } from "@/services/group-context-service";
 import { listGroupProviders, setGroupProviders } from "@/services/provider-service";
+import { consumeRateLimit } from "@/services/rate-limit-service";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,11 @@ export function PUT(request: Request) {
     const access = await requireAdminApi();
     const { providerIds } = await readJson(request, providerIdsSchema);
     const db = getDb();
+    await consumeRateLimit(db, {
+      key: `admin-action:${access.profile.id}`,
+      limit: 60,
+      windowSeconds: 3600,
+    });
     const { region } = await loadGroupContext(db, access.groupId);
     const catalog = await getTmdbClient().getAvailableProviders(region);
     await setGroupProviders(db, actorOf(access), { providerIds }, catalog);

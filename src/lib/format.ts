@@ -35,3 +35,38 @@ export function proposersLabel(
 export function releaseYear(date: string | null | undefined): string | null {
   return date && /^\d{4}/.test(date) ? date.slice(0, 4) : null;
 }
+
+const GROUP_TIME_ZONE = "Europe/Rome";
+
+/** `giovedì 5 marzo 2026, 21:00`, in the group's time zone. */
+export function formatDateTime(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("it-IT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  }).format(date);
+}
+
+/** `5 mar 2026`, in the group's time zone. */
+export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(date);
+}
+
+export const WEEKDAYS = [
+  "Lunedì",
+  "Martedì",
+  "Mercoledì",
+  "Giovedì",
+  "Venerdì",
+  "Sabato",
+  "Domenica",
+] as const;

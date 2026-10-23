@@ -50,3 +50,21 @@ export const historyQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+export const settingsSchema = z
+  .object({
+    selectionMethod: z.enum(["WEIGHTED", "UNIFORM", "ADMIN_CHOICE"]).optional(),
+    includeRentals: z.boolean().optional(),
+    /** 1 = Monday ... 7 = Sunday, or null for "no usual day". */
+    screeningDayOfWeek: z.int().min(1).max(7).nullable().optional(),
+    /** `HH:MM`, local time in the group's time zone, or null. */
+    screeningTime: z.string().regex(HH_MM, "Usa il formato HH:MM.").nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: "Nothing to change" });
+
+export const auditQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(30),
+});

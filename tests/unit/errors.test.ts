@@ -1,7 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { errorResponse } from "@/lib/api/respond";
-import { DomainError, type ErrorCode, userMessage } from "@/lib/errors";
+import { apiErrorMessage, DomainError, type ErrorCode, userMessage } from "@/lib/errors";
+
+describe("apiErrorMessage", () => {
+  it("uses the public error code rather than the server's English message", () => {
+    expect(
+      apiErrorMessage({ code: "LAST_ADMIN", message: "The last administrator cannot be removed" }),
+    ).toBe("Deve restare almeno un amministratore.");
+    expect(apiErrorMessage({ code: "UNKNOWN", message: "internal detail" })).not.toContain(
+      "internal detail",
+    );
+  });
+});
+
 import { TmdbError } from "@/lib/tmdb/types";
 
 describe("DomainError", () => {

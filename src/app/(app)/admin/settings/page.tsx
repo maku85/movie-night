@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { AdminAction, AdminInput, AdminSelect } from "@/components/admin/admin-controls";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card } from "@/components/ui/card";
+import { actorOf, requireAdmin } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { WEEKDAYS } from "@/lib/format";
+import { getSettings } from "@/services/settings-service";
+
+export const metadata: Metadata = { title: "Impostazioni · Amministrazione" };
+
+export default async function AdminSettingsPage() {
+  const access = await requireAdmin();
+  const settings = await getSettings(getDb(), actorOf(access));
+  return (
+    <>
+      <PageHeader title="Impostazioni" />
+      <AdminNav />
+      <Card className="p-5">
+        <AdminAction endpoint="/api/admin/settings" method="PATCH" label="Salva impostazioni">
+          <AdminSelect
+            name="selectionMethod"
+            label="Metodo di selezione"
+            defaultValue={settings.selectionMethod}
+            options={[
+              ["WEIGHTED", "Estrazione ponderata"],
+              ["UNIFORM", "Estrazione uniforme"],
+              ["ADMIN_CHOICE", "Scelta diretta dell’admin"],
+            ]}
+          />
+          <AdminSelect
+            name="includeRentals"
+            label="Includi noleggio e acquisto"
+            defaultValue={String(settings.includeRentals)}
+            options={[
+              ["true", "Sì"],
+              ["false", "No"],
+            ]}
+          />
+          <AdminSelect
+            name="screeningDayOfWeek"
+            label="Giorno abituale"
+            defaultValue={
+              settings.screeningDayOfWeek ? String(settings.screeningDayOfWeek) : "none"
+            }
+            options={[
+              ["none", "Nessun giorno fisso"],
+              ...WEEKDAYS.map((day, index) => [String(index + 1), day] as [string, string]),
+            ]}
+          />
+          <AdminInput
+            name="screeningTime"
+            label="Ora abituale (Europe/Rome)"
+            type="time"
+            defaultValue={settings.screeningTime ?? ""}
+          />
+          <p className="text-muted-foreground text-sm">
+            Giorno e ora vanno impostati insieme. Lascia entrambi vuoti per non proporre una data.
+          </p>
+        </AdminAction>
+      </Card>
+    </>
+  );
+}
