@@ -1,14 +1,16 @@
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Wraps a page placeholder so assistive technology announces the wait once. */
 export function LoadingShell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">{label}</span>
-      {children}
-    </div>
+    <ViewTransition exit="skeleton-out" default="none">
+      <div role="status" aria-busy="true">
+        <span className="sr-only">{label}</span>
+        {children}
+      </div>
+    </ViewTransition>
   );
 }
 

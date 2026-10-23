@@ -24,7 +24,13 @@ import { listProposedMovies, loadProposers, type Proposer } from "./watchlist-se
 type Deps = { now?: Date; randomInt?: RandomInt };
 
 export type SelectionOutcome =
-  | { outcome: "SELECTED"; screening: ScreeningSummary; runId: string }
+  | {
+      outcome: "SELECTED";
+      screening: ScreeningSummary;
+      runId: string;
+      /** Posters of the draw's candidates, for the reel animation only; set by `drawMovie`. */
+      reel?: { tmdbId: number; posterPath: string }[];
+    }
   | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string };
 
 /** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
@@ -51,7 +57,10 @@ type NewScreening = {
 };
 
 /** Writes the screening, the run and the event (with the proposers' snapshot) in one go. */
-async function recordSelection(tx: Database, input: NewScreening): Promise<SelectionOutcome> {
+async function recordSelection(
+  tx: Database,
+  input: NewScreening,
+): Promise<Extract<SelectionOutcome, { outcome: "SELECTED" }>> {
   const { actor, movie, now } = input;
   // A second active screening is impossible: the unique index forbids it, and any other writer
   // inserting a screening for this group waits on the group row that this transaction holds locked.
@@ -199,8 +208,18 @@ export async function drawMovie(
     if (!movie) {
       throw new Error("The winner is not among the proposed movies");
     }
+    // The pool is already in memory: no extra query. Fixed order, so the reel is repeatable.
+    const reel = pool
+      .flatMap((entry) => {
+        const candidate = proposed.find((m) => m.id === entry.movieId);
+        return candidate?.posterPath
+          ? [{ tmdbId: candidate.tmdbId, posterPath: candidate.posterPath }]
+          : [];
+      })
+      .sort((a, b) => a.tmdbId - b.tmdbId);
     return {
       kind: "SELECTED" as const,
+      reel,
       selection: await recordSelection(tx, {
         actor,
         movie,
@@ -217,7 +236,7 @@ export async function drawMovie(
   });
 
   if (result.kind === "SELECTED") {
-    return result.selection;
+    return { ...result.selection, reel: result.reel };
   }
   if (result.kind === "UNVERIFIED") {
     throw new DomainError(

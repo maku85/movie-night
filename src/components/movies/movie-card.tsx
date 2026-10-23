@@ -30,7 +30,12 @@ export function MovieCard({
         href={`/movies/${item.tmdbId}`}
         className="focus-visible:ring-ring flex flex-col gap-2 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
       >
-        <MoviePoster path={item.posterPath} title={item.title} decorative />
+        <MoviePoster
+          path={item.posterPath}
+          title={item.title}
+          decorative
+          transitionName={`poster-${item.tmdbId}`}
+        />
         <div className="px-0.5">
           <h2 className="line-clamp-2 min-h-[2.5rem] text-sm leading-tight font-medium">
             {item.title}

@@ -85,6 +85,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
         backdropPath={movie.backdropPath}
         posterPath={movie.posterPath}
         title={movie.title}
+        posterTransitionName={`poster-${movie.tmdbId}`}
       >
         <header>
           <h1 className="text-page-title">{movie.title}</h1>

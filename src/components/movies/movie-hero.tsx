@@ -31,6 +31,7 @@ export function MovieHero({
   posterPath,
   title,
   decorativePoster = false,
+  posterTransitionName,
   children,
 }: {
   backdropPath: string | null;
@@ -38,6 +39,7 @@ export function MovieHero({
   title: string;
   /** True when the title is printed right next to the poster. */
   decorativePoster?: boolean;
+  posterTransitionName?: string;
   children: ReactNode;
 }) {
   return (
@@ -50,6 +52,7 @@ export function MovieHero({
           size="w500"
           priority
           decorative={decorativePoster}
+          transitionName={posterTransitionName}
           className="shadow-raised mx-auto max-w-56 sm:mx-0"
         />
         <div className="min-w-0 space-y-4">{children}</div>

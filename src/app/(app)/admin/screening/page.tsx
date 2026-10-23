@@ -2,6 +2,7 @@ import { CalendarClock, Clapperboard } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { DrawPanel } from "@/components/admin/draw-panel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -103,18 +104,7 @@ export default async function AdminScreeningPage() {
             {settings.selectionMethod !== "ADMIN_CHOICE" && (
               <section>
                 <h3 className="mb-3 font-medium">Estrazione</h3>
-                <AdminAction
-                  endpoint="/api/admin/selections/draw"
-                  label="Estrai un film"
-                  success="Film estratto"
-                  payload={{}}
-                >
-                  <AdminInput
-                    name="scheduledFor"
-                    label="Data e ora (facoltative)"
-                    type="datetime-local"
-                  />
-                </AdminAction>
+                <DrawPanel />
               </section>
             )}
             <section>

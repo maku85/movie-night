@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, ViewTransition } from "react";
 
 import { markInAppNavigation } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,10 @@ export function PageShell({ children }: { children: ReactNode }) {
         WIDE_PATHS.has(pathname) ? "max-w-5xl" : "max-w-3xl",
       )}
     >
-      {children}
+      {/* Keyed by path: a new page replaces the old one with a short crossfade; a refresh keeps it. */}
+      <ViewTransition key={pathname} enter="page-fade" exit="page-fade" default="none">
+        {children}
+      </ViewTransition>
     </main>
   );
 }

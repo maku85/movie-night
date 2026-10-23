@@ -140,6 +140,102 @@
   animation: shimmer 1.8s ease-in-out infinite;
 }
 
+/* Bookmark confirmation: a small pop, shown before the server answers. */
+@keyframes pop {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@utility animate-pop {
+  animation: pop 200ms ease-out;
+}
+
+/* Winner of the draw: it steps forward when the reel stops. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-reveal-in {
+  animation: reveal-in 250ms ease-out both;
+}
+
+/* View transitions (G3): opacity and transform only, no blur. */
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition {
+  /* The overlay would swallow taps during the transition. */
+  pointer-events: none;
+}
+
+/* Page change: a short crossfade of the content; the bar below does not take part. */
+::view-transition-old(.page-fade) {
+  animation: 150ms ease-out both vt-fade-out;
+}
+
+::view-transition-new(.page-fade) {
+  animation: 150ms ease-out both vt-fade-in;
+}
+
+/* The skeleton dissolves into the content it stood for. */
+::view-transition-old(.skeleton-out) {
+  animation: 200ms ease-out both vt-fade-out;
+}
+
+/* The poster travels from the grid to the hero. */
+::view-transition-group(.poster-morph) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The active pill of the bottom bar slides to the new tab. */
+::view-transition-group(.nav-pill) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+/* The bottom bar stays where it is while the content changes. */
+::view-transition-group(bottom-nav) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(bottom-nav) {
+  display: none;
+}
+
+::view-transition-new(bottom-nav) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the animations set above */
+    animation-duration: 0.001ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the animations set above */
+    animation-delay: 0s !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

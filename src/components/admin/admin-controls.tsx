@@ -63,6 +63,7 @@ export function AdminAction({
   payload = {},
   confirmText,
   success = "Fatto",
+  onSuccess,
   label,
   variant = "default",
 }: Props & {
@@ -73,6 +74,11 @@ export function AdminAction({
   confirmText?: string;
   /** The toast shown when the request succeeds. */
   success?: string;
+  /**
+   * Runs with the parsed response before the page refreshes; the button stays busy until it
+   * settles. A string it returns replaces the success toast.
+   */
+  onSuccess?: (result: unknown) => Promise<string | undefined>;
   label: string;
   variant?: ComponentProps<typeof Button>["variant"];
 }) {
@@ -104,7 +110,12 @@ export function AdminAction({
         if (typeof result.url === "string") {
           setInvitationUrl(result.url);
         } else {
-          toast.success(success);
+          const notice = await onSuccess?.(result);
+          if (notice) {
+            toast.info(notice);
+          } else {
+            toast.success(success);
+          }
         }
         router.refresh();
       } catch (caught) {

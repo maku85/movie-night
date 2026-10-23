@@ -1,0 +1,70 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { z } from "zod";
+import { AdminAction, AdminInput } from "@/components/admin/admin-controls";
+import { DrawReel } from "@/components/admin/draw-reel";
+
+const MAX_DECOYS = 11;
+
+const drawResultSchema = z.discriminatedUnion("outcome", [
+  z.object({
+    outcome: z.literal("SELECTED"),
+    screening: z.object({ tmdbId: z.number(), title: z.string() }),
+    reel: z.array(z.object({ tmdbId: z.number(), posterPath: z.string() })).default([]),
+  }),
+  z.object({ outcome: z.literal("SKIPPED") }),
+]);
+
+type Stage = { title: string; winnerPath: string | null; decoys: string[] };
+
+/**
+ * The draw form. The server draws; once it has answered, the reel stages the result before the
+ * page moves on. The form stays busy and inert until then.
+ */
+export function DrawPanel() {
+  const [stage, setStage] = useState<Stage | null>(null);
+  const done = useRef<(() => void) | null>(null);
+
+  async function reveal(result: unknown) {
+    const parsed = drawResultSchema.safeParse(result);
+    if (!parsed.success) return;
+    if (parsed.data.outcome === "SKIPPED") {
+      return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
+    }
+    const { screening, reel } = parsed.data;
+    const { tmdbId, title } = screening;
+    const winnerPath = reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null;
+    const decoys = reel
+      .filter((p) => p.tmdbId !== tmdbId)
+      .slice(0, MAX_DECOYS)
+      .map((p) => p.posterPath);
+    await new Promise<void>((resolve) => {
+      done.current = resolve;
+      setStage({ title, winnerPath, decoys });
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      {stage ? (
+        <DrawReel
+          decoys={stage.decoys}
+          winner={{ title: stage.title, posterPath: stage.winnerPath }}
+          onFinished={() => done.current?.()}
+        />
+      ) : null}
+      <div inert={stage !== null}>
+        <AdminAction
+          endpoint="/api/admin/selections/draw"
+          label="Estrai un film"
+          success="Film estratto"
+          payload={{}}
+          onSuccess={reveal}
+        >
+          <AdminInput name="scheduledFor" label="Data e ora (facoltative)" type="datetime-local" />
+        </AdminAction>
+      </div>
+    </div>
+  );
+}

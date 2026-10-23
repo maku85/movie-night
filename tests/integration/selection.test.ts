@@ -167,6 +167,29 @@ describe("drawMovie: who wins", () => {
   });
 });
 
+describe("drawMovie: the reel", () => {
+  const reelOf = (outcome: Awaited<ReturnType<typeof drawMovie>>) =>
+    outcome.outcome === "SELECTED" ? outcome.reel : undefined;
+
+  it("hands back the posters of the candidates in a fixed order", async () => {
+    const world = await setup("UNIFORM");
+    await seedProposals(world);
+    const outcome = await drawMovie(db, world.tmdb.client, world.admin, {}, { now: NOW });
+    expect(reelOf(outcome)).toEqual([
+      { tmdbId: DUNE, posterPath: `/${DUNE}.jpg` },
+      { tmdbId: ARRIVAL, posterPath: `/${ARRIVAL}.jpg` },
+    ]);
+  });
+
+  it("leaves out a proposal that is no longer available", async () => {
+    const world = await setup("UNIFORM");
+    await seedProposals(world);
+    world.tmdb.setOffers(DUNE, []);
+    const outcome = await drawMovie(db, world.tmdb.client, world.admin, {}, { now: LATER });
+    expect(reelOf(outcome)).toEqual([{ tmdbId: ARRIVAL, posterPath: `/${ARRIVAL}.jpg` }]);
+  });
+});
+
 describe("drawMovie: who can win", () => {
   it("never picks a movie the group already watched", async () => {
     const world = await setup();

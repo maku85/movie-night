@@ -27,6 +27,8 @@ import {
 } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-overview";
+import { DrawPanel } from "@/components/admin/draw-panel";
+import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -431,6 +433,38 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
+  });
+});
+
+describe("motion (D4)", () => {
+  it("the draw form and the reel have names, and the reel hides its decoration", async () => {
+    expect(await violationsOf(<DrawPanel />)).toEqual([]);
+    const reel = (
+      <DrawReel
+        decoys={["/a.jpg", "/b.jpg"]}
+        winner={{ title: "Dune", posterPath: null }}
+        onFinished={() => undefined}
+      />
+    );
+    expect(await violationsOf(reel)).toEqual([]);
+    const html = renderToStaticMarkup(reel);
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Estrazione in corso");
+  });
+
+  it("a poster that travels between pages keeps its alternative text", async () => {
+    expect(
+      await violationsOf(
+        <MovieHero
+          backdropPath={null}
+          posterPath="/poster.jpg"
+          title="Interstellar"
+          posterTransitionName="poster-157336"
+        >
+          <p>Dettagli</p>
+        </MovieHero>,
+      ),
+    ).toEqual([]);
   });
 });
 

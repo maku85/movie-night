@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { Clapperboard, Film, History, Home, ListVideo, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ViewTransition } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigazione principale"
+      style={{ viewTransitionName: "bottom-nav" }}
       className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
       <div className="mx-auto flex max-w-5xl items-center lg:px-4">
@@ -52,13 +54,15 @@ export function BottomNav() {
                   )}
                 >
                   <span className="relative flex h-8 w-14 items-center justify-center lg:h-auto lg:w-auto">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "bg-primary/15 absolute inset-0 rounded-full transition-[opacity,transform] duration-200 ease-out lg:hidden",
-                        active ? "scale-100 opacity-100" : "scale-x-50 opacity-0",
-                      )}
-                    />
+                    {/* One pill exists at a time: it slides from the old tab to the new one. */}
+                    {active ? (
+                      <ViewTransition name="nav-pill" share="nav-pill" default="none">
+                        <span
+                          aria-hidden
+                          className="bg-primary/15 absolute inset-0 rounded-full lg:hidden"
+                        />
+                      </ViewTransition>
+                    ) : null}
                     <Icon
                       aria-hidden
                       className={cn(

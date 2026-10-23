@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, Check, Plus } from "lucide-react";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { addToWatchlistAction, removeFromWatchlistAction } from "@/app/(app)/watchlist/actions";
 import { Button } from "@/components/ui/button";
@@ -28,12 +28,15 @@ export function WatchlistButton({
 }) {
   const [inList, setInList] = useOptimistic(proposedByMe);
   const [pending, startTransition] = useTransition();
+  // The pop plays on a tap, not when a card that is already in the list first appears.
+  const [tapped, setTapped] = useState(false);
 
   function toggle() {
     if (pending) {
       return;
     }
     const adding = !inList;
+    setTapped(adding);
     startTransition(async () => {
       setInList(adding);
       const result = adding
@@ -58,7 +61,10 @@ export function WatchlistButton({
         className={cn("shadow-raised rounded-full", className)}
         onClick={toggle}
       >
-        <Bookmark aria-hidden className={cn(inList && "fill-current")} />
+        <Bookmark
+          aria-hidden
+          className={cn(inList && "fill-current", inList && tapped && "animate-pop")}
+        />
       </Button>
     );
   }
