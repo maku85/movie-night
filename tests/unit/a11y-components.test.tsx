@@ -423,6 +423,7 @@ describe("page designs (D3)", () => {
         <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe />
         <WatchlistButton tmdbId={1} movieId="m1" proposedByMe={false} />
         <WatchlistButton tmdbId={1} movieId="m1" proposedByMe />
+        <WatchlistButton variant="remove" tmdbId={1} movieId="m1" proposedByMe />
       </>
     );
     expect(await violationsOf(page)).toEqual([]);

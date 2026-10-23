@@ -9,7 +9,7 @@ import { ProviderBadges } from "./provider-badges";
 import { WatchlistButton } from "./watchlist-button";
 import { WeightDots } from "./weight-dots";
 
-/** One proposed movie as a compact card: poster, state, who proposed it, the caller's own bookmark. */
+/** One proposed movie as a compact card: poster, state, who proposed it, a way to withdraw the caller's own proposal. */
 export function WatchlistRow({
   item,
   directory,
@@ -72,9 +72,9 @@ export function WatchlistRow({
           </div>
         ) : null}
       </div>
-      {item.availability === "ELIGIBLE" || proposedByMe ? (
+      {proposedByMe ? (
         <WatchlistButton
-          variant="icon"
+          variant="remove"
           tmdbId={movie.tmdbId}
           movieId={movie.id}
           proposedByMe={proposedByMe}

@@ -302,6 +302,17 @@ describe("WatchlistRow", () => {
     expect(out).not.toContain("proposte su");
   });
 
+  it("offers removal only on the viewer's own proposals", () => {
+    const mine = html(
+      <WatchlistRow item={candidate()} directory={directory} viewerProfileId="a" memberCount={3} />,
+    );
+    expect(mine).toContain('aria-label="Rimuovi dalla mia lista"');
+    const others = html(
+      <WatchlistRow item={candidate()} directory={directory} viewerProfileId="x" memberCount={3} />,
+    );
+    expect(others).not.toContain("<button");
+  });
+
   it("explains why an excluded proposal cannot be drawn", () => {
     const out = html(
       <WatchlistRow
