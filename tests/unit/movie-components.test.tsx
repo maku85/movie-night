@@ -283,17 +283,23 @@ describe("WatchlistRow", () => {
   });
 
   it("shows the weight of a candidate and who proposed it", () => {
-    const out = html(<WatchlistRow item={candidate()} directory={directory} viewerProfileId="x" />);
+    const out = html(
+      <WatchlistRow item={candidate()} directory={directory} viewerProfileId="x" memberCount={5} />,
+    );
     expect(out).toContain("Interstellar");
-    expect(out).toContain("Proposto da Anna e Marco");
-    expect(out).toContain("Proposto da 2 persone");
+    expect(out).toContain("Anna e Marco");
+    expect(out).toContain("2 proposte su 5");
+    expect(out.match(/size-2 rounded-full/g)).toHaveLength(5);
+    expect(out).not.toContain("Proposto da");
     expect(out).toContain('href="/movies/157336"');
   });
 
   it("omits the weight for plain list items", () => {
     const { weight: _weight, ...plain } = candidate();
-    const out = html(<WatchlistRow item={plain} directory={directory} viewerProfileId="x" />);
-    expect(out).not.toContain("persone");
+    const out = html(
+      <WatchlistRow item={plain} directory={directory} viewerProfileId="x" memberCount={5} />,
+    );
+    expect(out).not.toContain("proposte su");
   });
 
   it("explains why an excluded proposal cannot be drawn", () => {
@@ -302,6 +308,7 @@ describe("WatchlistRow", () => {
         item={candidate({ availability: "ACTIVE", offers: [] })}
         directory={directory}
         viewerProfileId="x"
+        memberCount={3}
       />,
     );
     expect(out).toContain("Film della settimana");
@@ -326,11 +333,17 @@ describe("WatchlistRow heading level", () => {
       createdAt: new Date(),
     };
     const item = { movie, availability: "NOT_AVAILABLE" as const, offers: [], proposers: [] };
-    expect(html(<WatchlistRow item={item} directory={directory} viewerProfileId="x" />)).toContain(
-      "<h2",
-    );
+    expect(
+      html(<WatchlistRow item={item} directory={directory} viewerProfileId="x" memberCount={3} />),
+    ).toContain("<h2");
     const nested = html(
-      <WatchlistRow item={item} directory={directory} viewerProfileId="x" headingLevel={3} />,
+      <WatchlistRow
+        item={item}
+        directory={directory}
+        viewerProfileId="x"
+        memberCount={3}
+        headingLevel={3}
+      />,
     );
     expect(nested).toContain("<h3");
     expect(nested).not.toContain("<h2");

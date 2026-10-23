@@ -25,11 +25,15 @@ function Rows({
   directory,
   viewerProfileId,
   headingLevel = 2,
+  memberCount,
+  showProposers = true,
 }: {
   items: readonly WatchlistItem[];
   directory: Awaited<ReturnType<typeof loadProviderDirectory>>;
   viewerProfileId: string;
   headingLevel?: 2 | 3;
+  memberCount: number;
+  showProposers?: boolean;
 }) {
   return (
     <ul className="grid gap-3 lg:grid-cols-2">
@@ -40,6 +44,8 @@ function Rows({
           directory={directory}
           viewerProfileId={viewerProfileId}
           headingLevel={headingLevel}
+          memberCount={memberCount}
+          showProposers={showProposers}
         />
       ))}
     </ul>
@@ -120,7 +126,15 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
         </EmptyState>
       );
     }
-    return <Rows items={items} directory={directory} viewerProfileId={viewerProfileId} />;
+    return (
+      <Rows
+        items={items}
+        directory={directory}
+        viewerProfileId={viewerProfileId}
+        memberCount={1}
+        showProposers={false}
+      />
+    );
   }
 
   const members = await listMembers(db, actor);
@@ -148,6 +162,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
               directory={directory}
               viewerProfileId={viewerProfileId}
               headingLevel={3}
+              memberCount={members.length}
             />
           )}
         </section>
@@ -184,6 +199,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
               directory={directory}
               viewerProfileId={viewerProfileId}
               headingLevel={3}
+              memberCount={members.length}
             />
           </section>
         )}
@@ -208,6 +224,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
                 directory={directory}
                 viewerProfileId={viewerProfileId}
                 headingLevel={3}
+                memberCount={members.length}
               />
             </div>
           </details>

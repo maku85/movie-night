@@ -31,6 +31,26 @@ export function proposersLabel(
   return `Proposto da ${joinNames(mine ? ["te", ...others] : others)}`;
 }
 
+/** Compact proposers for a dense row: "Tu", "Tu e Marco", "Tu e altri 2", "Anna e altri 2". */
+export function proposersSummary(
+  proposers: readonly { profileId: string; displayName: string }[],
+  viewerProfileId: string,
+): string | null {
+  if (proposers.length === 0) {
+    return null;
+  }
+  const mine = proposers.some((p) => p.profileId === viewerProfileId);
+  const names = proposers.filter((p) => p.profileId !== viewerProfileId).map((p) => p.displayName);
+  const head = mine ? "Tu" : names.shift();
+  if (names.length === 0) {
+    return head ?? null;
+  }
+  if (names.length === 1) {
+    return `${head} e ${names[0]}`;
+  }
+  return `${head} e altri ${names.length}`;
+}
+
 /** `YYYY-MM-DD` to `YYYY`; null when there is no date. */
 export function releaseYear(date: string | null | undefined): string | null {
   return date && /^\d{4}/.test(date) ? date.slice(0, 4) : null;

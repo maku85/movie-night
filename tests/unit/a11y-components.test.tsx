@@ -159,6 +159,7 @@ describe("watchlist rows", () => {
       <WatchlistRow
         key={`${availability}${headingLevel}`}
         headingLevel={headingLevel}
+        memberCount={4}
         directory={directory}
         viewerProfileId="me"
         item={{
@@ -453,8 +454,8 @@ describe("page designs (D3)", () => {
       <>
         <MemberAvatar name="Anna Rossi" />
         <AvatarStack names={["Anna", "Marco", "Luca", "Sara"]} />
-        <WeightDots weight={3} />
-        <WeightDots weight={1} />
+        <WeightDots weight={3} total={5} />
+        <WeightDots weight={1} total={5} />
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
@@ -462,7 +463,7 @@ describe("page designs (D3)", () => {
     expect(stack).toContain('title="Anna, Marco, Luca, Sara"');
     expect(stack).toContain("+1");
     expect(renderToStaticMarkup(<AvatarStack names={[]} />)).toBe("");
-    expect(renderToStaticMarkup(<WeightDots weight={1} />)).toContain("Proposto da 1 persona<");
+    expect(renderToStaticMarkup(<WeightDots weight={1} total={5} />)).toContain("1 proposta su 5<");
   });
 
   it("filter chips, the page bar and empty states with an action have no violations", async () => {

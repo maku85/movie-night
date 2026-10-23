@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AvatarStack } from "@/components/ui/member-avatar";
-import { proposersLabel, releaseYear } from "@/lib/format";
+import { proposersSummary, releaseYear } from "@/lib/format";
 import type { ProviderDirectory } from "@/services/provider-service";
 import type { CandidateItem, WatchlistItem } from "@/services/watchlist-service";
 import { AvailabilityStatus } from "./availability-status";
@@ -15,18 +15,24 @@ export function WatchlistRow({
   directory,
   viewerProfileId,
   headingLevel = 2,
+  memberCount,
+  showProposers = true,
 }: {
   item: WatchlistItem | CandidateItem;
   directory: ProviderDirectory;
   viewerProfileId: string;
   /** 3 when the row sits inside a section that has its own h2. */
   headingLevel?: 2 | 3;
+  /** Members of the group: the length of the weight dots. */
+  memberCount: number;
+  /** False on the viewer's own list, where "proposed by you" is implied. */
+  showProposers?: boolean;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const { movie } = item;
   const year = releaseYear(movie.releaseDate);
   const proposedByMe = item.proposers.some((p) => p.profileId === viewerProfileId);
-  const proposedBy = proposersLabel(item.proposers, viewerProfileId);
+  const proposedBy = proposersSummary(item.proposers, viewerProfileId);
   const weight = "weight" in item ? item.weight : null;
 
   return (
@@ -58,11 +64,11 @@ export function WatchlistRow({
         ) : (
           <AvailabilityStatus availability={item.availability} />
         )}
-        {weight !== null ? <WeightDots weight={weight} /> : null}
-        {proposedBy ? (
+        {showProposers && proposedBy ? (
           <div className="flex items-center gap-2">
             <AvatarStack names={item.proposers.map((p) => p.displayName)} />
             <p className="text-muted-foreground text-meta">{proposedBy}</p>
+            {weight !== null ? <WeightDots weight={weight} total={memberCount} /> : null}
           </div>
         ) : null}
       </div>

@@ -7,6 +7,7 @@ import {
   joinNames,
   memberCountLabel,
   proposersLabel,
+  proposersSummary,
   releaseYear,
   ticketParts,
 } from "@/lib/format";
@@ -110,5 +111,21 @@ describe("memberCountLabel", () => {
     expect(memberCountLabel(1)).toBe("1 membro");
     expect(memberCountLabel(0)).toBe("0 membri");
     expect(memberCountLabel(12)).toBe("12 membri");
+  });
+});
+
+describe("proposersSummary", () => {
+  const anna = { profileId: "a", displayName: "Anna" };
+  const marco = { profileId: "m", displayName: "Marco" };
+  const luca = { profileId: "l", displayName: "Luca" };
+
+  it("puts the viewer first and collapses long lists", () => {
+    expect(proposersSummary([], "a")).toBeNull();
+    expect(proposersSummary([anna], "a")).toBe("Tu");
+    expect(proposersSummary([marco, anna], "a")).toBe("Tu e Marco");
+    expect(proposersSummary([anna, marco, luca], "a")).toBe("Tu e altri 2");
+    expect(proposersSummary([anna, marco], "x")).toBe("Anna e Marco");
+    expect(proposersSummary([anna, marco, luca], "x")).toBe("Anna e altri 2");
+    expect(proposersSummary([anna], "x")).toBe("Anna");
   });
 });
