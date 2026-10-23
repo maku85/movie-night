@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { AdminAction, AdminCheckbox } from "@/components/admin/admin-controls";
+import { AdminAction } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ProviderPicker } from "@/components/admin/provider-picker";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -39,22 +40,17 @@ export default async function AdminProvidersPage() {
           method="PUT"
           label="Salva servizi"
           success="Servizi salvati"
-          payload={{ providerIds: Array.from(selected, String) }}
+          payload={{ providerIds: Array.from(selected) }}
+          stickySubmit
         >
-          <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {providers
-              .toSorted((a, b) => a.name.localeCompare(b.name, "it"))
-              .map((provider) => (
-                <AdminCheckbox
-                  key={provider.id}
-                  name="providerIds"
-                  value={provider.id}
-                  logoUrl={imageUrl(provider.logoPath, "w92")}
-                >
-                  {provider.name}
-                </AdminCheckbox>
-              ))}
-          </fieldset>
+          <ProviderPicker
+            providers={providers.map((provider) => ({
+              id: provider.id,
+              name: provider.name,
+              logoUrl: imageUrl(provider.logoPath, "w92"),
+            }))}
+            initiallySelected={Array.from(selected)}
+          />
           <p className="text-muted-foreground text-xs">
             {selected.size} servizi attualmente attivi. Tocca un servizio per sceglierlo o
             toglierlo, poi salva.

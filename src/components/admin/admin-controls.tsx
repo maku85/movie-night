@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormError } from "@/components/forms/field";
+import { APP_CONTAINER } from "@/components/layout/container";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,6 +68,7 @@ export function AdminAction({
   onSuccess,
   label,
   variant = "default",
+  stickySubmit = false,
 }: Props & {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
@@ -82,6 +84,8 @@ export function AdminAction({
   onSuccess?: (result: unknown) => Promise<string | undefined>;
   label: string;
   variant?: ComponentProps<typeof Button>["variant"];
+  /** Long forms: the submit button sits in a bar above the navigation and shows only after a change. */
+  stickySubmit?: boolean;
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -118,6 +122,7 @@ export function AdminAction({
             toast.success(success);
           }
         }
+        if (stickySubmit) form.reset(values);
         router.refresh();
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Operazione non riuscita.");
@@ -145,9 +150,21 @@ export function AdminAction({
           />
         ))}
         <FormError message={error || null} />
-        <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
-          {label}
-        </Button>
+        {stickySubmit ? (
+          form.formState.isDirty || busy ? (
+            <div className="border-border bg-card/95 fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-30 border-t p-3 backdrop-blur lg:bottom-0">
+              <div className={cn(APP_CONTAINER, "flex")}>
+                <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
+                  {label}
+                </Button>
+              </div>
+            </div>
+          ) : null
+        ) : (
+          <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
+            {label}
+          </Button>
+        )}
       </form>
       <AlertDialog open={awaiting !== null} onOpenChange={(open) => !open && setAwaiting(null)}>
         <AlertDialogContent>

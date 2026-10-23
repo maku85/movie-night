@@ -30,6 +30,7 @@ import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
+import { ProviderPicker } from "@/components/admin/provider-picker";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -555,6 +556,22 @@ describe("pages behind a session", () => {
         </AdminAction>
         <AdminAction endpoint="/api/admin/screenings/s1/postpone" label="Posticipa">
           <AdminInput name="scheduledFor" label="Nuova data" type="datetime-local" required />
+        </AdminAction>
+        <AdminAction
+          endpoint="/api/admin/providers"
+          method="PUT"
+          label="Salva servizi"
+          payload={{ providerIds: [8] }}
+          stickySubmit
+        >
+          <ProviderPicker
+            providers={[
+              { id: 8, name: "Netflix", logoUrl: null },
+              { id: 119, name: "Amazon Prime Video", logoUrl: null },
+              { id: 500, name: "Mubi Amazon Channel", logoUrl: null },
+            ]}
+            initiallySelected={[8]}
+          />
         </AdminAction>
         <MovieChooser />
       </>
