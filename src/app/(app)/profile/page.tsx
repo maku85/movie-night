@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
 import { PageHeader } from "@/components/layout/page-header";
-import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -58,13 +57,6 @@ export default async function ProfilePage() {
             </Link>
           </section>
         ) : null}
-
-        <section aria-labelledby="credits" className="space-y-3">
-          <h2 id="credits" className="text-section">
-            Crediti
-          </h2>
-          <TmdbAttribution />
-        </section>
 
         <div className="border-t pt-6">
           <SignOutButton />

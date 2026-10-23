@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { PageNav } from "@/components/movies/pagination";
+import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireMember } from "@/lib/auth/guards";
@@ -72,6 +73,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
           hrefFor={(page) => `/history?page=${page}`}
         />
       ) : null}
+      <TmdbAttribution className="mt-10" />
     </>
   );
 }
