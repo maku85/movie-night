@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminAction, AdminInput } from "@/components/admin/admin-controls";
+import { AdminAction, AdminSegmented } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -20,12 +20,15 @@ export default async function AdminInvitationsPage() {
       <Card className="mb-5 p-5">
         <h2 className="mb-4 font-semibold">Crea un invito</h2>
         <AdminAction endpoint="/api/admin/invitations" label="Crea invito" success="Invito creato">
-          <AdminInput
+          <AdminSegmented
             name="expiresInDays"
-            label="Scadenza in giorni (1–7)"
-            type="number"
+            label="Scade tra"
             defaultValue={7}
-            required
+            options={[
+              [1, "1 giorno"],
+              [3, "3 giorni"],
+              [7, "7 giorni"],
+            ]}
           />
         </AdminAction>
         <p className="text-muted-foreground mt-2 text-xs">

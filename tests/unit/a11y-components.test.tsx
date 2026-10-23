@@ -22,6 +22,7 @@ import {
   AdminAction,
   AdminCheckbox,
   AdminInput,
+  AdminSegmented,
   AdminSelect,
   AdminSwitch,
   AdminTextarea,
@@ -555,6 +556,18 @@ describe("pages behind a session", () => {
           confirmText="Sicuro?"
         >
           <AdminTextarea name="reason" label="Motivo" />
+        </AdminAction>
+        <AdminAction endpoint="/api/admin/invitations" label="Crea invito">
+          <AdminSegmented
+            name="expiresInDays"
+            label="Scade tra"
+            defaultValue={7}
+            options={[
+              [1, "1 giorno"],
+              [3, "3 giorni"],
+              [7, "7 giorni"],
+            ]}
+          />
         </AdminAction>
         <AdminAction endpoint="/api/admin/screenings/s1/postpone" label="Posticipa">
           <AdminInput name="scheduledFor" label="Nuova data" type="datetime-local" required />

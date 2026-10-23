@@ -423,6 +423,60 @@ export function AdminSwitch({
   );
 }
 
+/** A few numeric options as a segmented control. Real radio buttons sit under it, so keyboards and screen readers work as usual. */
+export function AdminSegmented({
+  name,
+  label,
+  options,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  options: [number, string][];
+  defaultValue: number;
+}) {
+  const { control } = useFormContext<FieldValues>();
+  return (
+    <Controller
+      control={control}
+      name={name}
+      defaultValue={defaultValue}
+      render={({ field }) => (
+        <fieldset className="grid gap-1.5">
+          <legend className="mb-1.5 text-sm">{label}</legend>
+          <div className="bg-secondary flex rounded-xl p-1">
+            {options.map(([value, text]) => {
+              const checked = field.value === value;
+              return (
+                <label
+                  key={value}
+                  className={cn(
+                    "has-focus-visible:ring-ring flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors has-focus-visible:ring-2",
+                    checked
+                      ? "bg-primary text-primary-foreground shadow-raised"
+                      : "text-secondary-foreground hover:bg-background/40",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={name}
+                    value={value}
+                    checked={checked}
+                    onChange={() => field.onChange(value)}
+                    onBlur={field.onBlur}
+                    className="sr-only"
+                  />
+                  {text}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+    />
+  );
+}
+
 export function AdminSelect({
   name,
   label,
