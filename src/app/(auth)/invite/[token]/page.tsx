@@ -1,0 +1,103 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { SignOutButton } from "@/components/forms/sign-out-button";
+import { AuthCardTitle } from "@/components/layout/auth-card-title";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { getCurrentAccess } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { DomainError, userMessage } from "@/lib/errors";
+import { previewInvitation } from "@/services/invitation-service";
+import { consumeRateLimit } from "@/services/rate-limit-service";
+import { AcceptButton } from "./accept-button";
+
+export const metadata: Metadata = { title: "Invito" };
+
+async function checkInvitation(token: string) {
+  const db = getDb();
+  const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  try {
+    await consumeRateLimit(db, {
+      key: `invitation-preview:${forwarded ?? "unknown"}`,
+      limit: 30,
+      windowSeconds: 60,
+    });
+    return { preview: await previewInvitation(db, token), error: null, invitationProblem: false };
+  } catch (error) {
+    const invitationProblem = error instanceof DomainError && error.code.startsWith("INVITATION_");
+    return { preview: null, error: userMessage(error), invitationProblem };
+  }
+}
+
+export default async function InvitePage({ params }: PageProps<"/invite/[token]">) {
+  const { token } = await params;
+  const { preview, error, invitationProblem } = await checkInvitation(token);
+
+  if (!preview) {
+    return (
+      <Card>
+        <CardHeader>
+          <AuthCardTitle>
+            {invitationProblem
+              ? "Invito non utilizzabile"
+              : "Non è stato possibile aprire l'invito"}
+          </AuthCardTitle>
+          <CardDescription>
+            {error}
+            {invitationProblem ? " Chiedi a un amministratore di inviartene uno nuovo." : null}
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const current = await getCurrentAccess();
+  if (current?.access.status === "member") {
+    redirect("/");
+  }
+
+  const next = encodeURIComponent(`/invite/${token}`);
+  return (
+    <Card>
+      <CardHeader>
+        <AuthCardTitle>Sei stato invitato</AuthCardTitle>
+        <CardDescription>
+          Ti hanno invitato a unirti al gruppo «{preview.groupName}».
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {current ? (
+          <div className="space-y-4">
+            <AcceptButton token={token} />
+            <p className="text-muted-foreground text-sm">
+              Hai effettuato l'accesso come {current.user.email}. Non sei tu?
+            </p>
+            <SignOutButton />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-muted-foreground text-sm">
+              Accedi o crea un account per continuare.
+            </p>
+            <div className="flex gap-3">
+              <Link
+                href={`/login?next=${next}`}
+                className={buttonVariants({ className: "flex-1" })}
+              >
+                Accedi
+              </Link>
+              <Link
+                href={`/register?next=${next}`}
+                className={buttonVariants({ variant: "outline", className: "flex-1" })}
+              >
+                Registrati
+              </Link>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

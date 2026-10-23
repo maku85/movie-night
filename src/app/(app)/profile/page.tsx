@@ -1,20 +1,42 @@
-import { User } from "lucide-react";
 import type { Metadata } from "next";
-
-import { EmptyState } from "@/components/layout/empty-state";
+import { SignOutButton } from "@/components/forms/sign-out-button";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireMember, requireSignedIn } from "@/lib/auth/guards";
+import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profilo" };
 
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const access = await requireMember();
+  const { user } = await requireSignedIn();
+
   return (
     <>
       <PageHeader title="Profilo" />
-      <EmptyState
-        icon={User}
-        title="Accesso non ancora configurato"
-        description="Il tuo profilo sarà disponibile dopo l'integrazione dell'accesso."
-      />
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              {access.profile.displayName}
+              <Badge variant="secondary">
+                {access.role === "ADMIN" ? "Amministratore" : "Membro"}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-muted-foreground space-y-1 text-sm">
+            <p>{user.email}</p>
+            <p>Gruppo: {access.groupName}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <ProfileForm displayName={access.profile.displayName} />
+          </CardContent>
+        </Card>
+        <SignOutButton />
+      </div>
     </>
   );
 }

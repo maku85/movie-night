@@ -1,22 +1,78 @@
 import { expect, test } from "@playwright/test";
 
-test("the home page shows the base layout with navigation", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Film della settimana" })).toBeVisible();
+// The server runs with placeholder credentials, so these tests cover what needs no session.
 
-  const nav = page.getByRole("navigation", { name: "Navigazione principale" });
-  for (const label of ["Home", "Catalogo", "Liste", "Storico", "Profilo"]) {
-    await expect(nav.getByRole("link", { name: label })).toBeVisible();
+test.describe("signed out", () => {
+  for (const path of [
+    "/",
+    "/catalog",
+    "/watchlist",
+    "/history",
+    "/profile",
+    "/admin",
+    "/setup",
+    "/join",
+  ]) {
+    test(`${path} sends you to the sign-in page`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login$/);
+    });
   }
-  await expect(nav.getByRole("link", { name: "Admin" })).toHaveCount(0);
+
+  test("the sign-in page has a heading, labelled fields and a link to register", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1, name: "Accedi" })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
+    await page.getByRole("link", { name: "Registrati" }).click();
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Crea il tuo account" }),
+    ).toBeVisible();
+  });
+
+  test("the sign-in form validates before sending anything", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Accedi" }).click();
+    await expect(page.getByText("Inserisci un indirizzo email valido.")).toBeVisible();
+    await expect(page.getByText("Inserisci la password.")).toBeVisible();
+  });
+
+  test("the registration form checks the password length", async ({ page }) => {
+    await page.goto("/register");
+    await page.getByLabel("Nome").fill("Anna");
+    await page.getByLabel("Email").fill("anna@example.com");
+    await page.getByLabel("Password").fill("short");
+    await page.getByRole("button", { name: "Crea account" }).click();
+    await expect(page.getByText("La password deve avere almeno 8 caratteri.")).toBeVisible();
+  });
 });
 
-test("navigation leads to the other sections", async ({ page }) => {
-  await page.goto("/");
-  await page
-    .getByRole("navigation", { name: "Navigazione principale" })
-    .getByRole("link", { name: "Catalogo" })
-    .click();
-  await expect(page).toHaveURL(/\/catalog$/);
-  await expect(page.getByRole("heading", { name: "Catalogo", level: 1 })).toBeVisible();
+test.describe("API without a session", () => {
+  test("answers 401 as JSON, not with a redirect", async ({ request }) => {
+    for (const path of ["/api/me", "/api/admin/members", "/api/admin/invitations"]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(401);
+      expect(await response.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+    }
+  });
+
+  test("rejects state changes from another origin before anything else", async ({ request }) => {
+    const response = await request.post("/api/invitations/accept", {
+      data: { token: "x".repeat(43) },
+      headers: { origin: "https://evil.example" },
+    });
+    expect(response.status()).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+test("invitation pages are not cached and do not leak the token in referrers", async ({
+  request,
+}) => {
+  const response = await request.get(`/invite/${"y".repeat(43)}`);
+  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(response.headers()["cache-control"]).toContain("no-store");
 });

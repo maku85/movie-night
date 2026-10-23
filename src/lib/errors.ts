@@ -1,0 +1,60 @@
+const STATUS_BY_CODE = {
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_A_MEMBER: 403,
+  NOT_FOUND: 404,
+  VALIDATION_ERROR: 400,
+  LAST_ADMIN: 409,
+  GROUP_FULL: 409,
+  ALREADY_MEMBER: 409,
+  INVITATION_INVALID: 404,
+  INVITATION_EXPIRED: 410,
+  INVITATION_USED: 409,
+  INVITATION_REVOKED: 410,
+  BOOTSTRAP_COMPLETED: 409,
+  BOOTSTRAP_SECRET_INVALID: 403,
+  RATE_LIMITED: 429,
+  INTERNAL: 500,
+} as const;
+
+export type ErrorCode = keyof typeof STATUS_BY_CODE;
+
+export class DomainError extends Error {
+  readonly code: ErrorCode;
+  readonly details?: Record<string, unknown>;
+
+  constructor(code: ErrorCode, message: string, details?: Record<string, unknown>) {
+    super(message);
+    this.name = "DomainError";
+    this.code = code;
+    this.details = details;
+  }
+
+  get status(): number {
+    return STATUS_BY_CODE[this.code];
+  }
+}
+
+const MESSAGES_IT: Record<ErrorCode, string> = {
+  UNAUTHENTICATED: "Devi accedere per continuare.",
+  FORBIDDEN: "Non hai i permessi per questa operazione.",
+  NOT_A_MEMBER: "Non fai parte del gruppo.",
+  NOT_FOUND: "Elemento non trovato.",
+  VALIDATION_ERROR: "I dati inseriti non sono validi.",
+  LAST_ADMIN: "Deve restare almeno un amministratore.",
+  GROUP_FULL: "Il gruppo ha raggiunto il numero massimo di membri.",
+  ALREADY_MEMBER: "Fai già parte del gruppo.",
+  INVITATION_INVALID: "L'invito non è valido.",
+  INVITATION_EXPIRED: "L'invito è scaduto.",
+  INVITATION_USED: "L'invito è già stato usato.",
+  INVITATION_REVOKED: "L'invito è stato revocato.",
+  BOOTSTRAP_COMPLETED: "Il gruppo è già stato creato.",
+  BOOTSTRAP_SECRET_INVALID: "Codice di configurazione non valido.",
+  RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",
+  INTERNAL: "Qualcosa è andato storto. Riprova più tardi.",
+};
+
+/** Message to show to end users, in Italian. */
+export function userMessage(error: unknown): string {
+  return error instanceof DomainError ? MESSAGES_IT[error.code] : MESSAGES_IT.INTERNAL;
+}

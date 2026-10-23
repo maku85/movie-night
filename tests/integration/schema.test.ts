@@ -6,7 +6,7 @@ const { db, pool } = createTestDb();
 afterAll(() => pool.end());
 
 // Column names from SPEC §6, minus the fields removed by PLAN M1 (automatic selection),
-// plus the documented additions (decisions D3, F2-6).
+// plus the documented additions (decisions D3, F2-6, D7).
 const expectedColumns: Record<string, string[]> = {
   profiles: ["id", "auth_user_id", "display_name", "avatar_url", "created_at", "updated_at"],
   groups: ["id", "name", "slug", "created_at", "updated_at"],
@@ -93,6 +93,7 @@ const expectedColumns: Record<string, string[]> = {
     "created_at",
     "finished_at",
   ],
+  rate_limits: ["key", "window_start", "count"],
   audit_logs: [
     "id",
     "group_id",

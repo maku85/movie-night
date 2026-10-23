@@ -1,12 +1,13 @@
 import { Film } from "lucide-react";
 import type { Metadata } from "next";
-
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { requireMember } from "@/lib/auth/guards";
 
 export const metadata: Metadata = { title: "Catalogo" };
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  await requireMember();
   return (
     <>
       <PageHeader title="Catalogo" description="Cerca un film e aggiungilo alla tua lista." />

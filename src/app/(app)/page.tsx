@@ -1,10 +1,11 @@
 import { Clapperboard } from "lucide-react";
-
 import { BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { requireMember } from "@/lib/auth/guards";
 
-export default function HomePage() {
+export default async function HomePage() {
+  await requireMember();
   return (
     <>
       <div className="mb-4">

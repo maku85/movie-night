@@ -1,12 +1,14 @@
 import { groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
 import { lockBootstrap, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
+import { DomainError } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { type BootstrapInput, bootstrapInputSchema } from "@/lib/validation/bootstrap";
+import { recordAudit } from "./audit-service";
 
-export class BootstrapAlreadyCompletedError extends Error {
+export class BootstrapAlreadyCompletedError extends DomainError {
   constructor() {
-    super("The group has already been created");
+    super("BOOTSTRAP_COMPLETED", "The group has already been created");
     this.name = "BootstrapAlreadyCompletedError";
   }
 }
@@ -46,6 +48,13 @@ export async function bootstrapGroup(
     await tx
       .insert(memberships)
       .values({ groupId: group.id, profileId: profile.id, role: "ADMIN" });
+    await recordAudit(tx, {
+      groupId: group.id,
+      actorProfileId: profile.id,
+      action: "group.bootstrapped",
+      entityType: "group",
+      entityId: group.id,
+    });
 
     return { groupId: group.id, profileId: profile.id };
   });

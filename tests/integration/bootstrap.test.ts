@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
+import { auditLogs, groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
 import { lockBootstrap } from "@/lib/db/transaction";
 import { BootstrapAlreadyCompletedError, bootstrapGroup } from "@/services/bootstrap-service";
 import { createProfile, resetDb } from "./helpers";
@@ -36,6 +36,17 @@ describe("bootstrapGroup", () => {
       groupId: group.id,
       profileId: result.profileId,
       role: "ADMIN",
+    });
+  });
+
+  it("records the bootstrap in the audit log", async () => {
+    const result = await bootstrapGroup(db, input);
+    const logs = await db.select().from(auditLogs);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      action: "group.bootstrapped",
+      groupId: result.groupId,
+      actorProfileId: result.profileId,
     });
   });
 
