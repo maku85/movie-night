@@ -1,16 +1,35 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { createdAt, id, timestamptz, updatedAt } from "./columns";
 import { memberRole } from "./enums";
 
-export const profiles = pgTable("profiles", {
-  id: id(),
-  authUserId: text("auth_user_id").notNull().unique(),
-  displayName: varchar("display_name", { length: 80 }).notNull(),
-  avatarUrl: text("avatar_url"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const profiles = pgTable(
+  "profiles",
+  {
+    id: id(),
+    authUserId: text("auth_user_id").notNull().unique(),
+    // The name used to sign in, lowercase and unique. Null only for an account that predates
+    // usernames and has not been migrated yet.
+    username: varchar("username", { length: 20 }).unique(),
+    // The address the sign-in provider knows the account by: synthetic for new accounts, the
+    // original email for older ones.
+    authEmail: text("auth_email"),
+    displayName: varchar("display_name", { length: 80 }).notNull(),
+    avatarUrl: text("avatar_url"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("profiles_username_lowercase", sql`${t.username} = lower(${t.username})`)],
+);
 
 export const groups = pgTable(
   "groups",

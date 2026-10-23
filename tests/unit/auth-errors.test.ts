@@ -15,12 +15,14 @@ const exists = {
 const tooMany = { status: 429 };
 
 describe("authErrorMessage", () => {
-  it("does not reveal whether the email or the password was wrong", () => {
-    expect(authErrorMessage(wrongPassword, "sign-in")).toBe("Email o password non corretti.");
+  it("does not reveal whether the username or the password was wrong", () => {
+    expect(authErrorMessage(wrongPassword, "sign-in")).toBe("Nome utente o password non corretti.");
   });
 
-  it("says when an email is already registered", () => {
-    expect(authErrorMessage(exists, "sign-up")).toBe("Esiste già un account con questa email.");
+  it("says when a username is already taken", () => {
+    expect(authErrorMessage(exists, "sign-up")).toBe(
+      "Questo nome utente è già in uso. Scegline un altro.",
+    );
   });
 
   it("reports rate limiting instead of a wrong password", () => {

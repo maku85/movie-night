@@ -27,7 +27,7 @@ test.describe("signed out", () => {
   }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1, name: "Accedi" })).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Nome utente")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
     await page.getByRole("link", { name: "Registrati" }).click();
     await expect(page).toHaveURL(/\/register$/);
@@ -39,14 +39,23 @@ test.describe("signed out", () => {
   test("the sign-in form validates before sending anything", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Accedi" }).click();
-    await expect(page.getByText("Inserisci un indirizzo email valido.")).toBeVisible();
+    await expect(page.getByText("Inserisci il nome utente.")).toBeVisible();
     await expect(page.getByText("Inserisci la password.")).toBeVisible();
+  });
+
+  test("the registration form checks the username", async ({ page }) => {
+    await page.goto("/register");
+    await page.getByLabel("Nome utente").fill("a b");
+    await page.getByLabel("Nome visibile").fill("Anna");
+    await page.getByLabel("Password").fill("password-lunga");
+    await page.getByRole("button", { name: "Crea account" }).click();
+    await expect(page.getByText(/Il nome utente deve avere da 3 a 20 caratteri/)).toBeVisible();
   });
 
   test("the registration form checks the password length", async ({ page }) => {
     await page.goto("/register");
-    await page.getByLabel("Nome").fill("Anna");
-    await page.getByLabel("Email").fill("anna@example.com");
+    await page.getByLabel("Nome utente").fill("anna");
+    await page.getByLabel("Nome visibile").fill("Anna");
     await page.getByLabel("Password").fill("short");
     await page.getByRole("button", { name: "Crea account" }).click();
     await expect(page.getByText("La password deve avere almeno 8 caratteri.")).toBeVisible();

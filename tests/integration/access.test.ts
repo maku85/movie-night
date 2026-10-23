@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { usernameToEmail } from "@/lib/auth/username";
 import { profiles } from "@/lib/db/schema";
 import { type AuthUser, resolveAccess } from "@/services/access-service";
 import { addMemberProfile, createGroup, resetDb, setupGroup } from "./helpers";
@@ -16,6 +17,19 @@ const user = (overrides: Partial<AuthUser> = {}): AuthUser => ({
   email: "anna@example.com",
   image: null,
   ...overrides,
+});
+
+describe("resolveAccess: usernames", () => {
+  it("takes the username from a synthetic address and remembers the sign-in address", async () => {
+    const email = usernameToEmail("anna_92");
+    const { profile } = await resolveAccess(db, user({ email }));
+    expect(profile).toMatchObject({ username: "anna_92", authEmail: email });
+  });
+
+  it("leaves the username empty for an account with a real email", async () => {
+    const { profile } = await resolveAccess(db, user({ email: "anna@example.com" }));
+    expect(profile).toMatchObject({ username: null, authEmail: "anna@example.com" });
+  });
 });
 
 describe("resolveAccess", () => {

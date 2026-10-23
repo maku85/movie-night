@@ -89,7 +89,8 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
               label={preview.recovery ? "Recupera l'accesso" : "Unisciti al gruppo"}
             />
             <p className="text-muted-foreground text-sm">
-              Hai effettuato l'accesso come {current.user.email}. Non sei tu?
+              Hai effettuato l'accesso come {current.access.profile.username ?? current.user.email}.
+              Non sei tu?
             </p>
             <SignOutButton />
           </div>

@@ -273,18 +273,28 @@ async function recoverMembership(
   }
 
   const [accepting] = await tx
-    .select({ authUserId: profiles.authUserId })
+    .select({
+      authUserId: profiles.authUserId,
+      username: profiles.username,
+      authEmail: profiles.authEmail,
+    })
     .from(profiles)
     .where(eq(profiles.id, acceptingProfileId))
     .limit(1);
 
+  // The retired profile gives up the username first: it is unique and the member takes it over,
+  // so the new sign-in keeps working under the name it was created with.
   await tx
     .update(profiles)
-    .set({ authUserId: `retired:${acceptingProfileId}` })
+    .set({ authUserId: `retired:${acceptingProfileId}`, username: null, authEmail: null })
     .where(eq(profiles.id, acceptingProfileId));
   await tx
     .update(profiles)
-    .set({ authUserId: accepting.authUserId })
+    .set({
+      authUserId: accepting.authUserId,
+      username: accepting.username,
+      authEmail: accepting.authEmail,
+    })
     .where(eq(profiles.id, target.profileId));
   await tx.update(invitations).set({ consumedAt: now }).where(eq(invitations.id, invitation.id));
   await recordAudit(tx, {

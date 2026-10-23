@@ -24,7 +24,9 @@ export default async function ProfilePage() {
           <MemberAvatar name={access.profile.displayName} size="lg" />
           <div className="min-w-0 space-y-1">
             <p className="text-section truncate">{access.profile.displayName}</p>
-            <p className="text-muted-foreground truncate text-sm">{user.email}</p>
+            <p className="text-muted-foreground truncate text-sm">
+              {access.profile.username ? `@${access.profile.username}` : user.email}
+            </p>
             <Badge variant="secondary">{isAdmin ? "Amministratore" : "Membro"}</Badge>
           </div>
         </section>

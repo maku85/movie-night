@@ -393,6 +393,28 @@ describe("recovery invitations", () => {
     expect(actions).not.toContain("member.joined");
   });
 
+  it("moves the username and sign-in address of the new account onto the member", async () => {
+    const { lost, recovery, newAccount } = await setupRecovery();
+    await db
+      .update(profiles)
+      .set({ username: "marco", authEmail: "marco@example.com" })
+      .where(eq(profiles.id, lost.profile.id));
+    await db
+      .update(profiles)
+      .set({ username: "marco2", authEmail: "marco2@utenti.movie-night.invalid" })
+      .where(eq(profiles.id, newAccount.id));
+
+    await acceptInvitation(db, { token: recovery.token, profileId: newAccount.id });
+
+    const [recovered] = await db.select().from(profiles).where(eq(profiles.id, lost.profile.id));
+    expect(recovered).toMatchObject({
+      username: "marco2",
+      authEmail: "marco2@utenti.movie-night.invalid",
+    });
+    const [retired] = await db.select().from(profiles).where(eq(profiles.id, newAccount.id));
+    expect(retired).toMatchObject({ username: null, authEmail: null });
+  });
+
   it("works even when the new sign-in is a former member with history", async () => {
     const { groupId, lost, recovery } = await setupRecovery();
     const former = await addMemberProfile(db, groupId, "MEMBER", "Former");

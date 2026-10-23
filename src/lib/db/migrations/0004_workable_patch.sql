@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_username_lowercase" CHECK ("profiles"."username" = lower("profiles"."username"));

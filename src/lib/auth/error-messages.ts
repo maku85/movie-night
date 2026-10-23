@@ -1,3 +1,5 @@
+export const USERNAME_TAKEN_MESSAGE = "Questo nome utente è già in uso. Scegline un altro.";
+
 type AuthFailure = { status?: number; code?: string; message?: string };
 
 /** Italian message for a failed sign-in or sign-up, from the Neon Auth error. */
@@ -9,10 +11,10 @@ export function authErrorMessage(error: AuthFailure, action: "sign-in" | "sign-u
     return "Il servizio di accesso non è disponibile. Riprova più tardi.";
   }
   if (action === "sign-in") {
-    return "Email o password non corretti.";
+    return "Nome utente o password non corretti.";
   }
   if (/exist|already|taken/i.test(`${error.code ?? ""} ${error.message ?? ""}`)) {
-    return "Esiste già un account con questa email.";
+    return USERNAME_TAKEN_MESSAGE;
   }
   return "Registrazione non riuscita. Controlla i dati e riprova.";
 }

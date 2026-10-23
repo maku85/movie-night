@@ -10,7 +10,7 @@ const PAGES = ["/login", "/register", `/invite/${"y".repeat(43)}`];
 test("the page under test is styled", async ({ page }) => {
   await page.goto("/login", { waitUntil: "networkidle" });
   const styles = (await page.evaluate(`(() => {
-    const field = document.querySelector("input#email");
+    const field = document.querySelector("input#username");
     return {
       body: getComputedStyle(document.body).backgroundColor,
       fieldBorder: field ? getComputedStyle(field).borderTopWidth : null,
@@ -61,7 +61,7 @@ test("the edge of a text field stands out at least 3:1 from what is around it (W
   page,
 }) => {
   await page.goto("/login", { waitUntil: "networkidle" });
-  for (const selector of ["input#email", "input#password"]) {
+  for (const selector of ["input#username", "input#password"]) {
     const ratio = (await page.evaluate(
       `(${BORDER_CONTRAST})(${JSON.stringify(selector)})`,
     )) as number;

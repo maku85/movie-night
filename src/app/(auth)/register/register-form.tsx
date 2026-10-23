@@ -15,7 +15,7 @@ export function RegisterForm({ next }: { next: string | null }) {
   const [pending, startTransition] = useTransition();
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { username: "", name: "", password: "" },
   });
   const { errors } = form.formState;
 
@@ -32,23 +32,35 @@ export function RegisterForm({ next }: { next: string | null }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FormError message={serverError} />
-      <Field id="name" label="Nome" error={errors.name?.message} hint="Così ti vedranno gli altri.">
+      <Field
+        id="username"
+        label="Nome utente"
+        error={errors.username?.message}
+        hint="Con questo accedi. Da 3 a 20 caratteri: lettere, numeri o _."
+      >
+        <Input
+          id="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={!!errors.username}
+          aria-describedby={errors.username ? "username-error" : undefined}
+          {...form.register("username")}
+        />
+      </Field>
+      <Field
+        id="name"
+        label="Nome visibile"
+        error={errors.name?.message}
+        hint="Così ti vedranno gli altri."
+      >
         <Input
           id="name"
           autoComplete="name"
           aria-invalid={!!errors.name}
           aria-describedby={errors.name ? "name-error" : undefined}
           {...form.register("name")}
-        />
-      </Field>
-      <Field id="email" label="Email" error={errors.email?.message}>
-        <Input
-          id="email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "email-error" : undefined}
-          {...form.register("email")}
         />
       </Field>
       <Field

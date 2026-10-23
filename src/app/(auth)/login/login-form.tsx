@@ -15,7 +15,7 @@ export function LoginForm({ next }: { next: string | null }) {
   const [pending, startTransition] = useTransition();
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { username: "", password: "" },
   });
   const { errors } = form.formState;
 
@@ -32,14 +32,16 @@ export function LoginForm({ next }: { next: string | null }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FormError message={serverError} />
-      <Field id="email" label="Email" error={errors.email?.message}>
+      <Field id="username" label="Nome utente" error={errors.username?.message}>
         <Input
-          id="email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "email-error" : undefined}
-          {...form.register("email")}
+          id="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={!!errors.username}
+          aria-describedby={errors.username ? "username-error" : undefined}
+          {...form.register("username")}
         />
       </Field>
       <Field id="password" label="Password" error={errors.password?.message}>

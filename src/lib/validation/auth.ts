@@ -1,13 +1,23 @@
 import { z } from "zod";
+import { USERNAME_PATTERN } from "@/lib/auth/username";
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    USERNAME_PATTERN,
+    "Il nome utente deve avere da 3 a 20 caratteri: lettere, numeri o trattino basso.",
+  );
 
 export const signInSchema = z.object({
-  email: z.email("Inserisci un indirizzo email valido."),
+  username: z.string().trim().toLowerCase().min(1, "Inserisci il nome utente."),
   password: z.string().min(1, "Inserisci la password."),
 });
 
 export const signUpSchema = z.object({
+  username: usernameSchema,
   name: z.string().trim().min(1, "Inserisci il tuo nome.").max(80, "Massimo 80 caratteri."),
-  email: z.email("Inserisci un indirizzo email valido."),
   password: z
     .string()
     .min(8, "La password deve avere almeno 8 caratteri.")

@@ -22,6 +22,20 @@
       "when": 1792779197748,
       "tag": "0002_wakeful_odin",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792780630832,
+      "tag": "0003_magenta_the_leader",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792791674697,
+      "tag": "0004_workable_patch",
+      "breakpoints": true
     }
   ]
 }

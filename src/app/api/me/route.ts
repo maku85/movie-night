@@ -7,13 +7,13 @@ import { updateDisplayName } from "@/services/profile-service";
 export const dynamic = "force-dynamic";
 
 function body(current: Awaited<ReturnType<typeof requireSignedInApi>>) {
-  const { access, user } = current;
+  const { access } = current;
   return {
     profile: {
       id: access.profile.id,
       displayName: access.profile.displayName,
       avatarUrl: access.profile.avatarUrl,
-      email: user.email,
+      username: access.profile.username,
     },
     membership:
       access.status === "member"

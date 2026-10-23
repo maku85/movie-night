@@ -9,9 +9,9 @@ test("with reduced motion the page is fully shown and usable straight away", asy
   const opacity = await page.locator("main").evaluate((el) => Number(getComputedStyle(el).opacity));
   expect(opacity).toBe(1);
 
-  const email = page.getByLabel("Email");
-  await email.fill("a@example.com");
-  await expect(email).toHaveValue("a@example.com");
+  const username = page.getByLabel("Nome utente");
+  await username.fill("anna");
+  await expect(username).toHaveValue("anna");
 
   const running = await page.evaluate(
     () => document.getAnimations().filter((a) => a.playState === "running").length,
