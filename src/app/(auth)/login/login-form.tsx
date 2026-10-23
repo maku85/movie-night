@@ -52,8 +52,8 @@ export function LoginForm({ next }: { next: string | null }) {
           {...form.register("password")}
         />
       </Field>
-      <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Accesso in corso…" : "Accedi"}
+      <Button type="submit" size="lg" className="w-full" pending={pending}>
+        Accedi
       </Button>
       <p className="text-muted-foreground text-center text-sm">
         Non hai un account?{" "}

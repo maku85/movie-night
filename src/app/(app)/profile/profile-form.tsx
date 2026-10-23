@@ -49,8 +49,8 @@ export function ProfileForm({ displayName }: { displayName: string }) {
         />
       </Field>
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Salvataggio…" : "Salva"}
+        <Button type="submit" pending={pending}>
+          Salva
         </Button>
         {saved ? (
           <span role="status" className="text-muted-foreground text-sm">

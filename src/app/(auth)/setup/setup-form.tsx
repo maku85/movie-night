@@ -55,8 +55,8 @@ export function SetupForm({ defaultName }: { defaultName: string }) {
           {...form.register("secret")}
         />
       </Field>
-      <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Creazione in corso…" : "Crea il gruppo"}
+      <Button type="submit" size="lg" className="w-full" pending={pending}>
+        Crea il gruppo
       </Button>
     </form>
   );

@@ -92,8 +92,8 @@ export function AdminAction({
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-3" noValidate>
         {children}
-        <Button disabled={busy} type="submit">
-          {busy ? "Salvataggio…" : label}
+        <Button pending={busy} type="submit">
+          {label}
         </Button>
         {Object.entries(form.formState.errors).map(([field, fieldError]) => (
           <p key={field} role="alert" className="text-destructive text-sm">

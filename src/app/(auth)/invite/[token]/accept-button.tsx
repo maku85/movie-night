@@ -15,7 +15,7 @@ export function AcceptButton({ token }: { token: string }) {
       <Button
         type="button"
         className="w-full"
-        disabled={pending}
+        pending={pending}
         onClick={() =>
           startTransition(async () => {
             const result = await acceptInviteAction(token);
@@ -25,7 +25,7 @@ export function AcceptButton({ token }: { token: string }) {
           })
         }
       >
-        {pending ? "Un attimo…" : "Unisciti al gruppo"}
+        Unisciti al gruppo
       </Button>
     </div>
   );

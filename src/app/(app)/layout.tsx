@@ -8,7 +8,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const access = await requireMember();
   return (
     <>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">{children}</main>
+      <main className="animate-page-in mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
+        {children}
+      </main>
       <BottomNav showAdmin={access.role === "ADMIN"} />
     </>
   );

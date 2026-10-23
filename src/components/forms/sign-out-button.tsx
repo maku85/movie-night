@@ -10,10 +10,10 @@ export function SignOutButton() {
     <Button
       type="button"
       variant="outline"
-      disabled={pending}
+      pending={pending}
       onClick={() => startTransition(() => signOutAction())}
     >
-      {pending ? "Uscita in corso…" : "Esci"}
+      Esci
     </Button>
   );
 }

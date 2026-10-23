@@ -1,28 +1,25 @@
-import { Badge } from "@/components/ui/badge";
+import { Ban, CheckCheck, CircleHelp, Clapperboard, type LucideIcon } from "lucide-react";
+import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import type { Availability } from "@/lib/tmdb/eligibility";
 
-const LABELS: Record<Exclude<Availability, "ELIGIBLE">, string> = {
-  NOT_AVAILABLE: "Non disponibile sui tuoi servizi",
-  UNKNOWN: "Disponibilità non verificabile",
-  WATCHED: "Già visto dal gruppo",
-  ACTIVE: "Film della settimana",
+type Ineligible = Exclude<Availability, "ELIGIBLE">;
+
+const STATES: Record<Ineligible, { label: string; tone: StatusTone; icon: LucideIcon }> = {
+  NOT_AVAILABLE: { label: "Non disponibile sui tuoi servizi", tone: "neutral", icon: Ban },
+  UNKNOWN: { label: "Disponibilità non verificabile", tone: "neutral", icon: CircleHelp },
+  WATCHED: { label: "Già visto dal gruppo", tone: "success", icon: CheckCheck },
+  ACTIVE: { label: "Film della settimana", tone: "info", icon: Clapperboard },
 };
 
-export function availabilityLabel(availability: Exclude<Availability, "ELIGIBLE">): string {
-  return LABELS[availability];
+export function availabilityLabel(availability: Ineligible): string {
+  return STATES[availability].label;
 }
 
-export function AvailabilityStatus({
-  availability,
-}: {
-  availability: Exclude<Availability, "ELIGIBLE">;
-}) {
+export function AvailabilityStatus({ availability }: { availability: Ineligible }) {
+  const { label, tone, icon } = STATES[availability];
   return (
-    <Badge
-      variant={availability === "ACTIVE" ? "default" : "secondary"}
-      className="h-auto whitespace-normal"
-    >
-      {LABELS[availability]}
-    </Badge>
+    <StatusBadge tone={tone} icon={icon}>
+      {label}
+    </StatusBadge>
   );
 }

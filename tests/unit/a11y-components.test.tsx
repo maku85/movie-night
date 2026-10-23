@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/catalog",
 }));
 
-import { Clapperboard } from "lucide-react";
+import { CalendarClock, Clapperboard } from "lucide-react";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -36,6 +36,8 @@ import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
 
@@ -182,6 +184,25 @@ describe("shared building blocks", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
+  });
+
+  it("status badges and a pending button keep their text for assistive technology", async () => {
+    const page = (
+      <>
+        <StatusBadge tone="success" icon={Clapperboard}>
+          Già visto
+        </StatusBadge>
+        <StatusBadge tone="warning" icon={CalendarClock}>
+          Posticipata
+        </StatusBadge>
+        <Button pending>Accedi</Button>
+        <Button size="sm" variant="outline">
+          Annulla
+        </Button>
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    expect(renderToStaticMarkup(<Button pending>Accedi</Button>)).toContain("Accedi");
   });
 
   it("navigation has names for every item, as a member and as an admin", async () => {

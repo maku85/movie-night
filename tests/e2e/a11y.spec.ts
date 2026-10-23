@@ -68,3 +68,19 @@ test("the edge of a text field stands out at least 3:1 from what is around it (W
     expect(ratio, selector).toBeGreaterThanOrEqual(3);
   }
 });
+
+test("buttons are at least 44 px tall, except small ones whose touch area is extended", async ({
+  page,
+}) => {
+  for (const path of PAGES) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const heights = (await page.evaluate(`(() =>
+      [...document.querySelectorAll('button[data-slot="button"]')]
+        .filter((el) => el.dataset.size !== "sm" && el.dataset.size !== "icon-sm" && el.getClientRects().length > 0)
+        .map((el) => [el.textContent, el.getBoundingClientRect().height])
+    )()`)) as [string, number][];
+    for (const [label, height] of heights) {
+      expect(height, `${path}: "${label}"`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

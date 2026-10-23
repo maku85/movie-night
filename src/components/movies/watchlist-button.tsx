@@ -7,7 +7,7 @@ import { addToWatchlistAction, removeFromWatchlistAction } from "@/app/(app)/wat
 import { Button } from "@/components/ui/button";
 
 // Long labels wrap inside narrow cards (two columns on a 360 px phone) instead of overflowing.
-const WRAPPING = "h-auto min-h-7 max-w-full py-1 text-left whitespace-normal";
+const WRAPPING = "h-auto min-h-9 max-w-full py-1.5 text-left whitespace-normal";
 
 /** Adds or removes the signed-in member's own proposal. */
 export function WatchlistButton({
@@ -45,22 +45,22 @@ export function WatchlistButton({
           size={size}
           variant="outline"
           className={WRAPPING}
-          disabled={pending}
+          pending={pending}
           onClick={() => run(() => removeFromWatchlistAction(movieId))}
         >
           <Check aria-hidden className="size-4" />
-          {pending ? "Un attimo…" : "Nella tua lista · Rimuovi"}
+          Nella tua lista · Rimuovi
         </Button>
       ) : (
         <Button
           type="button"
           size={size}
           className={WRAPPING}
-          disabled={pending}
+          pending={pending}
           onClick={() => run(() => addToWatchlistAction(tmdbId))}
         >
           <Plus aria-hidden className="size-4" />
-          {pending ? "Un attimo…" : "Aggiungi alla mia lista"}
+          Aggiungi alla mia lista
         </Button>
       )}
       {error ? (

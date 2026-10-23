@@ -1,4 +1,4 @@
-import { Clapperboard } from "lucide-react";
+import { CalendarClock, Clapperboard } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -7,6 +7,7 @@ import { MoviePoster } from "@/components/movies/movie-poster";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear, screeningDateLabel } from "@/lib/format";
@@ -57,16 +58,25 @@ export default async function HomePage() {
                   .join(" · ")}
               </p>
             </div>
-            <p className="font-medium">{screeningDateLabel(home.screening.scheduledFor)}</p>
-            <p className="text-muted-foreground text-sm">
-              {home.screening.status === "POSTPONED"
-                ? "Proiezione posticipata"
-                : "Film selezionato"}{" "}
-              ·{" "}
-              {home.screening.selectionSource === "ADMIN"
-                ? `Scelto da ${home.screening.selectedByName ?? "un amministratore"}`
-                : "Estratto a sorte"}
+            <p className="font-medium tabular-nums">
+              {screeningDateLabel(home.screening.scheduledFor)}
             </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {home.screening.status === "POSTPONED" ? (
+                <StatusBadge tone="warning" icon={CalendarClock}>
+                  Proiezione posticipata
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="info" icon={Clapperboard}>
+                  Film selezionato
+                </StatusBadge>
+              )}
+              <span className="text-muted-foreground text-meta">
+                {home.screening.selectionSource === "ADMIN"
+                  ? `Scelto da ${home.screening.selectedByName ?? "un amministratore"}`
+                  : "Estratto a sorte"}
+              </span>
+            </div>
             {home.screening.movie.genres.length > 0 && (
               <ul aria-label="Generi" className="flex flex-wrap gap-1.5">
                 {home.screening.movie.genres.map((genre) => (

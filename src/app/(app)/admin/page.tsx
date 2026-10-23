@@ -1,9 +1,18 @@
-import { ArrowRight, ClipboardList, Film, Settings2, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  Clapperboard,
+  ClipboardList,
+  Film,
+  Settings2,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { getAdminOverview } from "@/services/overview-service";
@@ -55,10 +64,18 @@ export default async function AdminPage() {
       <section className="mt-6 rounded-xl border p-4">
         <h2 className="font-semibold">Proiezione attiva</h2>
         {overview.currentScreening ? (
-          <p className="mt-2">
-            {overview.currentScreening.title} ·{" "}
-            {overview.currentScreening.status === "POSTPONED" ? "posticipata" : "selezionata"}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p>{overview.currentScreening.title}</p>
+            {overview.currentScreening.status === "POSTPONED" ? (
+              <StatusBadge tone="warning" icon={CalendarClock}>
+                Posticipata
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="info" icon={Clapperboard}>
+                Selezionata
+              </StatusBadge>
+            )}
+          </div>
         ) : (
           <p className="text-muted-foreground mt-2 text-sm">Nessun film selezionato.</p>
         )}

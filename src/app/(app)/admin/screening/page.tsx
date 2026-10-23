@@ -1,9 +1,11 @@
+import { CalendarClock, Clapperboard } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
@@ -26,9 +28,15 @@ export default async function AdminScreeningPage() {
       {screening ? (
         <>
           <Card className="mb-5 p-5">
-            <p className="text-muted-foreground text-sm">
-              {screening.status === "POSTPONED" ? "Posticipata" : "Selezionata"}
-            </p>
+            {screening.status === "POSTPONED" ? (
+              <StatusBadge tone="warning" icon={CalendarClock}>
+                Posticipata
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="info" icon={Clapperboard}>
+                Selezionata
+              </StatusBadge>
+            )}
             <h2 className="mt-1 text-xl font-semibold">{screening.title}</h2>
             <p className="mt-2 text-sm">
               {screening.scheduledFor

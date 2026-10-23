@@ -66,8 +66,8 @@ export function RegisterForm({ next }: { next: string | null }) {
           {...form.register("password")}
         />
       </Field>
-      <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Registrazione in corso…" : "Crea account"}
+      <Button type="submit" size="lg" className="w-full" pending={pending}>
+        Crea account
       </Button>
       <p className="text-muted-foreground text-center text-sm">
         Hai già un account?{" "}
