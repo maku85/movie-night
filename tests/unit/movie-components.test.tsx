@@ -17,6 +17,7 @@ import { OtherServices, otherServiceNames } from "@/components/movies/other-serv
 import { Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
+import { showsTmdbData } from "@/components/movies/tmdb-footer";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
@@ -255,6 +256,27 @@ describe("TmdbAttribution", () => {
     expect(out).toContain("JustWatch");
     expect(out).toContain("https://www.themoviedb.org");
   });
+});
+
+describe("showsTmdbData", () => {
+  it.each([
+    "/",
+    "/catalog",
+    "/watchlist",
+    "/history",
+    "/movies/687163",
+    "/admin/providers",
+    "/admin/selections",
+  ])("credits TMDB on %s", (path) => expect(showsTmdbData(path)).toBe(true));
+
+  it.each([
+    "/profile",
+    "/admin",
+    "/admin/members",
+    "/admin/invitations",
+    "/admin/settings",
+    "/admin/audit",
+  ])("stays off %s", (path) => expect(showsTmdbData(path)).toBe(false));
 });
 
 describe("WatchlistRow", () => {
