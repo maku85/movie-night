@@ -34,6 +34,8 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   originalTitle: "Interstellar",
   overview: "",
   fallbackOverview: null,
+  directors: [],
+  cast: [],
   releaseDate: "2014-11-04",
   posterPath: "/poster.jpg",
   backdropPath: null,
@@ -79,12 +81,33 @@ describe("MovieCard", () => {
     );
     expect(out).toContain("Un gruppo di esploratori attraversa un cunicolo.");
     // Hidden in the grid, shown by the list view's data attribute.
-    expect(out).toMatch(/hidden[^"]*group-data-\[catalog-view=list\]\/catalog:line-clamp-3/);
+    expect(out).toMatch(/hidden[^"]*group-data-\[catalog-view=list\]\/catalog:block/);
     expect(out.match(/<a /g)).toHaveLength(1);
     expect(out).toContain("after:inset-0");
     expect(
       html(<MovieCard item={item({ overview: "" })} directory={directory} viewerProfileId="me" />),
     ).toContain("Trama non disponibile.");
+  });
+
+  it("lists the director and the main cast for the list view, and leaves them out when unknown", () => {
+    const out = html(
+      <MovieCard
+        item={item({
+          directors: ["Christopher Nolan"],
+          cast: ["Matthew McConaughey", "Anne Hathaway", "Jessica Chastain"],
+        })}
+        directory={directory}
+        viewerProfileId="me"
+      />,
+    );
+    expect(out).toContain("Christopher Nolan");
+    expect(out).toContain("Matthew McConaughey, Anne Hathaway e Jessica Chastain");
+    expect(out).toContain("Regia");
+    expect(out).toContain("Cast principale");
+
+    const bare = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
+    expect(bare).not.toContain("Regia");
+    expect(bare).not.toContain("Cast principale");
   });
 
   it("falls back to the English plot, marked as English, and then to a notice", () => {
@@ -97,7 +120,6 @@ describe("MovieCard", () => {
     );
     expect(english).toContain('lang="en"');
     expect(english).toContain("After losing their child.");
-    expect(english).toContain("(in inglese)");
 
     const none = html(
       <MovieCard item={item({ overview: "" })} directory={directory} viewerProfileId="me" />,

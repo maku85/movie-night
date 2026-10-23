@@ -27,6 +27,9 @@ export type CatalogItem = MovieSummary & {
   runtimeMinutes: number | null;
   /** The English plot, when TMDB has no Italian one. */
   fallbackOverview: string | null;
+  /** The directors and the first billed actors, for the list view; empty until the details are known. */
+  directors: string[];
+  cast: string[];
 };
 
 export type CatalogPage = {
@@ -42,6 +45,8 @@ export type CatalogPage = {
 };
 
 const DETAILS_CONCURRENCY = 6;
+const MAX_LISTED_DIRECTORS = 2;
+const MAX_LISTED_CAST = 3;
 // TMDB shows no page beyond the 500th.
 const TMDB_MAX_PAGE = 500;
 // Browsing drops what the group's own check rules out, often a third of a TMDB page or more, which
@@ -196,6 +201,8 @@ export async function browseCatalog(
             proposers: proposers.get(row.id) ?? [],
             runtimeMinutes: row.runtimeMinutes,
             fallbackOverview: row.extras?.fallbackOverview ?? null,
+            directors: row.extras?.directors.slice(0, MAX_LISTED_DIRECTORS) ?? [],
+            cast: row.extras?.cast.slice(0, MAX_LISTED_CAST).map((member) => member.name) ?? [],
           },
         ]
       : [];

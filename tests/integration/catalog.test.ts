@@ -92,6 +92,34 @@ describe("browseCatalog: search", () => {
     expect(page.items.every((item) => item.runtimeMinutes === null)).toBe(true);
   });
 
+  it("carries the director and the first billed actors once the details are known", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    const input = { groupId, query: "dune comedy", page: 1 };
+    await browseCatalog(db, tmdb.client, input, { now: NOW });
+    await db
+      .update(movies)
+      .set({
+        extras: {
+          tagline: null,
+          voteAverage: null,
+          voteCount: 0,
+          originalLanguage: null,
+          countries: [],
+          directors: ["A", "B", "C"],
+          writers: [],
+          cast: ["1", "2", "3", "4", "5"].map((name) => ({ name, character: null })),
+          trailerKey: null,
+          fallbackOverview: null,
+        },
+      })
+      .where(eq(movies.tmdbId, 3));
+
+    const [item] = (await browseCatalog(db, tmdb.client, input, { now: NOW })).items;
+    expect(item.directors).toEqual(["A", "B"]);
+    expect(item.cast).toEqual(["1", "2", "3"]);
+  });
+
   it("counts rentals only when the group enabled them", async () => {
     const { groupId } = await setup([NETFLIX]);
     await db

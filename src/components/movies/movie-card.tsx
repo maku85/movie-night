@@ -4,6 +4,7 @@ import { AvatarStack } from "@/components/ui/member-avatar";
 import {
   formatRuntime,
   formatVote,
+  joinNames,
   plotOf,
   proposersLabel,
   proposersSummary,
@@ -12,6 +13,7 @@ import {
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
 import { AvailabilityStatus } from "./availability-status";
+import { ClampedPlot } from "./clamped-plot";
 import { MoviePoster } from "./movie-poster";
 import { ProviderBadges } from "./provider-badges";
 import { WatchlistButton } from "./watchlist-button";
@@ -86,16 +88,35 @@ export function MovieCard({
           </h2>
           <p className="text-muted-foreground text-meta h-5 truncate tabular-nums">{meta}</p>
         </div>
-        <p className="text-muted-foreground hidden px-0.5 text-sm group-data-[catalog-view=list]/catalog:line-clamp-3 sm:group-data-[catalog-view=list]/catalog:line-clamp-4">
+        <div className="text-muted-foreground hidden space-y-1.5 px-0.5 group-data-[catalog-view=list]/catalog:block">
+          {item.directors.length > 0 || item.cast.length > 0 ? (
+            <dl className="space-y-0.5 text-sm">
+              {item.directors.length > 0 ? (
+                <div>
+                  <dt className="sr-only">Regia</dt>
+                  <dd>
+                    <span aria-hidden>Regia: </span>
+                    <span className="text-foreground">{joinNames(item.directors)}</span>
+                  </dd>
+                </div>
+              ) : null}
+              {item.cast.length > 0 ? (
+                <div>
+                  <dt className="sr-only">Cast principale</dt>
+                  <dd>
+                    <span aria-hidden>Con: </span>
+                    <span className="text-foreground">{joinNames(item.cast)}</span>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
           {plot ? (
-            <>
-              <span lang={plot.english ? "en" : undefined}>{plot.text}</span>
-              {plot.english ? <span className="italic"> (in inglese)</span> : null}
-            </>
+            <ClampedPlot text={plot.text} english={plot.english} />
           ) : (
-            "Trama non disponibile."
+            <p className="text-sm">Trama non disponibile.</p>
           )}
-        </p>
+        </div>
         <div className="flex items-start px-0.5 empty:hidden">
           {item.availability === "ELIGIBLE" ? (
             <ProviderBadges offers={item.offers} directory={directory} />
