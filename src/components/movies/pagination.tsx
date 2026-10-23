@@ -43,6 +43,7 @@ export function PageNav({
       {page > 1 ? (
         <Link
           href={hrefFor(page - 1)}
+          prefetch={false}
           className={buttonVariants({ variant: "outline", className: "justify-self-start" })}
         >
           <ChevronLeft aria-hidden />
@@ -57,6 +58,7 @@ export function PageNav({
       {page < totalPages ? (
         <Link
           href={hrefFor(page + 1)}
+          prefetch={false}
           className={buttonVariants({ variant: "outline", className: "justify-self-end" })}
         >
           Successiva

@@ -15,6 +15,13 @@ const VARIANTS = {
 
 const variantSchema = z.enum(["192", "512", "maskable-512", "apple"]);
 
+// Rendered once at build time instead of on every request.
+export const dynamic = "force-static";
+
+export function generateStaticParams() {
+  return variantSchema.options.map((size) => ({ size }));
+}
+
 const MOON = "M393 124.4A190 190 0 1 0 393 387.6A150 150 0 1 1 393 124.4z";
 
 /** Same artwork as `public/icons/icon.svg`; `scale` keeps the moon inside the maskable safe zone. */
