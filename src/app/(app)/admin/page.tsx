@@ -4,6 +4,7 @@ import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-
 import { PageHeader } from "@/components/layout/page-header";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { memberCountLabel } from "@/lib/format";
 import { getAdminOverview } from "@/services/overview-service";
 
 export const metadata: Metadata = { title: "Amministrazione" };
@@ -20,7 +21,7 @@ export default async function AdminPage() {
           {
             href: "/admin/members",
             title: "Membri",
-            status: `${overview.memberCount} membri · ${overview.adminCount} admin`,
+            status: `${memberCountLabel(overview.memberCount)} ·${overview.adminCount} admin`,
             icon: Users,
           },
           {

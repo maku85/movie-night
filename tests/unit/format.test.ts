@@ -5,6 +5,7 @@ import {
   initialsOf,
   isUpcoming,
   joinNames,
+  memberCountLabel,
   proposersLabel,
   releaseYear,
   ticketParts,
@@ -101,5 +102,13 @@ describe("initialsOf", () => {
     ["", "?"],
   ])("%j gives %j", (name, initials) => {
     expect(initialsOf(name)).toBe(initials);
+  });
+});
+
+describe("memberCountLabel", () => {
+  it("uses the singular for one member", () => {
+    expect(memberCountLabel(1)).toBe("1 membro");
+    expect(memberCountLabel(0)).toBe("0 membri");
+    expect(memberCountLabel(12)).toBe("12 membri");
   });
 });

@@ -113,3 +113,8 @@ export const WEEKDAYS = [
   "Sabato",
   "Domenica",
 ] as const;
+
+/** `1 membro`, `3 membri`. */
+export function memberCountLabel(count: number): string {
+  return count === 1 ? "1 membro" : `${count} membri`;
+}
