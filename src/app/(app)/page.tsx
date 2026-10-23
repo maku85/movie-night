@@ -23,25 +23,27 @@ export default async function HomePage() {
     <>
       <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
       {!home ? (
-        <EmptyState
-          icon={Clapperboard}
-          title="Nessun film selezionato"
-          description={
-            isAdmin
-              ? "Estrai un film dalla lista del gruppo o sceglilo tu."
-              : "Il prossimo film comparirà qui quando un amministratore lo sceglierà. Intanto puoi proporre i tuoi."
-          }
-        >
-          {isAdmin ? (
-            <Link href="/admin/selections" className={buttonVariants({ size: "lg" })}>
-              Estrai o scegli un film
-            </Link>
-          ) : (
-            <Link href="/catalog" className={buttonVariants({ size: "lg" })}>
-              Proponi un film
-            </Link>
-          )}
-        </EmptyState>
+        <div className="max-w-3xl">
+          <EmptyState
+            icon={Clapperboard}
+            title="Nessun film selezionato"
+            description={
+              isAdmin
+                ? "Estrai un film dalla lista del gruppo o sceglilo tu."
+                : "Il prossimo film comparirà qui quando un amministratore lo sceglierà. Intanto puoi proporre i tuoi."
+            }
+          >
+            {isAdmin ? (
+              <Link href="/admin/selections" className={buttonVariants({ size: "lg" })}>
+                Estrai o scegli un film
+              </Link>
+            ) : (
+              <Link href="/catalog" className={buttonVariants({ size: "lg" })}>
+                Proponi un film
+              </Link>
+            )}
+          </EmptyState>
+        </div>
       ) : (
         <ScreeningMovie home={home} viewerProfileId={access.profile.id} isAdmin={isAdmin} />
       )}
@@ -72,6 +74,7 @@ function ScreeningMovie({
         posterPath={movie.posterPath}
         title={screening.title}
         decorativePoster
+        narrow
       >
         <header>
           <h2 className="text-page-title">{screening.title}</h2>

@@ -34,6 +34,7 @@ export function MovieHero({
   decorativePoster = false,
   posterTransitionName,
   aside,
+  narrow = false,
   children,
 }: {
   backdropPath: string | null;
@@ -44,6 +45,8 @@ export function MovieHero({
   posterTransitionName?: string;
   /** Under the poster from 1024 px, so the text beside it stays short; under everything below that. */
   aside?: ReactNode;
+  /** Keeps the content in a reading column while the backdrop still spans the page. */
+  narrow?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -53,6 +56,7 @@ export function MovieHero({
         className={cn(
           "grid gap-4 pt-2 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6 sm:pt-8",
           aside && "lg:grid-cols-[minmax(0,18rem)_1fr]",
+          narrow && "max-w-3xl",
         )}
       >
         <MoviePoster

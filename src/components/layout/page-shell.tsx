@@ -9,7 +9,8 @@ import { markInAppNavigation } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
 // Pages laid out as a grid on desktop get the full width; the others keep a reading column.
-const WIDE_PATHS = new Set(["/catalog", "/watchlist", "/history"]);
+// The Home is wide so its backdrop is centred on the viewport; its content narrows itself.
+const WIDE_PATHS = new Set(["/", "/catalog", "/watchlist", "/history"]);
 
 const isWide = (pathname: string) => WIDE_PATHS.has(pathname) || pathname.startsWith("/movies/");
 
