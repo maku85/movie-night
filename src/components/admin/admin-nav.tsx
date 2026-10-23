@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -20,9 +21,26 @@ export function AdminNav() {
   // /admin/screening renders the same page as /admin/selections.
   const current = pathname === "/admin/screening" ? "/admin/selections" : pathname;
 
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the active pill can sit past the right edge: bring it to the middle of the row.
+  // Scrolls the row only, never the page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the active page changes.
+  useEffect(() => {
+    const row = nav.current;
+    const link = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && link) {
+      row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
+    }
+  }, [current]);
+
   return (
     <div className="relative mb-4">
-      <nav aria-label="Amministrazione" className="flex gap-2 overflow-x-auto pr-8 pb-1">
+      <nav
+        ref={nav}
+        aria-label="Amministrazione"
+        className="relative flex gap-2 overflow-x-auto pr-8 pb-1"
+      >
         {links.map(([href, label]) => {
           const active = current === href;
           return (
