@@ -9,12 +9,13 @@ vi.mock("@/app/(app)/watchlist/actions", () => ({
   removeFromWatchlistAction: vi.fn(),
 }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
+const pathname = vi.hoisted(() => ({ current: "/catalog" }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  usePathname: () => "/catalog",
+  useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
+  usePathname: () => pathname.current,
 }));
 
-import { CalendarClock, Clapperboard } from "lucide-react";
+import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -25,10 +26,18 @@ import {
   AdminTextarea,
 } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-overview";
 import { MovieChooser } from "@/components/admin/movie-chooser";
+import { BackButton } from "@/components/layout/back-button";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  HeaderSkeleton,
+  ListRowsSkeleton,
+  LoadingShell,
+  MovieHeroSkeleton,
+} from "@/components/layout/page-skeletons";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
@@ -205,10 +214,75 @@ describe("shared building blocks", () => {
     expect(renderToStaticMarkup(<Button pending>Accedi</Button>)).toContain("Accedi");
   });
 
-  it("navigation has names for every item, as a member and as an admin", async () => {
-    expect(await violationsOf(<BottomNav showAdmin={false} />)).toEqual([]);
-    expect(await violationsOf(<BottomNav showAdmin />)).toEqual([]);
+  it("navigation has names for every item and marks the current page", async () => {
+    pathname.current = "/catalog";
+    expect(await violationsOf(<BottomNav />)).toEqual([]);
     expect(await violationsOf(<AdminNav />)).toEqual([]);
+    const bar = renderToStaticMarkup(<BottomNav />);
+    expect(bar.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(bar).toMatch(/aria-current="page"[^>]*>.*Catalogo/);
+    expect(bar).not.toContain("Admin");
+
+    pathname.current = "/admin/screening";
+    const admin = renderToStaticMarkup(<AdminNav />);
+    expect(admin.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(admin).toMatch(/aria-current="page"[^>]*>Proiezione/);
+    pathname.current = "/catalog";
+  });
+
+  it("the page header can hold an action with a name", async () => {
+    const page = (
+      <PageHeader
+        title="Film"
+        action={
+          <a href="/admin" aria-label="Amministrazione">
+            <ShieldCheck aria-hidden />
+          </a>
+        }
+      />
+    );
+    expect(await violationsOf(page)).toEqual([]);
+  });
+
+  it("the back button and the admin dashboard have no violations", async () => {
+    const screening = {
+      id: "s1",
+      movieId: "m1",
+      tmdbId: 1,
+      title: "Interstellar",
+      status: "SELECTED",
+      selectionMethod: "WEIGHTED",
+      selectionSource: "MANUAL",
+      selectedAt: new Date(),
+      scheduledFor: new Date(),
+      originalScheduledFor: null,
+      watchedAt: null,
+      selectedBy: null,
+    } as const;
+    const page = (
+      <>
+        <BackButton fallbackHref="/catalog" />
+        <ActiveScreeningCard screening={screening} />
+        <ActiveScreeningCard screening={{ ...screening, status: "POSTPONED" }} />
+        <ActiveScreeningCard screening={null} />
+        <AdminSectionList
+          sections={[{ href: "/admin/members", title: "Membri", status: "5 membri", icon: Users }]}
+        />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+  });
+
+  it("loading placeholders are announced once", async () => {
+    const page = (
+      <LoadingShell label="Caricamento">
+        <HeaderSkeleton />
+        <MovieHeroSkeleton />
+        <ListRowsSkeleton rows={2} />
+      </LoadingShell>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    expect(renderToStaticMarkup(page).match(/role="status"/g)).toHaveLength(1);
   });
 
   it("empty and error states are announced with a heading", async () => {

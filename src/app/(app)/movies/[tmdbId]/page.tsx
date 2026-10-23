@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackButton } from "@/components/layout/back-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { MoviePoster } from "@/components/movies/movie-poster";
@@ -78,12 +78,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[tmdbId]"
 
   return (
     <article>
-      <Link
-        href="/catalog"
-        className="text-muted-foreground mb-4 inline-block text-sm underline-offset-4 hover:underline"
-      >
-        ← Torna al catalogo
-      </Link>
+      <BackButton fallbackHref="/catalog" />
 
       <div className="grid gap-6 sm:grid-cols-[minmax(0,14rem)_1fr]">
         <MoviePoster

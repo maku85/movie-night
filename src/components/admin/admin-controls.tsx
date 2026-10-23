@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ComponentProps, type ReactNode, useState, useTransition } from "react";
 import {
   type FieldErrors,
   type FieldValues,
@@ -43,12 +43,14 @@ export function AdminAction({
   payload = {},
   confirmText,
   label,
+  variant = "default",
 }: Props & {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
   payload?: object;
   confirmText?: string;
   label: string;
+  variant?: ComponentProps<typeof Button>["variant"];
 }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -92,7 +94,7 @@ export function AdminAction({
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-3" noValidate>
         {children}
-        <Button pending={busy} type="submit">
+        <Button pending={busy} type="submit" variant={variant}>
           {label}
         </Button>
         {Object.entries(form.formState.errors).map(([field, fieldError]) => (

@@ -44,9 +44,9 @@ export default async function AdminScreeningPage() {
                 : "Data non impostata"}
             </p>
           </Card>
-          <div className="grid gap-4">
+          <div className="space-y-4">
             <Card className="p-5">
-              <h2 className="mb-3 font-semibold">Posticipa</h2>
+              <h2 className="text-section mb-3">Posticipa</h2>
               <AdminAction
                 endpoint={`/api/admin/screenings/${screening.id}/postpone`}
                 confirmText="Confermi il nuovo appuntamento?"
@@ -61,29 +61,33 @@ export default async function AdminScreeningPage() {
                 <AdminTextarea name="reason" label="Motivo (facoltativo)" />
               </AdminAction>
             </Card>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Card className="p-5">
-                <h2 className="mb-3 font-semibold">Segna come visto</h2>
-                <AdminAction
-                  endpoint={`/api/admin/screenings/${screening.id}/watched`}
-                  confirmText="Segnare il film come visto? Non potrà più essere proposto."
-                  label="Segna come visto"
-                >
-                  <AdminInput name="watchedAt" label="Data (facoltativa)" type="datetime-local" />
-                </AdminAction>
-              </Card>
-              <Card className="p-5">
-                <h2 className="mb-3 font-semibold">Annulla selezione</h2>
-                <AdminAction
-                  endpoint={`/api/admin/screenings/${screening.id}/cancel`}
-                  confirmText="Annullare la selezione? Il film tornerà nel pool."
-                  payload={{ confirm: true }}
-                  label="Annulla proiezione"
-                >
-                  <AdminTextarea name="reason" label="Motivo" required />
-                </AdminAction>
-              </Card>
-            </div>
+            <Card className="p-5">
+              <h2 className="text-section mb-3">Segna come visto</h2>
+              <AdminAction
+                endpoint={`/api/admin/screenings/${screening.id}/watched`}
+                confirmText="Segnare il film come visto? Non potrà più essere proposto."
+                label="Segna come visto"
+                variant="secondary"
+              >
+                <AdminInput name="watchedAt" label="Data (facoltativa)" type="datetime-local" />
+              </AdminAction>
+            </Card>
+            {/* Apart from the routine actions: this one undoes the selection. */}
+            <Card className="border-destructive/40 mt-8 p-5">
+              <h2 className="text-section mb-1">Annulla selezione</h2>
+              <p className="text-muted-foreground mb-3 text-sm">
+                Il film tornerà nel pool e potrà essere estratto di nuovo.
+              </p>
+              <AdminAction
+                endpoint={`/api/admin/screenings/${screening.id}/cancel`}
+                confirmText="Annullare la selezione? Il film tornerà nel pool."
+                payload={{ confirm: true }}
+                label="Annulla proiezione"
+                variant="destructive"
+              >
+                <AdminTextarea name="reason" label="Motivo" required />
+              </AdminAction>
+            </Card>
           </div>
         </>
       ) : (

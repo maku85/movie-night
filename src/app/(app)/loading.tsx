@@ -1,12 +1,15 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  HeaderSkeleton,
+  LoadingShell,
+  MovieHeroSkeleton,
+} from "@/components/layout/page-skeletons";
 
+// The Home page is the only one at this level; the other pages have their own loading.tsx.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" className="space-y-4">
-      <span className="sr-only">Caricamento in corso</span>
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-4 w-64" />
-      <Skeleton className="h-48 w-full rounded-2xl" />
-    </div>
+    <LoadingShell label="Caricamento in corso">
+      <HeaderSkeleton />
+      <MovieHeroSkeleton />
+    </LoadingShell>
   );
 }

@@ -1,17 +1,23 @@
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { PageShell } from "@/components/layout/page-shell";
 import { requireMember } from "@/lib/auth/guards";
 
 // Every page here reads the session, so none can be prerendered at build time.
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const access = await requireMember();
+  await requireMember();
   return (
     <>
-      <main className="animate-page-in mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
-        {children}
-      </main>
-      <BottomNav showAdmin={access.role === "ADMIN"} />
+      <a
+        href="#main"
+        className="bg-background text-foreground focus-visible:ring-ring sr-only z-50 rounded-md px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:ring-2"
+      >
+        Salta al contenuto
+      </a>
+      {/* First in the DOM so the keyboard order matches the top bar on desktop; the skip link covers mobile. */}
+      <BottomNav />
+      <PageShell>{children}</PageShell>
     </>
   );
 }

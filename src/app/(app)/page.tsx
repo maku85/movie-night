@@ -1,6 +1,5 @@
-import { CalendarClock, Clapperboard } from "lucide-react";
+import { CalendarClock, Clapperboard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MoviePoster } from "@/components/movies/movie-poster";
@@ -19,10 +18,21 @@ export default async function HomePage() {
   const home = await getHomeScreening(getDb(), getTmdbClient(), actorOf(access));
   return (
     <>
-      <div className="mb-4">
-        <BrandMark />
-      </div>
-      <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
+      <PageHeader
+        title="Film della settimana"
+        description="La prossima serata del gruppo."
+        action={
+          access.role === "ADMIN" ? (
+            <Link
+              href="/admin"
+              aria-label="Amministrazione"
+              className={buttonVariants({ variant: "outline", size: "icon" })}
+            >
+              <ShieldCheck aria-hidden />
+            </Link>
+          ) : null
+        }
+      />
       {!home ? (
         <div className="space-y-5">
           <EmptyState

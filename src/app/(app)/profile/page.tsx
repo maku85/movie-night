@@ -1,8 +1,11 @@
+import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireMember, requireSignedIn } from "@/lib/auth/guards";
 import { ProfileForm } from "./profile-form";
@@ -36,6 +39,15 @@ export default async function ProfilePage() {
             <ProfileForm displayName={access.profile.displayName} />
           </CardContent>
         </Card>
+        {access.role === "ADMIN" && (
+          <Link
+            href="/admin"
+            className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}
+          >
+            <ShieldCheck aria-hidden />
+            Amministrazione
+          </Link>
+        )}
         <SignOutButton />
         <section aria-labelledby="credits" className="pt-6">
           <h2 id="credits" className="mb-2 text-sm font-medium">
