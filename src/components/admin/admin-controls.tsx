@@ -145,7 +145,7 @@ export function AdminAction({
           />
         ))}
         <FormError message={error || null} />
-        <Button pending={busy} type="submit" variant={variant}>
+        <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
           {label}
         </Button>
       </form>
