@@ -24,7 +24,7 @@ export default async function AdminScreeningPage() {
   ]);
   return (
     <>
-      <PageHeader title="Proiezione" />
+      <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
       <AdminNav />
       {screening ? (
         <>

@@ -15,7 +15,7 @@ export default async function AdminMembersPage() {
   const members = await listMembers(getDb(), actorOf(access));
   return (
     <>
-      <PageHeader title="Membri" />
+      <PageHeader title="Membri" description="Chi fa parte del gruppo e con quale ruolo." />
       <AdminNav />
       {members.length === 1 ? (
         <p className="text-muted-foreground mb-4 text-sm">

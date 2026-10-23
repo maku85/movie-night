@@ -19,7 +19,10 @@ export default async function AdminAuditPage() {
   const audit = await listAuditLog(getDb(), actorOf(access), { pageSize: 50 });
   return (
     <>
-      <PageHeader title="Attività amministrativa" />
+      <PageHeader
+        title="Attività amministrativa"
+        description="Le modifiche fatte dagli amministratori."
+      />
       <AdminNav />
       {audit.items.length === 0 ? (
         <p className="text-muted-foreground rounded-xl border p-5 text-sm">

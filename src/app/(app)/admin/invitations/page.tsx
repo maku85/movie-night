@@ -15,7 +15,7 @@ export default async function AdminInvitationsPage() {
   const invitations = await listInvitations(getDb(), actorOf(access));
   return (
     <>
-      <PageHeader title="Inviti" />
+      <PageHeader title="Inviti" description="Fai entrare nuove persone nel gruppo." />
       <AdminNav />
       <Card className="mb-5 p-5">
         <h2 className="mb-4 font-semibold">Crea un invito</h2>

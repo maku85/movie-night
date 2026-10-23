@@ -14,7 +14,7 @@ export default async function AdminPage() {
   const overview = await getAdminOverview(getDb(), actorOf(access));
   return (
     <>
-      <PageHeader title="Amministrazione" />
+      <PageHeader title="Amministrazione" description="Gestisci il gruppo e la prossima serata." />
       <ActiveScreeningCard screening={overview.currentScreening} />
       <AdminSectionList
         sections={[

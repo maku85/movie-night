@@ -25,7 +25,10 @@ export default async function AdminProvidersPage() {
   const selected = new Set(context.providerIds);
   return (
     <>
-      <PageHeader title="Servizi streaming" />
+      <PageHeader
+        title="Servizi streaming"
+        description="I servizi su cui il gruppo guarda i film."
+      />
       <AdminNav />
       <p className="text-muted-foreground mb-4 text-sm">
         Catalogo TMDB per {context.region}. Seleziona almeno un servizio. I cataloghi “Netflix con

@@ -20,7 +20,7 @@ export default async function AdminSettingsPage() {
   const settings = await getSettings(getDb(), actorOf(access));
   return (
     <>
-      <PageHeader title="Impostazioni" />
+      <PageHeader title="Impostazioni" description="Come si sceglie il film e quando si guarda." />
       <AdminNav />
       <Card className="p-5">
         <AdminAction
