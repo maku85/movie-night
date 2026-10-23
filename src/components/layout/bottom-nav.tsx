@@ -1,12 +1,13 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Film, History, Home, ListVideo, User } from "lucide-react";
+import { Film, History, Home, ListVideo, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 
 import { APP_CONTAINER } from "@/components/layout/container";
+import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "./brand-logo";
 
@@ -34,8 +35,11 @@ function isActive(pathname: string, href: string) {
   );
 }
 
+/** Who is signed in, shown on the right of the top bar from 1024 px; phones reach both through the Profile tab. */
+export type NavAccount = { name: string; isAdmin: boolean };
+
 /** A bar at the bottom on phones, at the top from 1024 px. */
-export function BottomNav() {
+export function BottomNav({ account }: { account?: NavAccount }) {
   const pathname = usePathname();
 
   return (
@@ -88,8 +92,40 @@ export function BottomNav() {
             );
           })}
         </ul>
+        {account ? <AccountLinks account={account} pathname={pathname} /> : null}
       </div>
     </nav>
+  );
+}
+
+function AccountLinks({ account, pathname }: { account: NavAccount; pathname: string }) {
+  const link =
+    "flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-200 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset";
+  // Profilo already carries aria-current on /admin pages, so this link only changes colour.
+  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  return (
+    <div className="ml-auto hidden items-center gap-1 lg:flex">
+      {account.isAdmin ? (
+        <Link
+          href="/admin"
+          className={cn(
+            link,
+            inAdmin ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <ShieldCheck aria-hidden className="size-5" />
+          Amministrazione
+        </Link>
+      ) : null}
+      <Link
+        href="/profile"
+        aria-label={`Profilo di ${account.name}`}
+        className={cn(link, "text-foreground hover:bg-accent max-w-56")}
+      >
+        <MemberAvatar name={account.name} size="sm" />
+        <span className="truncate">{account.name}</span>
+      </Link>
+    </div>
   );
 }
 

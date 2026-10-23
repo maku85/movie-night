@@ -7,7 +7,7 @@ import { requireMember } from "@/lib/auth/guards";
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  await requireMember();
+  const access = await requireMember();
   return (
     <>
       <a
@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         Salta al contenuto
       </a>
       {/* First in the DOM so the keyboard order matches the top bar on desktop; the skip link covers mobile. */}
-      <BottomNav />
+      <BottomNav account={{ name: access.profile.displayName, isAdmin: access.role === "ADMIN" }} />
       <PageShell>{children}</PageShell>
       {/* Above the bottom bar on phones (64 px plus the safe area), so a toast never covers a tab. */}
       <Toaster

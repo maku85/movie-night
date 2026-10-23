@@ -240,6 +240,19 @@ describe("shared building blocks", () => {
     pathname.current = "/catalog";
   });
 
+  it("the top bar shows the account and, for admins only, a labelled link to the administration", async () => {
+    pathname.current = "/admin/members";
+    const member = renderToStaticMarkup(
+      <BottomNav account={{ name: "Anna Rossi", isAdmin: false }} />,
+    );
+    expect(member).toContain("Anna Rossi");
+    expect(member).not.toContain("Amministrazione");
+    const adminBar = <BottomNav account={{ name: "Anna Rossi", isAdmin: true }} />;
+    expect(await violationsOf(adminBar)).toEqual([]);
+    expect(renderToStaticMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
+    pathname.current = "/catalog";
+  });
+
   it("the bar lights up Profilo on the profile and on every administration page", () => {
     for (const path of ["/profile", "/admin", "/admin/members", "/admin/audit"]) {
       pathname.current = path;
