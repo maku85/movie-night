@@ -34,6 +34,7 @@ const routes = [
   ["GET", () => import("@/app/api/admin/settings/route")],
   ["PATCH", () => import("@/app/api/admin/settings/route")],
   ["GET", () => import("@/app/api/admin/audit/route")],
+  ["PATCH", () => import("@/app/api/admin/group/route")],
   ["PUT", () => import("@/app/api/admin/providers/route")],
   ["GET", () => import("@/app/api/admin/members/route")],
   ["PATCH", () => import("@/app/api/admin/members/[id]/route")],

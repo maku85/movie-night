@@ -1,19 +1,27 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { auditLogs, groupProviders, groupSettings } from "@/lib/db/schema";
+import { auditLogs, groupProviders, groupSettings, groups } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { listAuditLog } from "@/services/audit-service";
+import { renameGroup } from "@/services/group-service";
 import {
   acceptInvitation,
   createInvitation,
   revokeInvitation,
 } from "@/services/invitation-service";
+import { changeMemberRole } from "@/services/membership-service";
 import { getAdminOverview } from "@/services/overview-service";
 import { chooseMovie, drawMovie } from "@/services/selection-service";
 import { getSettings, updateSettings } from "@/services/settings-service";
 import { addToWatchlist } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, rent, summary } from "./fake-tmdb";
-import { addMemberProfile, createProfile, resetDb, setupGroup } from "./helpers";
+import {
+  addMemberProfile,
+  createProfile,
+  raceAgainstOpenTransaction,
+  resetDb,
+  setupGroup,
+} from "./helpers";
 import { createTestDb } from "./test-db";
 
 const { db, pool } = createTestDb();
@@ -251,5 +259,68 @@ describe("getAdminOverview", () => {
     await chooseMovie(db, tmdb.client, admin, { tmdbId: DUNE }, { now: NOW });
     expect((await getAdminOverview(db, admin)).currentScreening?.title).toBe("Dune");
     expect(await codeOf(getAdminOverview(db, anna.actor))).toBe("FORBIDDEN");
+  });
+});
+
+describe("renameGroup", () => {
+  it("changes the name, keeps the slug and records the old and the new name", async () => {
+    const { groupId, admin } = await setupGroup(db);
+    const [before] = await db.select().from(groups).where(eq(groups.id, groupId));
+
+    expect(await renameGroup(db, admin, { name: "  Cineforum del giovedì " })).toEqual({
+      name: "Cineforum del giovedì",
+    });
+
+    const [after] = await db.select().from(groups).where(eq(groups.id, groupId));
+    expect(after.name).toBe("Cineforum del giovedì");
+    expect(after.slug).toBe(before.slug);
+    const [audit] = (await db.select().from(auditLogs)).filter((l) => l.action === "group.renamed");
+    expect(audit.details).toEqual({ from: "Friends", to: "Cineforum del giovedì" });
+    expect(audit.actorProfileId).toBe(admin.profileId);
+  });
+
+  it("does nothing, and logs nothing, when the name is the same", async () => {
+    const { admin } = await setupGroup(db);
+    await renameGroup(db, admin, { name: "Friends" });
+    expect((await db.select().from(auditLogs)).filter((l) => l.action === "group.renamed")).toEqual(
+      [],
+    );
+  });
+
+  it("refuses an empty or too long name", async () => {
+    const { admin } = await setupGroup(db);
+    for (const name of ["", "   ", "x".repeat(121)]) {
+      await expect(renameGroup(db, admin, { name })).rejects.toMatchObject({
+        code: "VALIDATION_ERROR",
+      });
+    }
+  });
+
+  it("is reserved to administrators", async () => {
+    const { groupId } = await setupGroup(db);
+    const member = await addMemberProfile(db, groupId);
+    await expect(renameGroup(db, member.actor, { name: "Mio" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
+    expect(group.name).toBe("Friends");
+  });
+
+  it("waits for the group lock and then sees that the administrator was demoted meanwhile", async () => {
+    const { groupId, admin } = await setupGroup(db);
+    const other = await addMemberProfile(db, groupId, "ADMIN");
+
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await changeMemberRole(tx, admin, { membershipId: other.membership.id, role: "MEMBER" });
+      },
+      () => renameGroup(db, other.actor, { name: "Nuovo" }),
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("FORBIDDEN");
+    const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
+    expect(group.name).toBe("Friends");
   });
 });

@@ -1,5 +1,6 @@
 export const AUDIT_ACTIONS = [
   "group.bootstrapped",
+  "group.renamed",
   "invitation.created",
   "invitation.revoked",
   "member.joined",
@@ -21,6 +22,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 /** What the administrative history shows for each action. */
 export const AUDIT_LABELS: Record<AuditAction, string> = {
   "group.bootstrapped": "Gruppo creato",
+  "group.renamed": "Gruppo rinominato",
   "invitation.created": "Invito creato",
   "invitation.revoked": "Invito revocato",
   "member.joined": "Nuovo membro",
@@ -108,6 +110,11 @@ export function auditDetails(
         label: "Ruolo",
         value: `${ROLE_LABELS[String(details.from)] ?? details.from} → ${ROLE_LABELS[String(details.to)] ?? details.to}`,
       });
+      break;
+    case "group.renamed":
+      if (typeof details.from === "string" && typeof details.to === "string") {
+        lines.push({ label: "Nome", value: `${details.from} → ${details.to}` });
+      }
       break;
     case "member.removed":
       if (details.role) {

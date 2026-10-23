@@ -20,8 +20,22 @@ export default async function AdminSettingsPage() {
   const settings = await getSettings(getDb(), actorOf(access));
   return (
     <>
-      <PageHeader title="Impostazioni" description="Come si sceglie il film e quando si guarda." />
+      <PageHeader
+        title="Impostazioni"
+        description="Il nome del gruppo, come si sceglie il film e quando si guarda."
+      />
       <AdminNav />
+      <Card className="mb-5 p-5">
+        <h2 className="mb-4 font-semibold">Nome del gruppo</h2>
+        <AdminAction
+          endpoint="/api/admin/group"
+          method="PATCH"
+          label="Salva il nome"
+          success="Nome del gruppo salvato"
+        >
+          <AdminInput name="name" label="Come lo vedono i membri" defaultValue={access.groupName} />
+        </AdminAction>
+      </Card>
       <Card className="p-5">
         <AdminAction
           endpoint="/api/admin/settings"

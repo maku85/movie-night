@@ -44,6 +44,7 @@ import {
   createInvitationSchema,
   drawSchema,
   postponeSchema,
+  renameGroupSchema,
   settingsSchema,
   watchedSchema,
 } from "@/lib/validation/api";
@@ -270,6 +271,7 @@ function resolverFor(endpoint: string, method: string): Resolver<FieldValues> {
   if (endpoint === "/api/admin/settings") schema = settingsSchema;
   else if (endpoint === "/api/admin/providers") schema = providerIdsSchema;
   else if (endpoint === "/api/admin/invitations") schema = createInvitationSchema;
+  else if (endpoint === "/api/admin/group") schema = renameGroupSchema;
   else if (endpoint.includes("/members/") && method === "PATCH") schema = changeRoleSchema;
   else if (endpoint.endsWith("/draw")) schema = drawSchema;
   else if (endpoint.endsWith("/choose")) schema = chooseSchema;
