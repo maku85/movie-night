@@ -14,6 +14,7 @@ const STATUS_BY_CODE = {
   BOOTSTRAP_COMPLETED: 409,
   BOOTSTRAP_SECRET_INVALID: 403,
   RATE_LIMITED: 429,
+  CATALOG_UNAVAILABLE: 503,
   INTERNAL: 500,
 } as const;
 
@@ -51,6 +52,7 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   BOOTSTRAP_COMPLETED: "Il gruppo è già stato creato.",
   BOOTSTRAP_SECRET_INVALID: "Codice di configurazione non valido.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",
+  CATALOG_UNAVAILABLE: "Il catalogo dei film non è raggiungibile al momento. Riprova tra poco.",
   INTERNAL: "Qualcosa è andato storto. Riprova più tardi.",
 };
 

@@ -4,6 +4,7 @@ import { ZodError, type ZodType } from "zod";
 import { getServerEnv } from "@/lib/env/server";
 import { DomainError } from "@/lib/errors";
 import { isSameOrigin } from "@/lib/security/origin";
+import { TmdbError } from "@/lib/tmdb/types";
 
 export function json(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -24,6 +25,16 @@ export function errorResponse(error: unknown): Response {
       status: error.status,
       headers,
     });
+  }
+  if (error instanceof TmdbError) {
+    if (error.kind === "not_found") {
+      return errorResponse(new DomainError("NOT_FOUND", "Movie not found"));
+    }
+    // Log the kind only: `unauthorized` means the TMDB token is wrong and someone must notice.
+    console.error("TMDB request failed:", error.kind);
+    return errorResponse(
+      new DomainError("CATALOG_UNAVAILABLE", "The movie catalog is unavailable"),
+    );
   }
   if (error instanceof ZodError) {
     return Response.json(errorBody("VALIDATION_ERROR", "Invalid request", error.issues), {

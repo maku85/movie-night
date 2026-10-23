@@ -1,0 +1,79 @@
+export type MonetizationType = "flatrate" | "rent" | "buy" | "ads" | "free";
+
+export const MONETIZATION_TYPES: readonly MonetizationType[] = [
+  "flatrate",
+  "rent",
+  "buy",
+  "ads",
+  "free",
+];
+
+/** What a catalog entry carries in search and discover results. */
+export type MovieSummary = {
+  tmdbId: number;
+  title: string;
+  originalTitle: string;
+  overview: string;
+  /** `YYYY-MM-DD`, or null when TMDB has no valid date. */
+  releaseDate: string | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  genreIds: number[];
+};
+
+export type Genre = { id: number; name: string };
+
+export type MovieDetails = Omit<MovieSummary, "genreIds"> & {
+  runtimeMinutes: number | null;
+  genres: Genre[];
+};
+
+export type MovieSearchPage = {
+  page: number;
+  totalPages: number;
+  totalResults: number;
+  results: MovieSummary[];
+};
+
+/** One way to watch a movie. Provider names and logos come from the provider catalog. */
+export type Offer = { providerId: number; monetizationType: MonetizationType };
+
+export type ProviderInfo = { id: number; name: string; logoPath: string | null };
+
+export type DiscoverFilters = {
+  region: string;
+  providerIds: number[];
+  monetizationTypes: MonetizationType[];
+  genreId?: number;
+  year?: number;
+  page?: number;
+};
+
+export type TmdbClient = {
+  searchMovies(input: { query: string; page?: number; year?: number }): Promise<MovieSearchPage>;
+  getMovieDetails(tmdbId: number): Promise<MovieDetails>;
+  getMovieWatchProviders(tmdbId: number, region: string): Promise<Offer[]>;
+  getAvailableProviders(region: string): Promise<ProviderInfo[]>;
+  getGenres(): Promise<Genre[]>;
+  discoverMovies(filters: DiscoverFilters): Promise<MovieSearchPage>;
+};
+
+export type TmdbErrorKind =
+  | "not_found"
+  | "unauthorized"
+  | "bad_request"
+  | "rate_limited"
+  | "unavailable"
+  | "invalid_response";
+
+export class TmdbError extends Error {
+  readonly kind: TmdbErrorKind;
+  readonly status?: number;
+
+  constructor(kind: TmdbErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = "TmdbError";
+    this.kind = kind;
+    this.status = status;
+  }
+}

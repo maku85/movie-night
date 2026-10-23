@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { errorResponse } from "@/lib/api/respond";
 import { DomainError, type ErrorCode, userMessage } from "@/lib/errors";
+import { TmdbError } from "@/lib/tmdb/types";
 
 describe("DomainError", () => {
   it.each<[ErrorCode, number]>([
@@ -67,5 +68,38 @@ describe("errorResponse", () => {
     expect(errorResponse(new DomainError("NOT_FOUND", "x")).headers.get("Cache-Control")).toBe(
       "no-store",
     );
+  });
+});
+
+describe("errorResponse for TMDB failures", () => {
+  it("turns a movie TMDB does not know into a 404", async () => {
+    const response = errorResponse(new TmdbError("not_found", "x", 404));
+    expect(response.status).toBe(404);
+    expect((await response.json()).code).toBe("NOT_FOUND");
+  });
+
+  it("reports any other TMDB failure as a temporary 503 without details", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    for (const kind of [
+      "unavailable",
+      "rate_limited",
+      "unauthorized",
+      "invalid_response",
+      "bad_request",
+    ] as const) {
+      const response = errorResponse(new TmdbError(kind, "internal detail"));
+      expect(response.status, kind).toBe(503);
+      const body = await response.json();
+      expect(body.code).toBe("CATALOG_UNAVAILABLE");
+      expect(JSON.stringify(body)).not.toContain("internal detail");
+    }
+    log.mockRestore();
+  });
+
+  it("logs the kind of failure, so a wrong TMDB token gets noticed", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    errorResponse(new TmdbError("unauthorized", "x", 401));
+    expect(log).toHaveBeenCalledWith(expect.any(String), "unauthorized");
+    log.mockRestore();
   });
 });

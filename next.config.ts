@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    // Posters and provider logos are served by TMDB's CDN; the logo for the credits is on its site.
+    remotePatterns: [
+      { protocol: "https", hostname: "image.tmdb.org", pathname: "/t/p/**" },
+      { protocol: "https", hostname: "www.themoviedb.org", pathname: "/assets/**" },
+    ],
+  },
   async headers() {
     return [
       {

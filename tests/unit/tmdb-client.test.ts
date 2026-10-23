@@ -1,0 +1,248 @@
+import { describe, expect, it, vi } from "vitest";
+import { createTmdbClient } from "@/lib/tmdb/client";
+import { TmdbError } from "@/lib/tmdb/types";
+import details from "../fixtures/tmdb/details.json";
+import discover from "../fixtures/tmdb/discover.json";
+import genres from "../fixtures/tmdb/genres.json";
+import providers from "../fixtures/tmdb/providers-it.json";
+import search from "../fixtures/tmdb/search.json";
+import watch from "../fixtures/tmdb/watch-providers.json";
+
+const TOKEN = "secret-token-value";
+
+const json = (body: unknown, init: ResponseInit = {}) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+    ...init,
+  });
+
+type Handler = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>;
+
+function setup(
+  handler: Handler | Response[],
+  overrides: Partial<Parameters<typeof createTmdbClient>[0]> = {},
+) {
+  const queue = Array.isArray(handler) ? [...handler] : null;
+  const fetchMock = vi.fn(async (input: URL | string, init?: RequestInit) => {
+    const url = new URL(String(input));
+    if (queue) {
+      const next = queue.shift();
+      if (!next) throw new Error("no more responses queued");
+      return next;
+    }
+    return (handler as Handler)(url, init);
+  });
+  const sleep = vi.fn(async (_ms: number) => undefined);
+  const client = createTmdbClient({
+    token: TOKEN,
+    fetch: fetchMock as unknown as typeof fetch,
+    sleep,
+    ...overrides,
+  });
+  return { client, fetchMock, sleep };
+}
+
+describe("responses are normalised", () => {
+  it("search: maps fields, nulls missing posters and empty dates", async () => {
+    const { client } = setup(() => json(search));
+    const page = await client.searchMovies({ query: "interstellar" });
+
+    expect(page).toMatchObject({ page: 1, totalPages: 2, totalResults: 28 });
+    expect(page.results[0]).toMatchObject({
+      tmdbId: 157336,
+      title: "Interstellar",
+      releaseDate: "2014-11-04",
+      posterPath: "/bMKiLh0mES4Uiococ240lbbTGXQ.jpg",
+      genreIds: [12, 18, 878],
+    });
+    expect(page.results.some((m) => m.posterPath === null)).toBe(true);
+    expect(page.results.some((m) => m.releaseDate === null)).toBe(true);
+    for (const movie of page.results) {
+      expect(movie.releaseDate === null || /^\d{4}-\d{2}-\d{2}$/.test(movie.releaseDate)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("details: runtime and genres", async () => {
+    const { client } = setup(() => json(details));
+    const movie = await client.getMovieDetails(157336);
+    expect(movie).toMatchObject({ tmdbId: 157336, runtimeMinutes: 169, releaseDate: "2014-11-04" });
+    expect(movie.genres).toContainEqual({ id: 878, name: "Fantascienza" });
+  });
+
+  it("details: a runtime of 0 means unknown", async () => {
+    const { client } = setup(() => json({ ...details, runtime: 0 }));
+    expect((await client.getMovieDetails(1)).runtimeMinutes).toBeNull();
+  });
+
+  it("watch providers: offers of the requested country only, region case-insensitive", async () => {
+    const { client } = setup(() => json(watch));
+    const offers = await client.getMovieWatchProviders(157336, "it");
+    expect(offers).toContainEqual({ providerId: 8, monetizationType: "flatrate" });
+    expect(offers).toContainEqual({ providerId: 10, monetizationType: "rent" });
+    expect(offers).toContainEqual({ providerId: 10, monetizationType: "buy" });
+    expect(new Set(offers.map((o) => `${o.providerId}:${o.monetizationType}`)).size).toBe(
+      offers.length,
+    );
+  });
+
+  it("watch providers: a country without data means no offers", async () => {
+    const { client } = setup(() => json(watch));
+    expect(await client.getMovieWatchProviders(157336, "JP")).toEqual([]);
+  });
+
+  it("provider catalog: asks for the region and lists providers by priority", async () => {
+    const { client, fetchMock } = setup(() => json(providers));
+    const list = await client.getAvailableProviders("it");
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("watch_region")).toBe(
+      "IT",
+    );
+    expect(list).toContainEqual({ id: 8, name: "Netflix", logoPath: expect.stringMatching(/^\//) });
+    expect(list.map((p) => p.id)).toContain(119);
+  });
+
+  it("genres", async () => {
+    const { client } = setup(() => json(genres));
+    expect(await client.getGenres()).toContainEqual({ id: 878, name: "Fantascienza" });
+  });
+
+  it("discover: sends the streaming filters", async () => {
+    const { client, fetchMock } = setup(() => json(discover));
+    const page = await client.discoverMovies({
+      region: "IT",
+      providerIds: [8, 119],
+      monetizationTypes: ["flatrate"],
+      genreId: 878,
+      year: 2014,
+      page: 2,
+    });
+    const params = new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams;
+    expect(params.get("with_watch_providers")).toBe("8|119");
+    expect(params.get("with_watch_monetization_types")).toBe("flatrate");
+    expect(params.get("watch_region")).toBe("IT");
+    expect(params.get("with_genres")).toBe("878");
+    expect(params.get("primary_release_year")).toBe("2014");
+    expect(params.get("page")).toBe("2");
+    expect(page.results.length).toBeGreaterThan(0);
+  });
+});
+
+describe("requests", () => {
+  it("authenticates with the bearer token and asks for Italian", async () => {
+    const { client, fetchMock } = setup(() => json(search));
+    await client.searchMovies({ query: "dune", page: 2, year: 2021 });
+
+    const call = fetchMock.mock.calls[0];
+    const url = new URL(String(call?.[0]));
+    const headers = (call?.[1]?.headers ?? {}) as Record<string, string>;
+    expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    expect(url.pathname).toBe("/3/search/movie");
+    expect(url.searchParams.get("language")).toBe("it-IT");
+    expect(url.searchParams.get("query")).toBe("dune");
+    expect(url.searchParams.get("page")).toBe("2");
+    expect(url.searchParams.get("primary_release_year")).toBe("2021");
+    expect(url.searchParams.get("include_adult")).toBe("false");
+    expect(url.searchParams.has("api_key")).toBe(false);
+  });
+
+  it("keeps the page inside what TMDB accepts", async () => {
+    const { client, fetchMock } = setup(() => json(search));
+    await client.searchMovies({ query: "a", page: 0 });
+    await client.searchMovies({ query: "a", page: 99999 });
+    const pages = fetchMock.mock.calls.map((c) => new URL(String(c[0])).searchParams.get("page"));
+    expect(pages).toEqual(["1", "500"]);
+  });
+
+  it("encodes the query safely and can point at another server", async () => {
+    const { client, fetchMock } = setup(() => json(search), {
+      baseUrl: "http://localhost:4010/3/",
+    });
+    await client.searchMovies({ query: "a&b=c d" });
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.origin).toBe("http://localhost:4010");
+    expect(url.searchParams.get("query")).toBe("a&b=c d");
+    expect([...url.searchParams.keys()]).not.toContain("b");
+  });
+});
+
+describe("failures", () => {
+  const failing = (status: number, headers: Record<string, string> = {}) =>
+    new Response("{}", { status, headers });
+
+  it("retries a 429 waiting as long as TMDB asks, then succeeds", async () => {
+    const { client, fetchMock, sleep } = setup([
+      failing(429, { "retry-after": "2" }),
+      json(search),
+    ]);
+    await client.searchMovies({ query: "x" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledWith(2000);
+  });
+
+  it("never waits more than a few seconds, whatever Retry-After says", async () => {
+    const { client, sleep } = setup([failing(429, { "retry-after": "600" }), json(search)]);
+    await client.searchMovies({ query: "x" });
+    expect(sleep).toHaveBeenCalledWith(5000);
+  });
+
+  it("backs off exponentially on server errors", async () => {
+    const { client, sleep } = setup([failing(500), failing(502), json(search)]);
+    await client.searchMovies({ query: "x" });
+    expect(sleep.mock.calls.map((c) => c[0])).toEqual([500, 1000]);
+  });
+
+  it("gives up after the retries: unavailable for 5xx", async () => {
+    const { client, fetchMock } = setup(() => failing(503));
+    await expect(client.searchMovies({ query: "x" })).rejects.toMatchObject({
+      kind: "unavailable",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives up after the retries: rate_limited for 429", async () => {
+    const { client } = setup(() => failing(429));
+    await expect(client.searchMovies({ query: "x" })).rejects.toMatchObject({
+      kind: "rate_limited",
+    });
+  });
+
+  it("treats a network error or a timeout as unavailable, after retrying", async () => {
+    const { client, fetchMock } = setup(() => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(client.getMovieDetails(1)).rejects.toMatchObject({ kind: "unavailable" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry errors that retrying cannot fix", async () => {
+    for (const [status, kind] of [
+      [404, "not_found"],
+      [401, "unauthorized"],
+      [422, "bad_request"],
+    ] as const) {
+      const { client, fetchMock } = setup(() => failing(status));
+      await expect(client.getMovieDetails(1)).rejects.toMatchObject({ kind, status });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("rejects a response that is not JSON or has the wrong shape", async () => {
+    const notJson = setup(() => new Response("<html>", { status: 200 }));
+    await expect(notJson.client.getGenres()).rejects.toMatchObject({ kind: "invalid_response" });
+
+    const wrongShape = setup(() => json({ page: 1, results: "nope" }));
+    await expect(wrongShape.client.searchMovies({ query: "x" })).rejects.toMatchObject({
+      kind: "invalid_response",
+    });
+  });
+
+  it("never puts the token in an error", async () => {
+    const { client } = setup(() => failing(401));
+    const error = await client.getGenres().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TmdbError);
+    expect(JSON.stringify(error)).not.toContain(TOKEN);
+    expect((error as Error).message).not.toContain(TOKEN);
+  });
+});

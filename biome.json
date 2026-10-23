@@ -13,7 +13,8 @@
       "!pnpm-lock.yaml",
       "!next-env.d.ts",
       "!test-results",
-      "!playwright-report"
+      "!playwright-report",
+      "!src/lib/db/migrations"
     ]
   },
   "formatter": {

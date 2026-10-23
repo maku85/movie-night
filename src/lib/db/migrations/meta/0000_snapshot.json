@@ -1,5 +1,5 @@
 {
-  "id": "9b125a98-4c24-4998-a662-f42afd750bd4",
+  "id": "76762d89-20bc-4e7c-9694-6dad4973d7a0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -88,8 +88,12 @@
           "name": "audit_logs_group_id_groups_id_fk",
           "tableFrom": "audit_logs",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -97,8 +101,12 @@
           "name": "audit_logs_actor_profile_id_profiles_id_fk",
           "tableFrom": "audit_logs",
           "tableTo": "profiles",
-          "columnsFrom": ["actor_profile_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "actor_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -185,8 +193,12 @@
           "name": "movie_availability_cache_movie_id_movies_id_fk",
           "tableFrom": "movie_availability_cache",
           "tableTo": "movies",
-          "columnsFrom": ["movie_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "movie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -196,7 +208,12 @@
         "movie_availability_cache_unique": {
           "name": "movie_availability_cache_unique",
           "nullsNotDistinct": false,
-          "columns": ["movie_id", "region", "provider_id", "monetization_type"]
+          "columns": [
+            "movie_id",
+            "region",
+            "provider_id",
+            "monetization_type"
+          ]
         }
       },
       "policies": {},
@@ -251,8 +268,12 @@
           "name": "movie_availability_checks_movie_id_movies_id_fk",
           "tableFrom": "movie_availability_checks",
           "tableTo": "movies",
-          "columnsFrom": ["movie_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "movie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -262,7 +283,10 @@
         "movie_availability_checks_unique": {
           "name": "movie_availability_checks_unique",
           "nullsNotDistinct": false,
-          "columns": ["movie_id", "region"]
+          "columns": [
+            "movie_id",
+            "region"
+          ]
         }
       },
       "policies": {},
@@ -329,6 +353,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "genres": {
+          "name": "genres",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "metadata_updated_at": {
           "name": "metadata_updated_at",
           "type": "timestamp with time zone",
@@ -351,7 +382,9 @@
         "movies_tmdb_id_unique": {
           "name": "movies_tmdb_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["tmdb_id"]
+          "columns": [
+            "tmdb_id"
+          ]
         }
       },
       "policies": {},
@@ -401,8 +434,12 @@
           "name": "group_providers_group_id_groups_id_fk",
           "tableFrom": "group_providers",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -412,7 +449,10 @@
         "group_providers_unique": {
           "name": "group_providers_unique",
           "nullsNotDistinct": false,
-          "columns": ["group_id", "tmdb_provider_id"]
+          "columns": [
+            "group_id",
+            "tmdb_provider_id"
+          ]
         }
       },
       "policies": {},
@@ -497,8 +537,12 @@
           "name": "group_settings_group_id_groups_id_fk",
           "tableFrom": "group_settings",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -506,8 +550,12 @@
           "name": "group_settings_updated_by_profiles_id_fk",
           "tableFrom": "group_settings",
           "tableTo": "profiles",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -517,7 +565,9 @@
         "group_settings_group_id_unique": {
           "name": "group_settings_group_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["group_id"]
+          "columns": [
+            "group_id"
+          ]
         }
       },
       "policies": {},
@@ -598,8 +648,12 @@
           "name": "watchlist_entries_group_id_groups_id_fk",
           "tableFrom": "watchlist_entries",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -607,8 +661,12 @@
           "name": "watchlist_entries_movie_id_movies_id_fk",
           "tableFrom": "watchlist_entries",
           "tableTo": "movies",
-          "columnsFrom": ["movie_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "movie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -616,8 +674,14 @@
           "name": "watchlist_entries_membership_fk",
           "tableFrom": "watchlist_entries",
           "tableTo": "memberships",
-          "columnsFrom": ["group_id", "profile_id"],
-          "columnsTo": ["group_id", "profile_id"],
+          "columnsFrom": [
+            "group_id",
+            "profile_id"
+          ],
+          "columnsTo": [
+            "group_id",
+            "profile_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -627,7 +691,11 @@
         "watchlist_entries_unique": {
           "name": "watchlist_entries_unique",
           "nullsNotDistinct": false,
-          "columns": ["group_id", "profile_id", "movie_id"]
+          "columns": [
+            "group_id",
+            "profile_id",
+            "movie_id"
+          ]
         }
       },
       "policies": {},
@@ -695,7 +763,9 @@
         "groups_slug_unique": {
           "name": "groups_slug_unique",
           "nullsNotDistinct": false,
-          "columns": ["slug"]
+          "columns": [
+            "slug"
+          ]
         }
       },
       "policies": {},
@@ -779,8 +849,12 @@
           "name": "invitations_group_id_groups_id_fk",
           "tableFrom": "invitations",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -788,8 +862,12 @@
           "name": "invitations_created_by_profiles_id_fk",
           "tableFrom": "invitations",
           "tableTo": "profiles",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -799,7 +877,9 @@
         "invitations_token_hash_unique": {
           "name": "invitations_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": [
+            "token_hash"
+          ]
         }
       },
       "policies": {},
@@ -867,8 +947,12 @@
           "name": "memberships_group_id_groups_id_fk",
           "tableFrom": "memberships",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -876,8 +960,12 @@
           "name": "memberships_profile_id_profiles_id_fk",
           "tableFrom": "memberships",
           "tableTo": "profiles",
-          "columnsFrom": ["profile_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -887,7 +975,10 @@
         "memberships_group_profile_unique": {
           "name": "memberships_group_profile_unique",
           "nullsNotDistinct": false,
-          "columns": ["group_id", "profile_id"]
+          "columns": [
+            "group_id",
+            "profile_id"
+          ]
         }
       },
       "policies": {},
@@ -945,7 +1036,9 @@
         "profiles_auth_user_id_unique": {
           "name": "profiles_auth_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["auth_user_id"]
+          "columns": [
+            "auth_user_id"
+          ]
         }
       },
       "policies": {},
@@ -1036,8 +1129,12 @@
           "name": "screening_events_screening_id_screenings_id_fk",
           "tableFrom": "screening_events",
           "tableTo": "screenings",
-          "columnsFrom": ["screening_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "screening_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1045,8 +1142,12 @@
           "name": "screening_events_actor_profile_id_profiles_id_fk",
           "tableFrom": "screening_events",
           "tableTo": "profiles",
-          "columnsFrom": ["actor_profile_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "actor_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1213,8 +1314,12 @@
           "name": "screenings_group_id_groups_id_fk",
           "tableFrom": "screenings",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1222,8 +1327,12 @@
           "name": "screenings_movie_id_movies_id_fk",
           "tableFrom": "screenings",
           "tableTo": "movies",
-          "columnsFrom": ["movie_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "movie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1231,8 +1340,12 @@
           "name": "screenings_selected_by_profiles_id_fk",
           "tableFrom": "screenings",
           "tableTo": "profiles",
-          "columnsFrom": ["selected_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "selected_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1332,8 +1445,12 @@
           "name": "selection_runs_group_id_groups_id_fk",
           "tableFrom": "selection_runs",
           "tableTo": "groups",
-          "columnsFrom": ["group_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1341,8 +1458,12 @@
           "name": "selection_runs_triggered_by_profiles_id_fk",
           "tableFrom": "selection_runs",
           "tableTo": "profiles",
-          "columnsFrom": ["triggered_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "triggered_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1350,13 +1471,57 @@
           "name": "selection_runs_screening_id_screenings_id_fk",
           "tableFrom": "selection_runs",
           "tableTo": "screenings",
-          "columnsFrom": ["screening_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "screening_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rate_limits": {
+      "name": "rate_limits",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "rate_limits_key_window_start_pk": {
+          "name": "rate_limits_key_window_start_pk",
+          "columns": [
+            "key",
+            "window_start"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1367,27 +1532,47 @@
     "public.member_role": {
       "name": "member_role",
       "schema": "public",
-      "values": ["ADMIN", "MEMBER"]
+      "values": [
+        "ADMIN",
+        "MEMBER"
+      ]
     },
     "public.screening_status": {
       "name": "screening_status",
       "schema": "public",
-      "values": ["SELECTED", "POSTPONED", "WATCHED", "CANCELLED"]
+      "values": [
+        "SELECTED",
+        "POSTPONED",
+        "WATCHED",
+        "CANCELLED"
+      ]
     },
     "public.selection_method": {
       "name": "selection_method",
       "schema": "public",
-      "values": ["WEIGHTED", "UNIFORM", "ADMIN_CHOICE"]
+      "values": [
+        "WEIGHTED",
+        "UNIFORM",
+        "ADMIN_CHOICE"
+      ]
     },
     "public.selection_run_status": {
       "name": "selection_run_status",
       "schema": "public",
-      "values": ["STARTED", "COMPLETED", "SKIPPED", "FAILED"]
+      "values": [
+        "STARTED",
+        "COMPLETED",
+        "SKIPPED",
+        "FAILED"
+      ]
     },
     "public.selection_source": {
       "name": "selection_source",
       "schema": "public",
-      "values": ["MANUAL", "ADMIN"]
+      "values": [
+        "MANUAL",
+        "ADMIN"
+      ]
     }
   },
   "schemas": {},

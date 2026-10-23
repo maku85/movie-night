@@ -6,6 +6,8 @@ test.describe("signed out", () => {
   for (const path of [
     "/",
     "/catalog",
+    "/catalog?q=dune&genre=878&year=2021",
+    "/movies/157336",
     "/watchlist",
     "/history",
     "/profile",
@@ -15,7 +17,7 @@ test.describe("signed out", () => {
   ]) {
     test(`${path} sends you to the sign-in page`, async ({ page }) => {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/login$/);
+      await expect(page).toHaveURL(/\/login(\?.*)?$/);
     });
   }
 
@@ -52,11 +54,35 @@ test.describe("signed out", () => {
 
 test.describe("API without a session", () => {
   test("answers 401 as JSON, not with a redirect", async ({ request }) => {
-    for (const path of ["/api/me", "/api/admin/members", "/api/admin/invitations"]) {
+    for (const path of [
+      "/api/me",
+      "/api/admin/members",
+      "/api/admin/invitations",
+      "/api/movies/search?q=dune",
+      "/api/movies/157336",
+      "/api/providers",
+    ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(401);
       expect(await response.json()).toMatchObject({ code: "UNAUTHENTICATED" });
     }
+  });
+
+  test("only administrators can change the streaming services, and never from another origin", async ({
+    request,
+  }) => {
+    const crossOrigin = await request.put("/api/admin/providers", {
+      data: { providerIds: [8] },
+      headers: { origin: "https://evil.example" },
+    });
+    expect(crossOrigin.status()).toBe(403);
+    expect(await crossOrigin.json()).toMatchObject({ code: "FORBIDDEN" });
+
+    const signedOut = await request.put("/api/admin/providers", {
+      data: { providerIds: [8] },
+      headers: { origin: "http://localhost:3100" },
+    });
+    expect(signedOut.status()).toBe(401);
   });
 
   test("rejects state changes from another origin before anything else", async ({ request }) => {

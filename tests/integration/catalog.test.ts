@@ -1,0 +1,268 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { groupProviders, groupSettings, movies } from "@/lib/db/schema";
+import { TmdbError } from "@/lib/tmdb/types";
+import { browseCatalog, getMovieDetail } from "@/services/catalog-service";
+import {
+  ensureMovieDetails,
+  METADATA_TTL_MS,
+  upsertMovieSummaries,
+} from "@/services/movie-service";
+import { createFakeTmdb, flatrate, genres, NETFLIX, rent, SKY, summary } from "./fake-tmdb";
+import { createMovie, createScreening, resetDb, setupGroup } from "./helpers";
+import { createTestDb } from "./test-db";
+
+const { db, pool } = createTestDb();
+
+beforeEach(() => resetDb(db));
+afterAll(() => pool.end());
+
+const NOW = new Date("2026-03-01T10:00:00Z");
+
+async function setup(providerIds: number[] = [NETFLIX]) {
+  const { groupId, admin } = await setupGroup(db);
+  if (providerIds.length > 0) {
+    await db
+      .insert(groupProviders)
+      .values(
+        providerIds.map((id) => ({ groupId, tmdbProviderId: id, providerName: `provider-${id}` })),
+      );
+  }
+  return { groupId, admin };
+}
+
+const tmdbWith = () =>
+  createFakeTmdb([
+    { summary: summary(1, "Dune", [878]), offers: [flatrate(NETFLIX)] },
+    { summary: summary(2, "Dune: Part Two", [878]), offers: [rent(NETFLIX)] },
+    { summary: summary(3, "Dune Comedy", [35]), offers: [flatrate(SKY)] },
+    { summary: summary(4, "Dune Nowhere", [878]), offers: [] },
+  ]);
+
+const availabilityByTitle = (page: Awaited<ReturnType<typeof browseCatalog>>) =>
+  Object.fromEntries(page.items.map((item) => [item.title, item.availability]));
+
+describe("browseCatalog: search", () => {
+  it("marks each result by what the group's services offer", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1 },
+      { now: NOW },
+    );
+
+    expect(page.mode).toBe("search");
+    expect(availabilityByTitle(page)).toEqual({
+      Dune: "ELIGIBLE",
+      "Dune: Part Two": "NOT_AVAILABLE",
+      "Dune Comedy": "NOT_AVAILABLE",
+      "Dune Nowhere": "NOT_AVAILABLE",
+    });
+    expect(page.items[0].offers).toEqual([flatrate(NETFLIX)]);
+  });
+
+  it("counts rentals only when the group enabled them", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    await db
+      .update(groupSettings)
+      .set({ includeRentals: true })
+      .where(eq(groupSettings.groupId, groupId));
+    const page = await browseCatalog(
+      db,
+      tmdbWith().client,
+      { groupId, query: "part two", page: 1 },
+      { now: NOW },
+    );
+    expect(availabilityByTitle(page)).toEqual({ "Dune: Part Two": "ELIGIBLE" });
+  });
+
+  it("never calls a movie available when its availability could not be checked", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.failWatchProviders();
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1 },
+      { now: NOW },
+    );
+    expect(page.items).toHaveLength(4);
+    expect(new Set(page.items.map((i) => i.availability))).toEqual(new Set(["UNKNOWN"]));
+  });
+
+  it("flags movies already watched and the current selection, even if they stream", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = createFakeTmdb([
+      { summary: summary(1, "Dune"), offers: [flatrate(NETFLIX)] },
+      { summary: summary(2, "Dune Two"), offers: [flatrate(NETFLIX)] },
+      { summary: summary(3, "Dune Three"), offers: [flatrate(NETFLIX)] },
+    ]);
+    const rows = await upsertMovieSummaries(db, [summary(1, "Dune"), summary(2, "Dune Two")], NOW);
+    const byTmdb = (id: number) => rows.find((r) => r.tmdbId === id)?.id ?? "";
+    await createScreening(db, { groupId, movieId: byTmdb(1), status: "WATCHED", watchedAt: NOW });
+    await createScreening(db, { groupId, movieId: byTmdb(2), status: "POSTPONED" });
+
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1 },
+      { now: NOW },
+    );
+    expect(availabilityByTitle(page)).toEqual({
+      Dune: "WATCHED",
+      "Dune Two": "ACTIVE",
+      "Dune Three": "ELIGIBLE",
+    });
+  });
+
+  it("filters a page of results by genre", async () => {
+    const { groupId } = await setup([NETFLIX, SKY]);
+    const page = await browseCatalog(
+      db,
+      tmdbWith().client,
+      { groupId, query: "dune", page: 1, genreId: 35 },
+      { now: NOW },
+    );
+    expect(page.items.map((i) => i.title)).toEqual(["Dune Comedy"]);
+  });
+
+  it("passes the release year to TMDB", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, query: "dune", page: 1, year: 2014 },
+      { now: NOW },
+    );
+    expect(tmdb.calls.search[0]).toMatchObject({ query: "dune", year: 2014 });
+  });
+
+  it("stores the movies it shows, without erasing details it already had", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    await ensureMovieDetails(db, tmdb.client, 1, { now: NOW });
+    await browseCatalog(db, tmdb.client, { groupId, query: "dune", page: 1 }, { now: NOW });
+
+    const rows = await db.select().from(movies);
+    expect(rows).toHaveLength(4);
+    const dune = rows.find((r) => r.tmdbId === 1);
+    expect(dune?.runtimeMinutes).toBe(120);
+    expect(dune?.genres).toEqual([genres[0]]);
+  });
+
+  it("fails loudly, instead of showing nothing, when TMDB search is down", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.failSearch();
+    await expect(
+      browseCatalog(db, tmdb.client, { groupId, query: "dune", page: 1 }, { now: NOW }),
+    ).rejects.toBeInstanceOf(TmdbError);
+  });
+});
+
+describe("browseCatalog: discover", () => {
+  it("browses what the group's services offer and checks every result", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    tmdb.discoverReturnsEverything();
+    const page = await browseCatalog(db, tmdb.client, { groupId, page: 1 }, { now: NOW });
+
+    expect(page.mode).toBe("discover");
+    expect(tmdb.calls.discover[0]).toMatchObject({
+      region: "IT",
+      providerIds: [NETFLIX],
+      monetizationTypes: ["flatrate"],
+    });
+    // TMDB handed back everything; our own check keeps only what is really eligible.
+    expect(page.items.filter((i) => i.availability === "ELIGIBLE").map((i) => i.title)).toEqual([
+      "Dune",
+    ]);
+  });
+
+  it("asks for rentals too when the group allows them", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    await db
+      .update(groupSettings)
+      .set({ includeRentals: true })
+      .where(eq(groupSettings.groupId, groupId));
+    const tmdb = tmdbWith();
+    await browseCatalog(db, tmdb.client, { groupId, page: 1 }, { now: NOW });
+    expect(tmdb.calls.discover[0].monetizationTypes).toEqual(["flatrate", "rent", "buy"]);
+  });
+
+  it("shows nothing, and says why, when no streaming service is configured", async () => {
+    const { groupId } = await setup([]);
+    const tmdb = tmdbWith();
+    const page = await browseCatalog(db, tmdb.client, { groupId, page: 1 }, { now: NOW });
+    expect(page).toMatchObject({ items: [], providersConfigured: false });
+    expect(tmdb.calls.discover).toHaveLength(0);
+  });
+});
+
+describe("getMovieDetail and ensureMovieDetails", () => {
+  it("stores runtime and genres and reports the group's availability", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const tmdb = tmdbWith();
+    const detail = await getMovieDetail(db, tmdb.client, { groupId, tmdbId: 1 }, { now: NOW });
+
+    expect(detail.availability).toBe("ELIGIBLE");
+    expect(detail.movie).toMatchObject({ title: "Dune", runtimeMinutes: 120, genres: [genres[0]] });
+    expect(detail.allOffers).toEqual([flatrate(NETFLIX)]);
+  });
+
+  it("reuses stored details for a week, then refreshes them", async () => {
+    const tmdb = tmdbWith();
+    await ensureMovieDetails(db, tmdb.client, 1, { now: NOW });
+    await ensureMovieDetails(db, tmdb.client, 1, {
+      now: new Date(NOW.getTime() + METADATA_TTL_MS - 1000),
+    });
+    expect(tmdb.calls.details).toEqual([1]);
+
+    await ensureMovieDetails(db, tmdb.client, 1, {
+      now: new Date(NOW.getTime() + METADATA_TTL_MS + 1000),
+    });
+    expect(tmdb.calls.details).toEqual([1, 1]);
+  });
+
+  it("serves the stored copy when TMDB is down, but not for a movie we never had", async () => {
+    const tmdb = tmdbWith();
+    const first = await ensureMovieDetails(db, tmdb.client, 1, { now: NOW });
+    tmdb.failDetails();
+    const stale = await ensureMovieDetails(db, tmdb.client, 1, {
+      now: new Date(NOW.getTime() + 2 * METADATA_TTL_MS),
+    });
+    expect(stale.id).toBe(first.id);
+    await expect(ensureMovieDetails(db, tmdb.client, 2, { now: NOW })).rejects.toBeInstanceOf(
+      TmdbError,
+    );
+  });
+
+  it("reports a movie TMDB does not know", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    await expect(
+      getMovieDetail(db, tmdbWith().client, { groupId, tmdbId: 999 }, { now: NOW }),
+    ).rejects.toMatchObject({
+      kind: "not_found",
+    });
+  });
+
+  it("marks a watched movie as such on its page", async () => {
+    const { groupId } = await setup([NETFLIX]);
+    const movie = await createMovie(db, "Dune");
+    await db
+      .update(movies)
+      .set({ tmdbId: 1, runtimeMinutes: 120, metadataUpdatedAt: NOW })
+      .where(eq(movies.id, movie.id));
+    await createScreening(db, { groupId, movieId: movie.id, status: "WATCHED", watchedAt: NOW });
+    const detail = await getMovieDetail(
+      db,
+      tmdbWith().client,
+      { groupId, tmdbId: 1 },
+      { now: NOW },
+    );
+    expect(detail.availability).toBe("WATCHED");
+  });
+});

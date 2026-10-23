@@ -1,0 +1,58 @@
+{
+  "results": [
+    {
+      "display_priorities": {
+        "IT": 0
+      },
+      "display_priority": 0,
+      "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png",
+      "provider_name": "Netflix",
+      "provider_id": 8
+    },
+    {
+      "display_priorities": {
+        "IT": 1
+      },
+      "display_priority": 1,
+      "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png",
+      "provider_name": "Amazon Prime Video",
+      "provider_id": 119
+    },
+    {
+      "display_priorities": {
+        "IT": 3
+      },
+      "display_priority": 3,
+      "logo_path": "/5eZ872CghnHFLB1j8grszbrx0dx.png",
+      "provider_name": "Disney Plus",
+      "provider_id": 337
+    },
+    {
+      "display_priorities": {
+        "IT": 8
+      },
+      "display_priority": 8,
+      "logo_path": "/1Yvl9eP3pmktqChitnFhHJHcBtX.png",
+      "provider_name": "Sky Go",
+      "provider_id": 29
+    },
+    {
+      "display_priorities": {
+        "IT": 11
+      },
+      "display_priority": 11,
+      "logo_path": "/oFAnvlaEW2KT6J7XM0DXjlWqKu9.png",
+      "provider_name": "Now TV",
+      "provider_id": 39
+    },
+    {
+      "display_priorities": {
+        "IT": 35
+      },
+      "display_priority": 34,
+      "logo_path": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png",
+      "provider_name": "Amazon Video",
+      "provider_id": 10
+    }
+  ]
+}

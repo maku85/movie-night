@@ -4,11 +4,13 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Genre } from "@/lib/tmdb/types";
 import { createdAt, id, timestamptz } from "./columns";
 
 export const movies = pgTable("movies", {
@@ -21,6 +23,7 @@ export const movies = pgTable("movies", {
   runtimeMinutes: integer("runtime_minutes"),
   posterPath: text("poster_path"),
   backdropPath: text("backdrop_path"),
+  genres: jsonb("genres").$type<Genre[]>().notNull().default([]),
   metadataUpdatedAt: timestamptz("metadata_updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 });

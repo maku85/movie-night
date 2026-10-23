@@ -1,0 +1,58 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/tzoarEu7TsG959upiELyYPm5kO9.jpg",
+      "genre_ids": [53, 18],
+      "id": 1236045,
+      "title": "Animals",
+      "original_language": "en",
+      "original_title": "Animals",
+      "overview": "Dopo il rapimento del figlio, un candidato a sindaco di Los Angeles e la moglie tentano di racimolare il riscatto affrontando scelte che rischiano di distruggere la loro vita.",
+      "popularity": 166.5319,
+      "poster_path": "/2bSbPh4m29yW4vj3zLWFGou9E9K.jpg",
+      "release_date": "2026-10-09",
+      "softcore": false,
+      "video": false,
+      "vote_average": 6.966,
+      "vote_count": 550
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/faJB8DXU0LXwq5ebMLj5drz8S4N.jpg",
+      "genre_ids": [80, 53],
+      "id": 1389172,
+      "title": "रिपोर्टिंग लाइव",
+      "original_language": "hi",
+      "original_title": "रिपोर्टिंग लाइव",
+      "overview": "",
+      "popularity": 81.8131,
+      "poster_path": "/72ETmrsQGk8guVo1GV8Sf7EygOe.jpg",
+      "release_date": "2026-10-09",
+      "softcore": false,
+      "video": false,
+      "vote_average": 7.1,
+      "vote_count": 7
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/rsclb1vtH6IkxmVBuCC37biEBT.jpg",
+      "genre_ids": [35, 80, 9648],
+      "id": 15196,
+      "title": "Signori, il delitto è servito",
+      "original_language": "en",
+      "original_title": "Clue",
+      "overview": "In seguito a un insolito invito, si trovano riuniti in un lussuoso castello di stile gotico-americano alcuni convitati. Sono tutti estranei tra loro, ma hanno qualcosa in comune: sono tutti ricattati dal padrone di casa, Mr. Boddy, che a un certo punto compare con bizzarri doni per ognuno dei suoi ospiti. Le cose precipitano quando Mr. Boddy viene assassinato. Da quel momento gli omicidi cominciano a fioccare. Chi sarà l'assassino? Il film propone tre soluzioni possibili...",
+      "popularity": 67.9684,
+      "poster_path": "/mhsICw8bI7ohm4flGn5v6KKh3BR.jpg",
+      "release_date": "1985-12-13",
+      "softcore": false,
+      "video": false,
+      "vote_average": 7.216,
+      "vote_count": 2097
+    }
+  ],
+  "total_pages": 319,
+  "total_results": 6368
+}

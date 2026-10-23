@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SignOutButton } from "@/components/forms/sign-out-button";
 import { PageHeader } from "@/components/layout/page-header";
+import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireMember, requireSignedIn } from "@/lib/auth/guards";
@@ -36,6 +37,12 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
         <SignOutButton />
+        <section aria-labelledby="credits" className="pt-6">
+          <h2 id="credits" className="mb-2 text-sm font-medium">
+            Crediti
+          </h2>
+          <TmdbAttribution />
+        </section>
       </div>
     </>
   );

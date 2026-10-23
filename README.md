@@ -6,7 +6,7 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Neon PostgreSQ
 
 ## Status
 
-Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database) and 3 (authentication, roles, invitations) are done; the catalog comes next.
+Built in phases (see `docs/PLAN.md`). Phases 1 (scaffolding), 2 (database), 3 (authentication, roles, invitations) and 4 (TMDB catalog) are done; watchlists come next.
 
 ## Requirements
 
@@ -56,3 +56,25 @@ fetch("/api/admin/invitations", {
 ```
 
 Neon Auth must have email verification off (the default) for this flow.
+
+### Choosing the streaming services
+
+The catalog only shows movies as available on the services the group picked. The admin screen for this arrives in a later phase; until then, signed in as admin, in the browser console:
+
+```js
+// 1. List the services TMDB knows for Italy, with their ids
+fetch("/api/providers")
+  .then((r) => r.json())
+  .then((d) => d.providers.slice(0, 20).map((p) => `${p.id} ${p.name}`));
+
+// 2. Choose them (example: Netflix and Amazon Prime Video)
+fetch("/api/admin/providers", {
+  method: "PUT",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ providerIds: [8, 119] }),
+}).then((r) => r.json());
+```
+
+Note that "Amazon Video" (rent and buy only) is not "Amazon Prime Video", and "Netflix" is not "Netflix with ads".
+
+TMDB data is cached: availability for 12 hours, movie details for 7 days.

@@ -1,0 +1,58 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg",
+      "genre_ids": [12, 18, 878],
+      "id": 157336,
+      "title": "Interstellar",
+      "original_language": "en",
+      "original_title": "Interstellar",
+      "overview": "In seguito alla scoperta di un cunicolo spazio-temporale, un gruppo di esploratori si avventura in una eroica missione per tentare di superare i limiti della conquista spaziale e oltrepassare le distanze che fino a quel momento avevano reso impraticabili i viaggi interstellari. L'obiettivo è quello di trovare nuovi luoghi dove coltivare il granoturco, l'unica coltivazione rimasta dopo un drastico cambiamento climatico che ha colpito soprattutto l'agricoltura.",
+      "popularity": 73.1379,
+      "poster_path": "/bMKiLh0mES4Uiococ240lbbTGXQ.jpg",
+      "release_date": "2014-11-04",
+      "softcore": false,
+      "video": false,
+      "vote_average": 8.491,
+      "vote_count": 41593
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [99],
+      "id": 763179,
+      "title": "Cosmic Journey: The Voyager Interstellar Mission and Message",
+      "original_language": "en",
+      "original_title": "Cosmic Journey: The Voyager Interstellar Mission and Message",
+      "overview": "",
+      "popularity": 0.8717,
+      "poster_path": null,
+      "release_date": "2003-01-16",
+      "softcore": false,
+      "video": false,
+      "vote_average": 2.5,
+      "vote_count": 1
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [12],
+      "id": 552531,
+      "title": "The Prom Goer's Interstellar Excursion",
+      "original_language": "en",
+      "original_title": "The Prom Goer's Interstellar Excursion",
+      "overview": "",
+      "popularity": 0.7717,
+      "poster_path": null,
+      "release_date": "",
+      "softcore": false,
+      "video": false,
+      "vote_average": 0.0,
+      "vote_count": 0
+    }
+  ],
+  "total_pages": 2,
+  "total_results": 28
+}
