@@ -4,6 +4,7 @@ import { screeningEvents, screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { isFeatureEnabled } from "./feature-service";
+import { loadEventPayloads } from "./screening-queries";
 
 /**
  * Whether this draw picks a member first. Like the genre wheel it is a choice made per draw,
@@ -73,21 +74,14 @@ export async function loadMemberLap(db: Database, groupId: string): Promise<stri
 /** The member each screening's draw landed on, from its frozen SELECTED event. */
 export async function loadScreeningMemberDraws(
   db: Database,
+  groupId: string,
   screeningIds: readonly string[],
 ): Promise<Map<string, MemberDrawPayload>> {
   const result = new Map<string, MemberDrawPayload>();
   if (screeningIds.length === 0) {
     return result;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "SELECTED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const parsed = memberDrawPayloadSchema.safeParse(
       (row.payload as { memberDraw?: unknown } | null)?.memberDraw,

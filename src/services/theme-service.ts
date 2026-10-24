@@ -7,7 +7,7 @@ import { type Theme, themeSchema } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
 import { assertFeatureEnabled } from "./feature-service";
-import { activeScreening } from "./screening-queries";
+import { activeScreening, loadEventPayloads } from "./screening-queries";
 
 /**
  * The theme announced for the next evening, or null: none announced, or the feature is off. A
@@ -119,7 +119,7 @@ export async function clearThemeOfWatchedScreening(
   actor: Actor,
   screeningId: string,
 ): Promise<void> {
-  if ((await loadScreeningThemes(tx, [screeningId])).has(screeningId)) {
+  if ((await loadScreeningThemes(tx, actor.groupId, [screeningId])).has(screeningId)) {
     await removeTheme(tx, actor, "WATCHED");
   }
 }
@@ -127,21 +127,14 @@ export async function clearThemeOfWatchedScreening(
 /** The theme each screening was drawn under, from its frozen SELECTED event. */
 export async function loadScreeningThemes(
   db: Database,
+  groupId: string,
   screeningIds: readonly string[],
 ): Promise<Map<string, Theme>> {
   const themes = new Map<string, Theme>();
   if (screeningIds.length === 0) {
     return themes;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "SELECTED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const payload = row.payload as { theme?: unknown } | null;
     const parsed = themeSchema.safeParse(payload?.theme);

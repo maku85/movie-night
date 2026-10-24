@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { movies, screenings } from "@/lib/db/schema";
+import { movies, screeningEvents, screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 
@@ -60,13 +60,14 @@ export async function activeScreening(
 
 export async function getScreeningSummary(
   db: Database,
+  groupId: string,
   screeningId: string,
 ): Promise<ScreeningSummary> {
   const [row] = await db
     .select(summaryColumns)
     .from(screenings)
     .innerJoin(movies, eq(movies.id, screenings.movieId))
-    .where(eq(screenings.id, screeningId));
+    .where(and(eq(screenings.id, screeningId), eq(screenings.groupId, groupId)));
   if (!row) {
     throw new DomainError("NOT_FOUND", "Screening not found");
   }
@@ -94,4 +95,30 @@ export function assertWatchedDate(date: Date, now: Date): void {
   if (Number.isNaN(date.getTime()) || future || tooOld) {
     throw new DomainError("VALIDATION_ERROR", "The watched date cannot be in the future");
   }
+}
+
+/**
+ * The payload of one event type for each of the group's screenings among `screeningIds`. Ids of
+ * another group's screenings are ignored, so a caller cannot read their events by naming them.
+ */
+export async function loadEventPayloads(
+  db: Database,
+  groupId: string,
+  screeningIds: readonly string[],
+  eventType: string,
+): Promise<{ screeningId: string; payload: unknown }[]> {
+  if (screeningIds.length === 0) {
+    return [];
+  }
+  return db
+    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
+    .from(screeningEvents)
+    .innerJoin(screenings, eq(screenings.id, screeningEvents.screeningId))
+    .where(
+      and(
+        inArray(screeningEvents.screeningId, [...screeningIds]),
+        eq(screeningEvents.eventType, eventType),
+        eq(screenings.groupId, groupId),
+      ),
+    );
 }

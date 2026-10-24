@@ -5,6 +5,7 @@ import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import type { Theme } from "@/lib/validation/features";
 import { isFeatureEnabled } from "./feature-service";
+import { loadEventPayloads } from "./screening-queries";
 
 /**
  * Whether this draw uses the genre wheel. The wheel is a choice made per draw, never a default.
@@ -47,21 +48,14 @@ export type WheelPayload = z.infer<typeof wheelPayloadSchema>;
 /** The genre each screening's wheel landed on, from its frozen SELECTED event. */
 export async function loadScreeningWheels(
   db: Database,
+  groupId: string,
   screeningIds: readonly string[],
 ): Promise<Map<string, WheelPayload>> {
   const result = new Map<string, WheelPayload>();
   if (screeningIds.length === 0) {
     return result;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "SELECTED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const parsed = wheelPayloadSchema.safeParse((row.payload as { wheel?: unknown } | null)?.wheel);
     if (parsed.success) {

@@ -12,25 +12,22 @@ import { computeStats, type GroupStats } from "@/lib/stats/compute";
 import { type Actor, assertMember } from "./authorization";
 import { assertFeatureEnabled, isFeatureEnabled } from "./feature-service";
 import { getRatings } from "./ratings-service";
+import { loadEventPayloads } from "./screening-queries";
 import { loadSnapshots } from "./screening-service";
 
 const providersSchema = z.array(z.object({ id: z.number(), name: z.string() }));
 
 /** Providers recorded in the WATCHED event; absent for screenings watched before they were. */
-async function loadWatchedProviders(db: Database, screeningIds: readonly string[]) {
+async function loadWatchedProviders(
+  db: Database,
+  groupId: string,
+  screeningIds: readonly string[],
+) {
   const result = new Map<string, { id: number; name: string }[]>();
   if (screeningIds.length === 0) {
     return result;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "WATCHED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "WATCHED");
   for (const row of rows) {
     const parsed = providersSchema.safeParse(
       (row.payload as { providers?: unknown } | null)?.providers,
@@ -63,8 +60,8 @@ export async function getGroupStats(db: Database, actor: Actor): Promise<GroupSt
   const ids = rows.map((row) => row.id);
 
   const [snapshots, providers] = await Promise.all([
-    loadSnapshots(db, ids),
-    loadWatchedProviders(db, ids),
+    loadSnapshots(db, actor.groupId, ids),
+    loadWatchedProviders(db, actor.groupId, ids),
   ]);
   const ratings = (await isFeatureEnabled(db, actor.groupId, "RATINGS"))
     ? await getRatings(db, actor, ids)
@@ -83,6 +80,7 @@ export async function getGroupStats(db: Database, actor: Actor): Promise<GroupSt
             .where(
               and(
                 inArray(screeningAttendance.screeningId, ids),
+                eq(screenings.groupId, actor.groupId),
                 eq(screeningAttendance.status, "YES"),
               ),
             )

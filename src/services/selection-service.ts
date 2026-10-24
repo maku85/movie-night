@@ -163,7 +163,7 @@ async function recordSelection(
 
   return {
     outcome: "SELECTED",
-    screening: await getScreeningSummary(tx, screeningId),
+    screening: await getScreeningSummary(tx, actor.groupId, screeningId),
     runId: run.id,
   };
 }

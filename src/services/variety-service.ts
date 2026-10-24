@@ -4,6 +4,7 @@ import { groupFeatures, movies, screeningEvents, screenings } from "@/lib/db/sch
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { type VarietyConfig, varietyConfigSchema } from "@/lib/validation/features";
+import { loadEventPayloads } from "./screening-queries";
 
 /** The anti-repetition options, or null when the feature is off. Missing options take defaults. */
 export async function loadVarietyConfig(
@@ -90,21 +91,14 @@ export type VarietyPayload = z.infer<typeof varietyPayloadSchema>;
 /** What the anti-repetition did to each screening's draw, from its frozen SELECTED event. */
 export async function loadScreeningVariety(
   db: Database,
+  groupId: string,
   screeningIds: readonly string[],
 ): Promise<Map<string, VarietyPayload>> {
   const result = new Map<string, VarietyPayload>();
   if (screeningIds.length === 0) {
     return result;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "SELECTED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const parsed = varietyPayloadSchema.safeParse(
       (row.payload as { variety?: unknown } | null)?.variety,

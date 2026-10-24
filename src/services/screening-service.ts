@@ -25,6 +25,7 @@ import {
   assertScheduleDate,
   assertWatchedDate,
   getScreeningSummary,
+  loadEventPayloads,
   type ScreeningStatus,
   type ScreeningSummary,
 } from "./screening-queries";
@@ -97,7 +98,13 @@ async function transition(
     const [updated] = await tx
       .update(screenings)
       .set({ ...change.values, status: to })
-      .where(and(eq(screenings.id, screeningId), inArray(screenings.status, [...from])))
+      .where(
+        and(
+          eq(screenings.id, screeningId),
+          eq(screenings.groupId, actor.groupId),
+          inArray(screenings.status, [...from]),
+        ),
+      )
       .returning({ id: screenings.id });
     if (!updated) {
       throw invalid();
@@ -140,7 +147,7 @@ async function transition(
       details: { movieId: current.movieId, ...change.audit.details },
     });
 
-    return getScreeningSummary(tx, screeningId);
+    return getScreeningSummary(tx, actor.groupId, screeningId);
   });
 }
 
@@ -274,20 +281,16 @@ export async function cancelScreening(
 const proposersSchema = z.array(z.object({ profileId: z.string(), displayName: z.string() }));
 
 /** Who proposed each screening's movie when it was selected, from the frozen SELECTED event. */
-export async function loadSnapshots(db: Database, screeningIds: readonly string[]) {
+export async function loadSnapshots(
+  db: Database,
+  groupId: string,
+  screeningIds: readonly string[],
+) {
   const snapshots = new Map<string, Proposer[]>();
   if (screeningIds.length === 0) {
     return snapshots;
   }
-  const rows = await db
-    .select({ screeningId: screeningEvents.screeningId, payload: screeningEvents.payload })
-    .from(screeningEvents)
-    .where(
-      and(
-        inArray(screeningEvents.screeningId, [...screeningIds]),
-        eq(screeningEvents.eventType, "SELECTED"),
-      ),
-    );
+  const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const payload = row.payload as { proposers?: unknown } | null;
     const parsed = proposersSchema.safeParse(payload?.proposers);
@@ -350,8 +353,8 @@ export async function getCurrentScreening(
     return null;
   }
   const { screening, movie } = row;
-  const snapshots = await loadSnapshots(db, [screening.id]);
-  const themes = await loadScreeningThemes(db, [screening.id]);
+  const snapshots = await loadSnapshots(db, actor.groupId, [screening.id]);
+  const themes = await loadScreeningThemes(db, actor.groupId, [screening.id]);
   return {
     id: screening.id,
     movieId: screening.movieId,
@@ -444,22 +447,27 @@ export async function listScreeningHistory(
 
   const snapshots = await loadSnapshots(
     db,
+    actor.groupId,
     rows.map((row) => row.screening.id),
   );
   const themes = await loadScreeningThemes(
     db,
+    actor.groupId,
     rows.map((row) => row.screening.id),
   );
   const varieties = await loadScreeningVariety(
     db,
+    actor.groupId,
     rows.map((row) => row.screening.id),
   );
   const wheels = await loadScreeningWheels(
     db,
+    actor.groupId,
     rows.map((row) => row.screening.id),
   );
   const memberDraws = await loadScreeningMemberDraws(
     db,
+    actor.groupId,
     rows.map((row) => row.screening.id),
   );
   return {
