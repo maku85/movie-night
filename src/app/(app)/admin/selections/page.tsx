@@ -6,15 +6,18 @@ import { DrawPanel } from "@/components/admin/draw-panel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { PageHeader } from "@/components/layout/page-header";
+import { MoviePoster } from "@/components/movies/movie-poster";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
+import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { activeScreening } from "@/services/screening-queries";
+import { defaultWatchedAt } from "@/services/screening-service";
 import { getSettings } from "@/services/settings-service";
 import { loadActiveTheme } from "@/services/theme-service";
 
@@ -30,6 +33,21 @@ async function loadGenres(): Promise<Genre[]> {
     }
     throw error;
   }
+}
+
+function emptyDateHint(settings: Awaited<ReturnType<typeof getSettings>>): string {
+  if (settings.screeningDayOfWeek === null || settings.screeningTime === null) {
+    return "Se lo lasci vuoto la data resta da impostare.";
+  }
+  const next = nextOccurrence(
+    {
+      dayOfWeek: settings.screeningDayOfWeek,
+      time: settings.screeningTime,
+      timeZone: settings.timezone,
+    },
+    new Date(),
+  );
+  return `Se lo lasci vuoto: ${formatDateTime(next, settings.timezone)}.`;
 }
 
 export default async function AdminScreeningPage() {
@@ -52,22 +70,31 @@ export default async function AdminScreeningPage() {
       <AdminNav />
       {screening ? (
         <>
-          <Card className="mb-5 p-5">
-            {screening.status === "POSTPONED" ? (
-              <StatusBadge tone="warning" icon={CalendarClock}>
-                Posticipata
-              </StatusBadge>
-            ) : (
-              <StatusBadge tone="info" icon={Clapperboard}>
-                Selezionata
-              </StatusBadge>
-            )}
-            <h2 className="mt-1 text-xl font-semibold">{screening.title}</h2>
-            <p className="mt-2 text-sm">
-              {screening.scheduledFor
-                ? `Data: ${formatDateTime(screening.scheduledFor)}`
-                : "Data non impostata"}
-            </p>
+          <Card className="mb-5 flex gap-4 p-5">
+            <MoviePoster
+              path={screening.posterPath}
+              title={screening.title}
+              size="w154"
+              decorative
+              className="w-24 shrink-0 sm:w-32"
+            />
+            <div className="min-w-0">
+              {screening.status === "POSTPONED" ? (
+                <StatusBadge tone="warning" icon={CalendarClock}>
+                  Posticipata
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="info" icon={Clapperboard}>
+                  Selezionata
+                </StatusBadge>
+              )}
+              <h2 className="mt-1 text-2xl font-semibold text-balance">{screening.title}</h2>
+              <p className="mt-2 text-sm">
+                {screening.scheduledFor
+                  ? `Data: ${formatDateTime(screening.scheduledFor)}`
+                  : "Data non impostata"}
+              </p>
+            </div>
           </Card>
           <div className="space-y-4">
             <Card className="p-5">
@@ -96,7 +123,12 @@ export default async function AdminScreeningPage() {
                 label="Segna come visto"
                 variant="secondary"
               >
-                <AdminInput name="watchedAt" label="Data (facoltativa)" type="datetime-local" />
+                <AdminInput
+                  name="watchedAt"
+                  label="Data (facoltativa)"
+                  type="datetime-local"
+                  hint={`Se lo lasci vuoto: ${formatDateTime(defaultWatchedAt(screening.scheduledFor, new Date()), settings.timezone)}.`}
+                />
               </AdminAction>
             </Card>
             {/* Apart from the routine actions: this one undoes the selection. */}
@@ -144,6 +176,7 @@ export default async function AdminScreeningPage() {
                   offerGenreWheel={wheelOn}
                   offerMemberDraw={memberDrawOn}
                   themeIsGenre={theme?.genres !== undefined}
+                  dateHint={emptyDateHint(settings)}
                 />
               </section>
             )}

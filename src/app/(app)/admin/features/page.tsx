@@ -34,6 +34,8 @@ export default async function AdminFeaturesPage() {
                 method="PATCH"
                 label={`Salva: ${info.label}`}
                 success="Funzione salvata"
+                // A lone switch saves when moved; the options of VARIETY need the button.
+                autoSubmit={feature !== "VARIETY"}
               >
                 <AdminSwitch
                   name="enabled"

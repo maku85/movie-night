@@ -5,7 +5,7 @@ import { DomainError } from "@/lib/errors";
 import { setAttendance } from "@/services/attendance-service";
 import { setFeature } from "@/services/feature-service";
 import { removeMember } from "@/services/membership-service";
-import { getRatings, setRating } from "@/services/ratings-service";
+import { getRatings, getVotePrompt, setRating, VOTE_PROMPT_DAYS } from "@/services/ratings-service";
 import { markScreeningWatched } from "@/services/screening-service";
 import {
   addMemberProfile,
@@ -209,5 +209,40 @@ describe("removing a member", () => {
     expect(await codeOf(setRating(db, anna.actor, screening.id, { score: 1 }))).toBe(
       "NOT_A_MEMBER",
     );
+  });
+});
+
+describe("getVotePrompt", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const soon = new Date(NOW.getTime() + DAY);
+
+  it("asks someone who was there and has not voted yet", async () => {
+    const { anna, screening } = await setup();
+    const prompt = await getVotePrompt(db, anna.actor, { now: soon });
+    expect(prompt).toEqual({ screeningId: screening.id, title: "Dune" });
+  });
+
+  it("stops asking once the member has voted", async () => {
+    const { anna, screening } = await setup();
+    await setRating(db, anna.actor, screening.id, { score: 4 });
+    expect(await getVotePrompt(db, anna.actor, { now: soon })).toBeNull();
+  });
+
+  it("does not ask who was not there, or who only answered maybe", async () => {
+    const { luca, groupId } = await setup();
+    const guest = await addMemberProfile(db, groupId, "MEMBER", "Guest");
+    expect(await getVotePrompt(db, luca.actor, { now: soon })).toBeNull();
+    expect(await getVotePrompt(db, guest.actor, { now: soon })).toBeNull();
+  });
+
+  it("stops asking after a few days", async () => {
+    const { anna } = await setup();
+    const late = new Date(NOW.getTime() + (VOTE_PROMPT_DAYS + 1) * DAY);
+    expect(await getVotePrompt(db, anna.actor, { now: late })).toBeNull();
+  });
+
+  it("is off with the votes switched off", async () => {
+    const { anna } = await setup({ ratingsOn: false });
+    expect(await codeOf(getVotePrompt(db, anna.actor, { now: soon }))).toBe("FEATURE_DISABLED");
   });
 });

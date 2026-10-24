@@ -8,9 +8,12 @@ import type { ScreeningRatings } from "@/services/ratings-service";
 export function RatingPanel({
   ratings,
   headingLevel = 4,
+  attendanceShown = false,
 }: {
   ratings: ScreeningRatings;
   headingLevel?: 3 | 4;
+  /** The attendance buttons are on the same card, so a second "I was there" is not offered. */
+  attendanceShown?: boolean;
 }) {
   const Heading = `h${headingLevel}` as "h3" | "h4";
   const summary = groupRatingLabel(ratings.average, ratings.entries.length);
@@ -48,9 +51,15 @@ export function RatingPanel({
       ) : (
         <div className="grid gap-2">
           <p className="text-muted-foreground text-sm">Può votare solo chi era alla serata.</p>
-          <div>
-            <IWasThereButton screeningId={ratings.screeningId} />
-          </div>
+          {attendanceShown ? (
+            <p className="text-muted-foreground text-sm">
+              Se c’eri, segnalo con «C’ero» qui sopra.
+            </p>
+          ) : (
+            <div>
+              <IWasThereButton screeningId={ratings.screeningId} />
+            </div>
+          )}
         </div>
       )}
     </div>

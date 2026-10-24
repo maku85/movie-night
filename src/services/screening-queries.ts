@@ -17,6 +17,7 @@ export type ScreeningSummary = {
   movieId: string;
   tmdbId: number;
   title: string;
+  posterPath: string | null;
   status: ScreeningStatus;
   selectionMethod: "WEIGHTED" | "UNIFORM" | "ADMIN_CHOICE";
   selectionSource: "MANUAL" | "ADMIN";
@@ -33,6 +34,7 @@ export const summaryColumns = {
   movieId: screenings.movieId,
   tmdbId: movies.tmdbId,
   title: movies.title,
+  posterPath: movies.posterPath,
   status: screenings.status,
   selectionMethod: screenings.selectionMethod,
   selectionSource: screenings.selectionSource,

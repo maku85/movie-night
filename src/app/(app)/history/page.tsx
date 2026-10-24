@@ -180,7 +180,9 @@ function HistoryEntry({
             {attendance ? (
               <AttendancePanel attendance={attendance} watched headingLevel={4} />
             ) : null}
-            {ratings ? <RatingPanel ratings={ratings} /> : null}
+            {ratings ? (
+              <RatingPanel ratings={ratings} attendanceShown={attendance !== null} />
+            ) : null}
           </div>
         ) : null}
       </div>

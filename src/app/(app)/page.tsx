@@ -7,10 +7,12 @@ import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
+import { RatingForm } from "@/components/movies/rating-form";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -20,6 +22,7 @@ import { getTmdbClient } from "@/lib/tmdb/server";
 import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
 import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
+import { getVotePrompt } from "@/services/ratings-service";
 import { getNextTheme } from "@/services/theme-service";
 
 export default async function HomePage() {
@@ -34,11 +37,23 @@ export default async function HomePage() {
       : null;
   const isAdmin = access.role === "ADMIN";
   const theme = home ? null : await getNextTheme(db, actor);
+  const votePrompt =
+    !home && features.RATINGS.enabled && features.ATTENDANCE.enabled
+      ? await getVotePrompt(db, actor)
+      : null;
   return (
     <>
       <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
       {!home ? (
         <div className="max-w-3xl">
+          {votePrompt ? (
+            <Card className="mb-5 p-5">
+              <h2 className="text-section mb-3">
+                Com’era <em>{votePrompt.title}</em>?
+              </h2>
+              <RatingForm screeningId={votePrompt.screeningId} initial={null} />
+            </Card>
+          ) : null}
           {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
           <EmptyState
             icon={Clapperboard}

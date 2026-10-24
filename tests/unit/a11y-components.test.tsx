@@ -317,6 +317,7 @@ describe("shared building blocks", () => {
       movieId: "m1",
       tmdbId: 1,
       title: "Interstellar",
+      posterPath: null,
       status: "SELECTED",
       selectionMethod: "WEIGHTED",
       selectionSource: "MANUAL",
@@ -616,6 +617,15 @@ describe("page designs (D3)", () => {
     );
     expect(stranger).toContain("C’ero anch’io");
     expect(stranger).not.toContain("Salva il voto");
+    // With the attendance buttons on the same card a second button would do the same thing.
+    const withAttendance = renderToStaticMarkup(
+      <RatingPanel
+        attendanceShown
+        ratings={{ ...votes, mine: null, viewerAttended: false, entries: [], average: null }}
+      />,
+    );
+    expect(withAttendance).not.toContain("C’ero anch’io");
+    expect(withAttendance).toContain("«C’ero» qui sopra");
   });
 
   it("the statistics bars write every value and hide the bar", async () => {
@@ -788,7 +798,13 @@ describe("pages behind a session", () => {
           />
         </AdminAction>
         <AdminAction endpoint="/api/admin/screenings/s1/postpone" label="Posticipa">
-          <AdminInput name="scheduledFor" label="Nuova data" type="datetime-local" required />
+          <AdminInput
+            name="scheduledFor"
+            label="Nuova data"
+            type="datetime-local"
+            required
+            hint="Se lo lasci vuoto: giovedì 29 ottobre alle 21:00."
+          />
         </AdminAction>
         <AdminAction
           endpoint="/api/admin/providers"

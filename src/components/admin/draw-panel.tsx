@@ -34,12 +34,15 @@ export function DrawPanel({
   offerGenreWheel = false,
   offerMemberDraw = false,
   themeIsGenre = false,
+  dateHint,
 }: {
   offerAvoidRepeats?: boolean;
   offerGenreWheel?: boolean;
   offerMemberDraw?: boolean;
   /** The announced theme already names a genre, so the wheel has nothing left to decide. */
   themeIsGenre?: boolean;
+  /** What happens to the date when the field is left empty. */
+  dateHint?: string;
 }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
@@ -97,7 +100,12 @@ export function DrawPanel({
             offerMemberDraw={offerMemberDraw}
             themeIsGenre={themeIsGenre}
           />
-          <AdminInput name="scheduledFor" label="Data e ora (facoltative)" type="datetime-local" />
+          <AdminInput
+            name="scheduledFor"
+            label="Data e ora (facoltative)"
+            type="datetime-local"
+            hint={dateHint}
+          />
         </AdminAction>
       </div>
     </div>

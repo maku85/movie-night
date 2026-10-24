@@ -1,5 +1,11 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
-import { profiles, screeningAttendance, screeningRatings, screenings } from "@/lib/db/schema";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import {
+  movies,
+  profiles,
+  screeningAttendance,
+  screeningRatings,
+  screenings,
+} from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
@@ -171,4 +177,63 @@ export async function getRatings(
     if (entry) entry.viewerAttended = true;
   }
   return result;
+}
+
+/** How long after a screening the Home page still asks for a vote. */
+export const VOTE_PROMPT_DAYS = 3;
+
+export type VotePrompt = { screeningId: string; title: string };
+
+/**
+ * The film to ask the viewer about on the Home page: the latest watched screening, if it was
+ * watched within the last few days, the viewer was there and has not voted yet. Null otherwise.
+ */
+export async function getVotePrompt(
+  db: Database,
+  actor: Actor,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<VotePrompt | null> {
+  await assertMember(db, actor);
+  await assertFeatureEnabled(db, actor.groupId, "RATINGS");
+
+  const [latest] = await db
+    .select({ id: screenings.id, title: movies.title, watchedAt: screenings.watchedAt })
+    .from(screenings)
+    .innerJoin(movies, eq(movies.id, screenings.movieId))
+    .where(and(eq(screenings.groupId, actor.groupId), eq(screenings.status, "WATCHED")))
+    .orderBy(desc(screenings.watchedAt))
+    .limit(1);
+  if (!latest?.watchedAt) {
+    return null;
+  }
+  const age = now.getTime() - latest.watchedAt.getTime();
+  if (age > VOTE_PROMPT_DAYS * 24 * 60 * 60 * 1000) {
+    return null;
+  }
+
+  const [attended] = await db
+    .select({ id: screeningAttendance.screeningId })
+    .from(screeningAttendance)
+    .where(
+      and(
+        eq(screeningAttendance.screeningId, latest.id),
+        eq(screeningAttendance.profileId, actor.profileId),
+        eq(screeningAttendance.status, "YES"),
+      ),
+    )
+    .limit(1);
+  if (!attended) {
+    return null;
+  }
+  const [voted] = await db
+    .select({ id: screeningRatings.screeningId })
+    .from(screeningRatings)
+    .where(
+      and(
+        eq(screeningRatings.screeningId, latest.id),
+        eq(screeningRatings.profileId, actor.profileId),
+      ),
+    )
+    .limit(1);
+  return voted ? null : { screeningId: latest.id, title: latest.title };
 }

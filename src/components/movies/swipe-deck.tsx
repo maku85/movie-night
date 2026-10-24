@@ -205,7 +205,7 @@ export function SwipeDeck({
     <section aria-label="Mazzo dei film" onKeyDown={onKeyDown} className="mx-auto max-w-md">
       <p className="text-muted-foreground mb-3 text-sm">
         Trascina a destra per aggiungere il film alla tua lista, a sinistra per scartarlo. Oppure
-        usa i pulsanti o le frecce ← →.
+        usa i pulsanti, oppure seleziona la carta e usa le frecce ← →.
       </p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, this is a card */}
       <div

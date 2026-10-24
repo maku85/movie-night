@@ -185,6 +185,22 @@ export async function postponeScreening(
 }
 
 /** The group watched it. The screening becomes history and the movie is never drawn again. */
+/**
+ * The date a screening is recorded under when the admin gives none: the scheduled evening once it
+ * has passed, otherwise now (a future or missing date, or one too old to be accepted, is not it).
+ */
+export function defaultWatchedAt(scheduledFor: Date | null, now: Date): Date {
+  if (!scheduledFor) {
+    return now;
+  }
+  try {
+    assertWatchedDate(scheduledFor, now);
+    return scheduledFor;
+  } catch {
+    return now;
+  }
+}
+
 export async function markScreeningWatched(
   db: Database,
   actor: Actor,
@@ -192,17 +208,23 @@ export async function markScreeningWatched(
   input: { watchedAt?: Date } = {},
   { now = new Date() }: Options = {},
 ): Promise<ScreeningSummary> {
-  const watchedAt = input.watchedAt ?? now;
-  assertWatchedDate(watchedAt, now);
-  return transition(db, actor, screeningId, "WATCH", now, async (current, tx) => ({
-    values: { watchedAt },
-    eventType: "WATCHED",
-    eventPayload: {
-      watchedAt: watchedAt.toISOString(),
-      providers: await providersOffering(tx, actor.groupId, current.movieId, now),
-    },
-    audit: { action: "screening.watched", details: { watchedAt: watchedAt.toISOString() } },
-  }));
+  if (input.watchedAt) {
+    assertWatchedDate(input.watchedAt, now);
+  }
+  return transition(db, actor, screeningId, "WATCH", now, async (current, tx) => {
+    // Read from the locked row: the evening that was planned is the evening the film was watched,
+    // even when the admin marks it the day after.
+    const watchedAt = input.watchedAt ?? defaultWatchedAt(current.scheduledFor, now);
+    return {
+      values: { watchedAt },
+      eventType: "WATCHED",
+      eventPayload: {
+        watchedAt: watchedAt.toISOString(),
+        providers: await providersOffering(tx, actor.groupId, current.movieId, now),
+      },
+      audit: { action: "screening.watched", details: { watchedAt: watchedAt.toISOString() } },
+    };
+  });
 }
 
 /**
@@ -287,7 +309,7 @@ const movieColumns = {
   genres: movies.genres,
 };
 
-export type CurrentScreening = Omit<ScreeningSummary, "selectedBy"> & {
+export type CurrentScreening = Omit<ScreeningSummary, "selectedBy" | "posterPath"> & {
   /** The theme the evening was drawn under, frozen at the draw. */
   theme: Theme | null;
   movie: {

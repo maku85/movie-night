@@ -258,6 +258,37 @@ describe("markScreeningWatched", () => {
     expect(result.watchedAt?.toISOString()).toBe(watchedAt.toISOString());
   });
 
+  it("records the planned evening when marked the day after, and now when it is still ahead", async () => {
+    const world = await setup();
+    const late = await select(world, DUNE, FIRST);
+    const dayAfter = new Date(FIRST.getTime() + DAY);
+    const afterwards = await markScreeningWatched(db, world.admin, late.id, {}, { now: dayAfter });
+    expect(afterwards.watchedAt?.toISOString()).toBe(FIRST.toISOString());
+
+    const early = await select(world, ARRIVAL, SECOND);
+    const before = await markScreeningWatched(db, world.admin, early.id, {}, { now: NOW });
+    expect(before.watchedAt?.toISOString()).toBe(NOW.toISOString());
+  });
+
+  it("an explicit date wins over the planned one, and a screening with no date uses now", async () => {
+    const world = await setup();
+    const planned = await select(world, DUNE, FIRST);
+    const watchedAt = new Date("2026-03-05T22:00:00Z");
+    const later = new Date(FIRST.getTime() + 2 * DAY);
+    const explicit = await markScreeningWatched(
+      db,
+      world.admin,
+      planned.id,
+      { watchedAt },
+      { now: later },
+    );
+    expect(explicit.watchedAt?.toISOString()).toBe(watchedAt.toISOString());
+
+    const undated = await select(world, ARRIVAL, null);
+    const result = await markScreeningWatched(db, world.admin, undated.id, {}, { now: later });
+    expect(result.watchedAt?.toISOString()).toBe(later.toISOString());
+  });
+
   it("refuses a date in the future or a year ago", async () => {
     const world = await setup();
     const selected = await select(world);

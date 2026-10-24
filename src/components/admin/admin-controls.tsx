@@ -3,7 +3,15 @@
 import { Check, Copy, Share2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type ComponentProps, type ReactNode, useId, useState, useTransition } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   Controller,
   type FieldErrors,
@@ -74,6 +82,7 @@ export function AdminAction({
   label,
   variant = "default",
   stickySubmit = false,
+  autoSubmit = false,
   linkNotice,
 }: Props & {
   endpoint: string;
@@ -92,6 +101,11 @@ export function AdminAction({
   variant?: ComponentProps<typeof Button>["variant"];
   /** Long forms: the submit button sits in a bar above the navigation and shows only after a change. */
   stickySubmit?: boolean;
+  /**
+   * A lone switch that saves as soon as it is moved, with no button. A refusal puts it back to the
+   * last saved state, and a change made while a save is running is sent when that one is done.
+   */
+  autoSubmit?: boolean;
   /** Wording of the dialog that shows a link returned by the request; defaults to an invitation. */
   linkNotice?: { title: string; description: string };
 }) {
@@ -104,6 +118,30 @@ export function AdminAction({
     defaultValues: payload as FieldValues,
     resolver: resolverFor(endpoint, method),
   });
+
+  const saved = useRef<FieldValues | null>(null);
+  const sameAsSaved = () =>
+    JSON.stringify(form.getValues()) === JSON.stringify(saved.current ?? form.getValues());
+
+  // Children register their fields in their own effects, which run before this one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the form object is stable.
+  useEffect(() => {
+    if (autoSubmit) saved.current = form.getValues();
+  }, [autoSubmit]);
+
+  useEffect(() => {
+    if (!autoSubmit) return;
+    const subscription = form.watch(() => {
+      if (!busy && !sameAsSaved()) void form.handleSubmit(submit)();
+    });
+    return () => subscription.unsubscribe();
+  });
+
+  // A change made while a save was running is still waiting: send it now.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a save ends.
+  useEffect(() => {
+    if (autoSubmit && !busy && !sameAsSaved()) void form.handleSubmit(submit)();
+  }, [busy]);
 
   function send(values: FieldValues) {
     const body: Record<string, unknown> = { ...payload, ...values };
@@ -131,9 +169,11 @@ export function AdminAction({
           }
         }
         if (stickySubmit) form.reset(values);
+        if (autoSubmit) saved.current = values;
         router.refresh();
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Operazione non riuscita.");
+        if (autoSubmit && saved.current) form.reset(saved.current);
       }
     });
   }
@@ -168,7 +208,7 @@ export function AdminAction({
               </div>
             </div>
           ) : null
-        ) : (
+        ) : autoSubmit ? null : (
           <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
             {label}
           </Button>
@@ -304,14 +344,17 @@ export function AdminInput({
   type = "text",
   defaultValue,
   required = false,
+  hint,
 }: {
   name: string;
   label: string;
   type?: string;
   defaultValue?: string | number;
   required?: boolean;
+  hint?: string;
 }) {
   const { register } = useFormContext<FieldValues>();
+  const hintId = useId();
   // Two forms on a page can have a field with the same name (the reason to postpone or cancel).
   const id = useId();
   const registration =
@@ -335,8 +378,14 @@ export function AdminInput({
         type={type}
         defaultValue={defaultValue}
         required={required}
+        aria-describedby={hint ? hintId : undefined}
         {...registration}
       />
+      {hint ? (
+        <span id={hintId} className="text-muted-foreground text-xs">
+          {hint}
+        </span>
+      ) : null}
     </label>
   );
 }

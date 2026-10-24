@@ -44,7 +44,6 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
     await anna.page.goto("/admin/features");
     for (const feature of ["Presenze", "Valutazioni"]) {
       await anna.page.getByRole("switch", { name: feature }).click();
-      await anna.page.getByRole("button", { name: `Salva: ${feature}` }).click();
       await expect(anna.page.getByText("Funzione salvata")).toBeVisible();
       await anna.page.reload();
       await expect(anna.page.getByRole("switch", { name: feature })).toBeChecked();

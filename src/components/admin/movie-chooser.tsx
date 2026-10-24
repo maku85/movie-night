@@ -22,6 +22,18 @@ import { chooseSchema } from "@/lib/validation/api";
 import { catalogQuerySchema } from "@/lib/validation/catalog";
 import { validationMessage } from "@/lib/validation/messages";
 
+const AVAILABILITY_LABELS: Record<string, string> = {
+  ELIGIBLE: "Disponibilità verificata",
+  UNKNOWN: "Disponibilità non verificabile ora: riprova più tardi",
+  NOT_AVAILABLE: "Non disponibile sui servizi del gruppo",
+  WATCHED: "Già visto dal gruppo",
+  ACTIVE: "Già in programma",
+};
+
+function availabilityLabel(availability: string): string {
+  return AVAILABILITY_LABELS[availability] ?? "Non idoneo";
+}
+
 type Movie = { tmdbId: number; title: string; releaseDate: string | null; availability: string };
 
 export function MovieChooser() {
@@ -151,10 +163,7 @@ export function MovieChooser() {
                   {movie.releaseDate?.slice(0, 4)}
                 </span>
                 <span className="text-muted-foreground block text-xs">
-                  {movie.availability === "ELIGIBLE"
-                    ? "Disponibilità verificata"
-                    : "Non verificabile o non idoneo"}{" "}
-                  · TMDB {movie.tmdbId}
+                  {availabilityLabel(movie.availability)}
                 </span>
               </div>
               <Button
