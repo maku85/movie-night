@@ -10,6 +10,7 @@ vi.mock("@/app/(app)/watchlist/actions", () => ({
 }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
 vi.mock("@/app/(app)/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
+vi.mock("@/app/(app)/ratings/actions", () => ({ setRatingAction: vi.fn() }));
 const pathname = vi.hoisted(() => ({ current: "/catalog" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
@@ -56,6 +57,7 @@ import { MovieHero } from "@/components/movies/movie-hero";
 import { OtherServices } from "@/components/movies/other-services";
 import { PageNav, Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
+import { RatingPanel } from "@/components/movies/rating-panel";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
@@ -521,6 +523,55 @@ describe("page designs (D3)", () => {
     const watched = renderToStaticMarkup(<AttendancePanel attendance={attendance} watched />);
     expect(watched).not.toContain("Forse");
     expect(watched).toContain("Non c’ero");
+  });
+
+  it("the rating panel has a named radio group, a labelled comment and says who voted what", async () => {
+    const votes = {
+      screeningId: "s1",
+      entries: [
+        {
+          profileId: "a",
+          displayName: "Anna",
+          score: 5,
+          comment: "Capolavoro",
+          updatedAt: new Date(),
+        },
+        { profileId: null, displayName: null, score: 2, comment: null, updatedAt: new Date() },
+      ],
+      average: 3.5,
+      mine: { score: 5, comment: "Capolavoro" },
+      viewerAttended: true,
+    };
+    const page = (
+      <>
+        <h2>Mese</h2>
+        <h3>Film</h3>
+        <RatingPanel ratings={votes} />
+        <RatingPanel
+          ratings={{
+            ...votes,
+            screeningId: "s2",
+            entries: [],
+            average: null,
+            mine: null,
+            viewerAttended: false,
+          }}
+        />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    const markup = renderToStaticMarkup(<RatingPanel ratings={votes} />);
+    expect(markup).toContain("3,5 su 5 · 2 voti");
+    expect(markup).toContain("Ex membro");
+    expect(markup).toContain("Aggiorna il voto");
+    expect(markup).toMatch(/<input[^>]*checked=""[^>]*value="5"/);
+    const stranger = renderToStaticMarkup(
+      <RatingPanel
+        ratings={{ ...votes, mine: null, viewerAttended: false, entries: [], average: null }}
+      />,
+    );
+    expect(stranger).toContain("C’ero anch’io");
+    expect(stranger).not.toContain("Salva il voto");
   });
 
   it("the segmented control marks the current view", async () => {

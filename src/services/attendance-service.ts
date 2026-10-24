@@ -1,5 +1,11 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { memberships, profiles, screeningAttendance, screenings } from "@/lib/db/schema";
+import {
+  memberships,
+  profiles,
+  screeningAttendance,
+  screeningRatings,
+  screenings,
+} from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
@@ -69,6 +75,18 @@ export async function setAttendance(
         target: [screeningAttendance.screeningId, screeningAttendance.profileId],
         set: { status },
       });
+    // Saying "I wasn't there" takes back the vote that depended on being there. This runs
+    // whether or not ratings are on, so a vote never survives its attendance.
+    if (screening.status === "WATCHED" && status === "NO") {
+      await tx
+        .delete(screeningRatings)
+        .where(
+          and(
+            eq(screeningRatings.screeningId, screeningId),
+            eq(screeningRatings.profileId, actor.profileId),
+          ),
+        );
+    }
     return status;
   });
 }

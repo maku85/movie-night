@@ -78,3 +78,15 @@ export const auditQuerySchema = z.object({
 });
 
 export const attendanceSchema = z.object({ status: z.enum(["YES", "NO", "MAYBE"]) });
+
+export const RATING_COMMENT_MAX = 280;
+
+export const ratingSchema = z.object({
+  score: z.int().min(1).max(5),
+  comment: z
+    .string()
+    .trim()
+    .max(RATING_COMMENT_MAX, `Massimo ${RATING_COMMENT_MAX} caratteri.`)
+    .nullish()
+    .transform((value) => value || null),
+});

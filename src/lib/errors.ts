@@ -23,6 +23,8 @@ const STATUS_BY_CODE = {
   MOVIE_ALREADY_SELECTED: 409,
   MOVIE_NOT_AVAILABLE: 409,
   FEATURE_DISABLED: 409,
+  SCREENING_NOT_WATCHED: 409,
+  NOT_ATTENDED: 409,
   FEATURE_DEPENDENCY: 409,
   RATE_LIMITED: 429,
   CATALOG_UNAVAILABLE: 503,
@@ -71,6 +73,8 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   MOVIE_ALREADY_SELECTED: "Questo è il film della settimana: non si può più proporre.",
   MOVIE_NOT_AVAILABLE: "Questo film non è disponibile sui servizi del gruppo.",
   FEATURE_DISABLED: "Questa funzione non è attiva per il gruppo.",
+  SCREENING_NOT_WATCHED: "Si può votare solo un film già visto.",
+  NOT_ATTENDED: "Puoi votare solo se eri presente alla serata.",
   FEATURE_DEPENDENCY:
     "Questa funzione dipende da un’altra: attiva prima quella richiesta, oppure spegni prima quelle che ne dipendono.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",

@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { check, index, jsonb, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { movies } from "./catalog";
 import { createdAt, emptyJson, id, timestamptz, updatedAt } from "./columns";
 import {
@@ -103,4 +113,32 @@ export const screeningAttendance = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [unique("screening_attendance_unique").on(t.screeningId, t.profileId)],
+);
+
+/**
+ * A vote from 1 to 5 on a watched screening, with an optional short comment. Like attendance it
+ * hangs on the profile, so votes stay when a member is removed; the profile is only cleared if it
+ * is ever deleted, and then the vote is shown as "former member".
+ */
+export const screeningRatings = pgTable(
+  "screening_ratings",
+  {
+    id: id(),
+    screeningId: uuid("screening_id")
+      .notNull()
+      .references(() => screenings.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "set null" }),
+    score: integer("score").notNull(),
+    comment: text("comment"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("screening_ratings_unique").on(t.screeningId, t.profileId),
+    check("screening_ratings_score_range", sql`${t.score} BETWEEN 1 AND 5`),
+    check(
+      "screening_ratings_comment_length",
+      sql`${t.comment} IS NULL OR char_length(${t.comment}) BETWEEN 1 AND 280`,
+    ),
+  ],
 );

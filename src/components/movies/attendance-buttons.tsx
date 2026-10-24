@@ -69,3 +69,26 @@ export function AttendanceButtons({
     </fieldset>
   );
 }
+
+/** For a vote that needs the member to have been there: says so with one tap. */
+export function IWasThereButton({ screeningId }: { screeningId: string }) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      pending={pending}
+      className="whitespace-normal"
+      onClick={() =>
+        startTransition(async () => {
+          const result = await setAttendanceAction(screeningId, "YES");
+          if (result?.error) {
+            toast.error(result.error);
+          }
+        })
+      }
+    >
+      C’ero anch’io
+    </Button>
+  );
+}

@@ -78,6 +78,9 @@ test.describe("API without a session", () => {
       "/api/screenings/history?page=2&pageSize=10",
       "/api/candidates",
       "/api/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
+      "/api/admin/features",
+      "/api/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/attendance",
+      "/api/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/rating",
     ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(401);
@@ -113,6 +116,29 @@ test.describe("API without a session", () => {
       headers: foreign,
     });
     expect(remove.status()).toBe(403);
+  });
+
+  test("attendance, votes and features cannot be changed from another origin or signed out", async ({
+    request,
+  }) => {
+    const id = "3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10";
+    const calls = [
+      ["put", `/api/screenings/${id}/attendance`, { status: "YES" }],
+      ["put", `/api/screenings/${id}/rating`, { score: 4 }],
+      ["patch", "/api/admin/features/ATTENDANCE", { enabled: true }],
+    ] as const;
+    for (const [method, path, data] of calls) {
+      const foreign = await request[method](path, {
+        data,
+        headers: { origin: "https://evil.example" },
+      });
+      expect(foreign.status(), path).toBe(403);
+      const signedOut = await request[method](path, {
+        data,
+        headers: { origin: "http://localhost:3100" },
+      });
+      expect(signedOut.status(), path).toBe(401);
+    }
   });
 
   test("nobody can start a selection from another origin or without a session", async ({

@@ -167,6 +167,15 @@ export function ratingLabel(average: number | null, votes: number): string | nul
   return `${score}/10 · ${count} ${votes === 1 ? "voto" : "voti"}`;
 }
 
+/** `4,3 su 5 · 3 voti`, the group's own average; null while nobody has voted. */
+export function groupRatingLabel(average: number | null, votes: number): string | null {
+  if (average === null || votes <= 0) {
+    return null;
+  }
+  const score = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(average);
+  return `${score} su 5 · ${votes} ${votes === 1 ? "voto" : "voti"}`;
+}
+
 /** `8,5`, the TMDB average on a card; null when there is no vote. */
 export function formatVote(average: number | null): string | null {
   return average === null || average <= 0

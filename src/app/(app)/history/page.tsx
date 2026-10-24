@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { PageNav } from "@/components/movies/pagination";
+import { RatingPanel } from "@/components/movies/rating-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -15,6 +16,7 @@ import { formatMonth, proposersLabel, releaseYear, ticketParts } from "@/lib/for
 import { historyQuerySchema } from "@/lib/validation/api";
 import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
 import { getFeatureStates } from "@/services/feature-service";
+import { getRatings, type ScreeningRatings } from "@/services/ratings-service";
 import { type HistoryItem, listScreeningHistory } from "@/services/screening-service";
 
 export const metadata: Metadata = { title: "Storico" };
@@ -48,6 +50,13 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
         history.items.map((item) => item.screeningId),
       )
     : new Map<string, ScreeningAttendance>();
+  const ratings = features.RATINGS.enabled
+    ? await getRatings(
+        db,
+        actor,
+        history.items.map((item) => item.screeningId),
+      )
+    : new Map<string, ScreeningRatings>();
   return (
     <>
       <PageHeader title="Storico" description="I film che avete già visto insieme." />
@@ -73,6 +82,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
                     item={item}
                     viewerProfileId={access.profile.id}
                     attendance={attendance.get(item.screeningId) ?? null}
+                    ratings={ratings.get(item.screeningId) ?? null}
                   />
                 ))}
               </ol>
@@ -96,10 +106,12 @@ function HistoryEntry({
   item,
   viewerProfileId,
   attendance,
+  ratings,
 }: {
   item: HistoryItem;
   viewerProfileId: string;
   attendance: ScreeningAttendance | null;
+  ratings: ScreeningRatings | null;
 }) {
   const date = ticketParts(item.watchedAt);
   const year = releaseYear(item.movie.releaseDate);
@@ -141,9 +153,12 @@ function HistoryEntry({
             </div>
           ) : null}
         </div>
-        {attendance ? (
-          <div className="col-span-2">
-            <AttendancePanel attendance={attendance} watched headingLevel={4} />
+        {attendance || ratings ? (
+          <div className="col-span-2 grid gap-5">
+            {attendance ? (
+              <AttendancePanel attendance={attendance} watched headingLevel={4} />
+            ) : null}
+            {ratings ? <RatingPanel ratings={ratings} /> : null}
           </div>
         ) : null}
       </div>
