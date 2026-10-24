@@ -26,12 +26,15 @@ function pathOrNull(value: string | null | undefined): string | null {
   return value?.startsWith("/") ? value : null;
 }
 
+/** Below this many votes an average says nothing: a short with three votes can show "10". */
+export const MIN_VOTES_FOR_AVERAGE = 20;
+
 /** TMDB reports 0 for a movie nobody has voted on. */
-function voteAverageOrNull(
+export function voteAverageOrNull(
   average: number | null | undefined,
   count: number | null | undefined,
 ): number | null {
-  return average && (count ?? 0) > 0 ? average : null;
+  return average && (count ?? 0) >= MIN_VOTES_FOR_AVERAGE ? average : null;
 }
 
 export function toMovieSummary(raw: z.infer<typeof searchResultSchema>): MovieSummary {
