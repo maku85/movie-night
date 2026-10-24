@@ -46,3 +46,13 @@ test.describe("1.2 the name typed in the setup is saved", () => {
     await expect(page.getByLabel("Nome visibile agli altri")).toHaveValue("Nome dal setup");
   });
 });
+
+test.describe("1.4 the old screening address redirects without rendering", () => {
+  test.use({ storageState: authFile("anna") });
+
+  test("/admin/screening answers 308 to /admin/selections", async ({ request }) => {
+    const response = await request.get("/admin/screening", { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toContain("/admin/selections");
+  });
+});

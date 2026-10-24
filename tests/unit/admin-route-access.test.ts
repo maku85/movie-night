@@ -20,7 +20,6 @@ const pages = [
   () => import("@/app/(app)/admin/members/page"),
   () => import("@/app/(app)/admin/invitations/page"),
   () => import("@/app/(app)/admin/selections/page"),
-  () => import("@/app/(app)/admin/screening/page"),
   () => import("@/app/(app)/admin/audit/page"),
 ] as const;
 

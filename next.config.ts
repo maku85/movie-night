@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "www.themoviedb.org", pathname: "/assets/**" },
     ],
   },
+  async redirects() {
+    return [
+      // Older address of the screening page; a config redirect answers 308 without rendering.
+      { source: "/admin/screening", destination: "/admin/selections", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
