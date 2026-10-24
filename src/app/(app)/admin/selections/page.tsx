@@ -4,12 +4,15 @@ import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin
 import { AdminNav } from "@/components/admin/admin-nav";
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
+import { ThemeForm } from "@/components/admin/theme-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
+import { getTmdbClient } from "@/lib/tmdb/server";
+import { type Genre, TmdbError } from "@/lib/tmdb/types";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { activeScreening } from "@/services/screening-queries";
 import { getSettings } from "@/services/settings-service";
@@ -17,17 +20,32 @@ import { loadActiveTheme } from "@/services/theme-service";
 
 export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
 
+async function loadGenres(): Promise<Genre[]> {
+  try {
+    return await getTmdbClient().getGenres();
+  } catch (error) {
+    // The form still works for a decade or a runtime without the list of genres.
+    if (error instanceof TmdbError) {
+      return [];
+    }
+    throw error;
+  }
+}
+
 export default async function AdminScreeningPage() {
   const access = await requireAdmin();
   const db = getDb();
-  const [screening, settings, varietyOn, wheelOn, memberDrawOn, theme] = await Promise.all([
-    activeScreening(db, access.groupId),
-    getSettings(db, actorOf(access)),
-    isFeatureEnabled(db, access.groupId, "VARIETY"),
-    isFeatureEnabled(db, access.groupId, "GENRE_WHEEL"),
-    isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
-    loadActiveTheme(db, access.groupId),
-  ]);
+  const [screening, settings, varietyOn, wheelOn, memberDrawOn, themeOn, theme] = await Promise.all(
+    [
+      activeScreening(db, access.groupId),
+      getSettings(db, actorOf(access)),
+      isFeatureEnabled(db, access.groupId, "VARIETY"),
+      isFeatureEnabled(db, access.groupId, "GENRE_WHEEL"),
+      isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
+      isFeatureEnabled(db, access.groupId, "THEME"),
+      loadActiveTheme(db, access.groupId),
+    ],
+  );
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
@@ -106,6 +124,17 @@ export default async function AdminScreeningPage() {
           <p className="text-muted-foreground mt-1 text-sm">
             Scegli il prossimo film per il gruppo.
           </p>
+          {themeOn ? (
+            <section className="mt-4">
+              <h3 className="mb-1 font-medium">Tema della serata</h3>
+              <p className="text-muted-foreground mb-3 text-sm">
+                {theme
+                  ? "Il tema annunciato vale per la prossima estrazione."
+                  : "Facoltativo: i film proposti devono rispettarlo per essere estratti."}
+              </p>
+              <ThemeForm genres={await loadGenres()} current={theme} />
+            </section>
+          ) : null}
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             {settings.selectionMethod !== "ADMIN_CHOICE" && (
               <section>
