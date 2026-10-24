@@ -1,0 +1,340 @@
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  groupFeatures,
+  groupProviders,
+  memberships,
+  watchlistDismissals,
+  watchlistEntries,
+} from "@/lib/db/schema";
+import { lockGroup } from "@/lib/db/transaction";
+import { DomainError } from "@/lib/errors";
+import { setFeature } from "@/services/feature-service";
+import { removeMember } from "@/services/membership-service";
+import {
+  dismissMovie,
+  getSwipeDeck,
+  likeMovie,
+  listDismissed,
+  restoreDismissed,
+} from "@/services/swipe-service";
+import { createFakeTmdb, flatrate, NETFLIX, PRIME, summary } from "./fake-tmdb";
+import {
+  addMemberProfile,
+  createProfile,
+  createScreening,
+  raceAgainstOpenTransaction,
+  resetDb,
+  setupGroup,
+} from "./helpers";
+import { createTestDb } from "./test-db";
+
+const { db, pool } = createTestDb();
+
+beforeEach(() => resetDb(db));
+afterAll(() => pool.end());
+
+const NOW = new Date("2026-03-01T10:00:00Z");
+
+const titlesOf = (deck: Awaited<ReturnType<typeof getSwipeDeck>>) =>
+  deck.cards.map((card) => card.title);
+
+async function codeOf(promise: Promise<unknown>) {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(DomainError);
+  return (error as DomainError).code;
+}
+
+/** Ten movies on Netflix, in the order TMDB would rank them. */
+async function setup({ featureOn = true }: { featureOn?: boolean } = {}) {
+  const { groupId, admin } = await setupGroup(db);
+  await db
+    .insert(groupProviders)
+    .values({ groupId, tmdbProviderId: NETFLIX, providerName: "Netflix" });
+  const anna = await addMemberProfile(db, groupId, "MEMBER", "Anna");
+  const marco = await addMemberProfile(db, groupId, "MEMBER", "Marco");
+  const fake = createFakeTmdb(
+    [1, 2, 3, 4].map((id) => ({
+      summary: summary(id, `Film ${id}`),
+      offers: [flatrate(NETFLIX)],
+      runtimeMinutes: 100,
+    })),
+  );
+  if (featureOn) {
+    await setFeature(db, admin, "CATALOG_SWIPE", { enabled: true });
+  }
+  return { groupId, admin, anna, marco, fake };
+}
+
+type World = Awaited<ReturnType<typeof setup>>;
+
+const deckOf = (world: World, who: "admin" | "anna" | "marco" = "anna", page = 1) =>
+  getSwipeDeck(
+    db,
+    world.fake.client,
+    who === "admin" ? world.admin : world[who].actor,
+    { page },
+    { now: NOW },
+  );
+
+async function movieIdOf(world: World, title: string) {
+  const deck = await deckOf(world);
+  const card = deck.cards.find((c) => c.title === title);
+  if (!card) {
+    throw new Error(`${title} is not in the deck`);
+  }
+  return card.movieId;
+}
+
+describe("the deck", () => {
+  it("offers the eligible movies of the group's services, with where to watch them", async () => {
+    const world = await setup();
+    const deck = await deckOf(world);
+    expect(titlesOf(deck)).toEqual(["Film 1", "Film 2", "Film 3", "Film 4"]);
+    expect(deck.cards[0]).toMatchObject({ tmdbId: 1, providers: ["Netflix"], voteAverage: 7.5 });
+    expect(deck.nextPage).toBeNull();
+  });
+
+  it("asks TMDB for the best rated first", async () => {
+    const world = await setup();
+    await deckOf(world);
+    expect(world.fake.calls.discover[0]).toMatchObject({ sort: "rating", providerIds: [NETFLIX] });
+  });
+
+  it("does not trust the discover filter: what is not available on the group's services is dropped", async () => {
+    const world = await setup();
+    world.fake.add({
+      summary: summary(5, "Only on Prime"),
+      offers: [flatrate(PRIME)],
+      runtimeMinutes: 100,
+    });
+    world.fake.discoverReturnsEverything();
+    expect(titlesOf(await deckOf(world))).not.toContain("Only on Prime");
+  });
+
+  it("an availability check that fails never turns into a card", async () => {
+    const world = await setup();
+    world.fake.failWatchProvidersFor(2);
+    expect(titlesOf(await deckOf(world))).toEqual(["Film 1", "Film 3", "Film 4"]);
+  });
+
+  it("skips what the group already watched or has selected", async () => {
+    const world = await setup();
+    const watched = await movieIdOf(world, "Film 1");
+    const selected = await movieIdOf(world, "Film 2");
+    await createScreening(db, {
+      groupId: world.groupId,
+      movieId: watched,
+      status: "WATCHED",
+      watchedAt: NOW,
+    });
+    await createScreening(db, { groupId: world.groupId, movieId: selected });
+    expect(titlesOf(await deckOf(world))).toEqual(["Film 3", "Film 4"]);
+  });
+
+  it("skips what the member proposed, but not what others proposed", async () => {
+    const world = await setup();
+    await likeMovie(db, world.fake.client, world.anna.actor, 1, { now: NOW });
+    await likeMovie(db, world.fake.client, world.marco.actor, 2, { now: NOW });
+    expect(titlesOf(await deckOf(world, "anna"))).toEqual(["Film 2", "Film 3", "Film 4"]);
+    expect(titlesOf(await deckOf(world, "marco"))).toEqual(["Film 1", "Film 3", "Film 4"]);
+  });
+
+  it("is empty, without asking TMDB, when no service is set up", async () => {
+    const world = await setup();
+    await db.delete(groupProviders);
+    const deck = await deckOf(world);
+    expect(deck).toEqual({ cards: [], nextPage: null });
+    expect(world.fake.calls.discover).toHaveLength(0);
+  });
+
+  it("keeps looking through several pages when most are dropped, then says where to go on", async () => {
+    const world = await setup();
+    // 10 TMDB pages = 5 deck pages, and a request looks at four of them. Only the first and the
+    // last page hold eligible movies; the ghosts are not on any service.
+    const film = (id: number) => summary(id, `Film ${id}`);
+    const ghost = (id: number) => summary(id, `Ghost ${id}`);
+    world.fake.setDiscoverPages([
+      [film(1)],
+      [film(2)],
+      ...[3, 4, 5, 6, 7, 8].map((n) => [ghost(100 + n)]),
+      [film(3)],
+      [film(4)],
+    ]);
+    const first = await deckOf(world, "anna", 1);
+    expect(titlesOf(first)).toEqual(["Film 1", "Film 2"]);
+    expect(first.nextPage).toBe(5);
+    const last = await deckOf(world, "anna", 5);
+    expect(titlesOf(last)).toEqual(["Film 3", "Film 4"]);
+    expect(last.nextPage).toBeNull();
+  });
+
+  it("stops asking once it has enough cards", async () => {
+    const world = await setup();
+    const pages = Array.from({ length: 8 }, (_, page) =>
+      [0, 1, 2].map((n) => summary(1000 + page * 10 + n, `Extra ${page}-${n}`)),
+    );
+    for (const movie of pages.flat()) {
+      world.fake.add({ summary: movie, offers: [flatrate(NETFLIX)], runtimeMinutes: 90 });
+    }
+    world.fake.setDiscoverPages(pages);
+    const deck = await deckOf(world, "anna", 1);
+    // Two TMDB pages (six movies) per deck page: two deck pages reach the target of ten.
+    expect(deck.cards).toHaveLength(12);
+    expect(deck.nextPage).toBe(3);
+  });
+});
+
+describe("swiping", () => {
+  it("right proposes the movie like the add button does", async () => {
+    const world = await setup();
+    const result = await likeMovie(db, world.fake.client, world.anna.actor, 3, { now: NOW });
+    expect(result.created).toBe(true);
+    const entries = await db.select().from(watchlistEntries);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ profileId: world.anna.profile.id, movieId: result.movieId });
+  });
+
+  it("right on a movie that is no longer eligible is refused", async () => {
+    const world = await setup();
+    await deckOf(world);
+    world.fake.setOffers(3, [flatrate(PRIME)]);
+    const code = await codeOf(
+      likeMovie(db, world.fake.client, world.anna.actor, 3, {
+        now: new Date(NOW.getTime() + 13 * 3_600_000),
+      }),
+    );
+    expect(code).toBe("MOVIE_NOT_AVAILABLE");
+    expect(await db.select().from(watchlistEntries)).toHaveLength(0);
+  });
+
+  it("left keeps the movie out of the deck, for that member only", async () => {
+    const world = await setup();
+    const movieId = await movieIdOf(world, "Film 2");
+    expect(await dismissMovie(db, world.anna.actor, movieId)).toEqual({ dismissed: true });
+    expect(titlesOf(await deckOf(world, "anna"))).toEqual(["Film 1", "Film 3", "Film 4"]);
+    expect(titlesOf(await deckOf(world, "marco"))).toContain("Film 2");
+  });
+
+  it("dismissing twice leaves one row", async () => {
+    const world = await setup();
+    const movieId = await movieIdOf(world, "Film 2");
+    await dismissMovie(db, world.anna.actor, movieId);
+    expect(await dismissMovie(db, world.anna.actor, movieId)).toEqual({ dismissed: false });
+    expect(await db.select().from(watchlistDismissals)).toHaveLength(1);
+  });
+
+  it("an unknown movie cannot be dismissed", async () => {
+    const world = await setup();
+    expect(await codeOf(dismissMovie(db, world.anna.actor, crypto.randomUUID()))).toBe("NOT_FOUND");
+  });
+
+  it("the dismissed list shows the member's own, and restoring brings them back to the deck", async () => {
+    const world = await setup();
+    const one = await movieIdOf(world, "Film 1");
+    const three = await movieIdOf(world, "Film 3");
+    await dismissMovie(db, world.anna.actor, one);
+    await dismissMovie(db, world.anna.actor, three);
+    await dismissMovie(db, world.marco.actor, one);
+
+    expect((await listDismissed(db, world.anna.actor)).map((m) => m.title)).toEqual([
+      "Film 3",
+      "Film 1",
+    ]);
+    expect(await restoreDismissed(db, world.anna.actor, one)).toEqual({ restored: true });
+    expect(await restoreDismissed(db, world.anna.actor, one)).toEqual({ restored: false });
+    expect(titlesOf(await deckOf(world, "anna"))).toEqual(["Film 1", "Film 2", "Film 4"]);
+    // Anna cannot touch Marco's dismissal: she can only name a movie, never a member.
+    const rows = await db.select().from(watchlistDismissals);
+    expect(rows.filter((r) => r.profileId === world.marco.profile.id)).toHaveLength(1);
+  });
+
+  it("removing a member removes their dismissals", async () => {
+    const world = await setup();
+    await dismissMovie(db, world.anna.actor, await movieIdOf(world, "Film 1"));
+    await removeMember(db, world.admin, { membershipId: world.anna.membership.id });
+    expect(await db.select().from(watchlistDismissals)).toHaveLength(0);
+  });
+});
+
+describe("the feature switch", () => {
+  it("every operation refuses when the feature is off", async () => {
+    const world = await setup({ featureOn: false });
+    const actor = world.anna.actor;
+    expect(await codeOf(deckOf(world))).toBe("FEATURE_DISABLED");
+    expect(await codeOf(likeMovie(db, world.fake.client, actor, 1, { now: NOW }))).toBe(
+      "FEATURE_DISABLED",
+    );
+    expect(await codeOf(dismissMovie(db, actor, crypto.randomUUID()))).toBe("FEATURE_DISABLED");
+    expect(await codeOf(restoreDismissed(db, actor, crypto.randomUUID()))).toBe("FEATURE_DISABLED");
+    expect(await codeOf(listDismissed(db, actor))).toBe("FEATURE_DISABLED");
+  });
+
+  it("a stranger to the group gets nothing", async () => {
+    const world = await setup();
+    const outsider = await createProfile(db, "Out");
+    const code = await codeOf(
+      getSwipeDeck(
+        db,
+        world.fake.client,
+        { groupId: world.groupId, profileId: outsider.id },
+        { page: 1 },
+      ),
+    );
+    expect(code).toBe("NOT_A_MEMBER");
+  });
+
+  it("turning the feature off keeps the dismissals", async () => {
+    const world = await setup();
+    await dismissMovie(db, world.anna.actor, await movieIdOf(world, "Film 1"));
+    await setFeature(db, world.admin, "CATALOG_SWIPE", { enabled: false });
+    expect(await db.select().from(watchlistDismissals)).toHaveLength(1);
+  });
+});
+
+describe("swiping under the group lock", () => {
+  it("a dismissal waits for the feature being switched off and then refuses it", async () => {
+    const world = await setup();
+    const movieId = await movieIdOf(world, "Film 1");
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await lockGroup(tx, world.groupId);
+        await tx
+          .update(groupFeatures)
+          .set({ enabled: false })
+          .where(eq(groupFeatures.feature, "CATALOG_SWIPE"));
+      },
+      () => dismissMovie(db, world.anna.actor, movieId),
+    );
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("FEATURE_DISABLED");
+    expect(await db.select().from(watchlistDismissals)).toHaveLength(0);
+  });
+
+  it("a dismissal waits for the member being removed and then refuses it", async () => {
+    const world = await setup();
+    const movieId = await movieIdOf(world, "Film 1");
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await lockGroup(tx, world.groupId);
+        await tx
+          .delete(memberships)
+          .where(
+            and(
+              eq(memberships.groupId, world.groupId),
+              eq(memberships.profileId, world.anna.profile.id),
+            ),
+          );
+      },
+      () => dismissMovie(db, world.anna.actor, movieId),
+    );
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("NOT_A_MEMBER");
+    expect(await db.select().from(watchlistDismissals)).toHaveLength(0);
+  });
+});

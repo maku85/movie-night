@@ -47,6 +47,7 @@ const expectedColumns: Record<string, string[]> = {
     "created_at",
   ],
   watchlist_entries: ["id", "group_id", "profile_id", "movie_id", "created_at"],
+  watchlist_dismissals: ["id", "group_id", "profile_id", "movie_id", "created_at"],
   group_providers: ["id", "group_id", "tmdb_provider_id", "provider_name", "created_at"],
   movie_availability_cache: [
     "id",

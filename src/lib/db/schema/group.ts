@@ -43,6 +43,31 @@ export const watchlistEntries = pgTable(
   ],
 );
 
+/** Movies a member swiped away in the catalog deck, so the deck does not offer them again. */
+export const watchlistDismissals = pgTable(
+  "watchlist_dismissals",
+  {
+    id: id(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id").notNull(),
+    movieId: uuid("movie_id")
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("watchlist_dismissals_unique").on(t.groupId, t.profileId, t.movieId),
+    // Like proposals, dismissals belong to a membership and go away with it.
+    foreignKey({
+      name: "watchlist_dismissals_membership_fk",
+      columns: [t.groupId, t.profileId],
+      foreignColumns: [memberships.groupId, memberships.profileId],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const groupProviders = pgTable(
   "group_providers",
   {

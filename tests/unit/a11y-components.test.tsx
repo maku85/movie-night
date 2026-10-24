@@ -8,6 +8,12 @@ vi.mock("@/app/(app)/watchlist/actions", () => ({
   addToWatchlistAction: vi.fn(),
   removeFromWatchlistAction: vi.fn(),
 }));
+vi.mock("@/app/(app)/catalog/swipe/actions", () => ({
+  likeAction: vi.fn(),
+  dismissAction: vi.fn(),
+  restoreAction: vi.fn(),
+  loadDeckAction: vi.fn(),
+}));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
 vi.mock("@/app/(app)/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
 vi.mock("@/app/(app)/ratings/actions", () => ({ setRatingAction: vi.fn() }));
@@ -18,6 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
+import { DismissedList } from "@/app/(app)/catalog/swipe/dismissed-list";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -61,6 +68,7 @@ import { ProviderBadges } from "@/components/movies/provider-badges";
 import { RatingPanel } from "@/components/movies/rating-panel";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { StatBars } from "@/components/movies/stat-bars";
+import { SwipeDeck } from "@/components/movies/swipe-deck";
 import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
@@ -806,5 +814,80 @@ describe("pages behind a session", () => {
 
   it("the profile form has a label on its field", async () => {
     expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
+  });
+});
+
+describe("the catalog deck", () => {
+  const card = {
+    movieId: "m1",
+    tmdbId: 157336,
+    title: "Interstellar",
+    releaseDate: "2014-11-04",
+    overview: "Un gruppo di esploratori attraversa un wormhole.",
+    posterPath: "/poster.jpg",
+    voteAverage: 8.4,
+    providers: ["Netflix"],
+  };
+
+  it("the card is a named group and the choices are buttons with a visible name", async () => {
+    const markup = renderToStaticMarkup(
+      <SwipeDeck
+        initialCards={[card]}
+        initialNextPage={2}
+        dismissedHref="/catalog/swipe?view=dismissed"
+      />,
+    );
+    expect(markup).toContain('aria-roledescription="carta"');
+    expect(markup).toContain("Non mi interessa");
+    expect(markup).toContain("Aggiungi alla mia lista");
+    expect(markup).toContain('role="status"');
+    expect(
+      await violationsOf(
+        <SwipeDeck
+          initialCards={[card]}
+          initialNextPage={null}
+          dismissedHref="/catalog/swipe?view=dismissed"
+        />,
+      ),
+    ).toEqual([]);
+  });
+
+  it("the buttons wrap instead of overflowing", () => {
+    const markup = renderToStaticMarkup(
+      <SwipeDeck initialCards={[card]} initialNextPage={null} dismissedHref="/x" />,
+    );
+    expect(markup.match(/whitespace-normal/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(markup).toContain("flex-wrap");
+  });
+
+  it("an empty deck says so and points to the dismissed movies", async () => {
+    const empty = (
+      <SwipeDeck
+        initialCards={[]}
+        initialNextPage={null}
+        dismissedHref="/catalog/swipe?view=dismissed"
+      />
+    );
+    expect(renderToStaticMarkup(empty)).toContain("Hai visto tutto il mazzo");
+    expect(await violationsOf(empty)).toEqual([]);
+  });
+
+  it("the dismissed list has a named button for every movie", async () => {
+    const list = (
+      <DismissedList
+        movies={[
+          {
+            id: "m1",
+            tmdbId: 1,
+            title: "Interstellar",
+            releaseDate: "2014-11-04",
+            posterPath: "/p.jpg",
+          },
+          { id: "m2", tmdbId: 2, title: "Senza locandina", releaseDate: null, posterPath: null },
+        ]}
+      />
+    );
+    expect(renderToStaticMarkup(list)).toContain("Rimetti nel mazzo");
+    expect(await violationsOf(list)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ export const FEATURES = [
   "VARIETY",
   "GENRE_WHEEL",
   "MEMBER_DRAW",
+  "CATALOG_SWIPE",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -58,6 +59,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     label: "Estrazione di un partecipante",
     description:
       "Nel pannello di estrazione l’admin può estrarre prima una persona, poi un film tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con la ruota dei generi né con l’anti-ripetizione.",
+    requires: [],
+  },
+  CATALOG_SWIPE: {
+    label: "Catalogo a carte",
+    description:
+      "I membri scorrono un mazzo di film disponibili sui servizi del gruppo, dal voto più alto: a destra lo aggiungono alla propria lista, a sinistra lo scartano e non lo rivedono più (salvo dalla lista degli scartati). Funziona anche con pulsanti e tastiera.",
     requires: [],
   },
 };

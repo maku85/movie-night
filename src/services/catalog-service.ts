@@ -54,7 +54,7 @@ const TMDB_MAX_PAGE = 500;
 // always the same two, so page numbers stay stable and no movie is skipped or repeated.
 const TMDB_PAGES_PER_PAGE = 2;
 
-async function discoverPage(
+export async function discoverPage(
   client: TmdbClient,
   page: number,
   filtersFor: (tmdbPage: number) => DiscoverFilters,

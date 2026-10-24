@@ -92,6 +92,13 @@
       "when": 1792862053920,
       "tag": "0012_member_draw_feature",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792862473594,
+      "tag": "0013_catalog_swipe",
+      "breakpoints": true
     }
   ]
 }
