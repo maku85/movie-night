@@ -35,6 +35,10 @@ describe("entry points of a group", () => {
 
   it.each(entries.map((file) => [file.path, file.text]))("%s checks the group", (_path, text) => {
     expect(text).toMatch(GUARD);
+    // No call may ask about another group: every guard call is given the slug of the URL.
+    const calls = text.match(/requireGroup(Member|Admin)(Api)?\(/g) ?? [];
+    const withSlug = text.match(/requireGroup(Member|Admin)(Api)?\(slug\)/g) ?? [];
+    expect(withSlug.length).toBe(calls.length);
   });
 
   it("every exported server action takes the slug first", () => {
