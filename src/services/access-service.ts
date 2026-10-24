@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { usernameFromEmail } from "@/lib/auth/username";
 import { groups, memberships, profiles } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
@@ -88,12 +88,11 @@ async function findProfile(db: Database, user: AuthUser): Promise<Profile | unde
 
 /**
  * Maps the authenticated identity to an application profile (created on first sight; afterwards
- * the app owns the display name) and works out what the user may access.
+ * the app owns the display name). Global: it says nothing about any group.
  */
-export async function resolveAccess(db: Database, user: AuthUser): Promise<Access> {
-  let profile: Profile;
+export async function resolveIdentity(db: Database, user: AuthUser): Promise<Profile> {
   try {
-    profile = await ensureProfile(db, user);
+    return await ensureProfile(db, user);
   } catch (error) {
     if (!(error instanceof DomainError && error.code === "USERNAME_TAKEN")) {
       throw error;
@@ -101,19 +100,75 @@ export async function resolveAccess(db: Database, user: AuthUser): Promise<Acces
     // Sign-up already refuses taken names, so this is a lost race. The account still opens
     // instead of failing every page, just without a username of its own.
     await insertProfile(db, user, null);
-    profile = (await findProfile(db, user)) as Profile;
+    return (await findProfile(db, user)) as Profile;
   }
+}
 
-  const [group] = await db.select({ id: groups.id, name: groups.name }).from(groups).limit(1);
+export type GroupMembership = {
+  groupId: string;
+  slug: string;
+  groupName: string;
+  membershipId: string;
+  role: "ADMIN" | "MEMBER";
+};
+
+/**
+ * The profile's membership in the group with this slug, or null. An unknown slug and a group the
+ * profile is not in give the same answer, so callers cannot tell which groups exist (MG-4).
+ */
+export async function resolveMembership(
+  db: Database,
+  profileId: string,
+  slug: string,
+): Promise<GroupMembership | null> {
+  const [row] = await db
+    .select({
+      groupId: groups.id,
+      slug: groups.slug,
+      groupName: groups.name,
+      membershipId: memberships.id,
+      role: memberships.role,
+    })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(and(eq(memberships.profileId, profileId), eq(groups.slug, slug)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Every group the profile belongs to, by name. */
+export async function listMemberships(db: Database, profileId: string): Promise<GroupMembership[]> {
+  return db
+    .select({
+      groupId: groups.id,
+      slug: groups.slug,
+      groupName: groups.name,
+      membershipId: memberships.id,
+      role: memberships.role,
+    })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(eq(memberships.profileId, profileId))
+    .orderBy(asc(groups.name), asc(groups.createdAt), asc(groups.id));
+}
+
+/**
+ * What the user may access in the one group of today's app. The pages still work without a slug;
+ * phase 3 of PLAN-MULTI-GRUPPO.md replaces this with `resolveMembership` and the slug in the URL.
+ */
+export async function resolveAccess(db: Database, user: AuthUser): Promise<Access> {
+  const profile = await resolveIdentity(db, user);
+
+  const [group] = await db
+    .select({ id: groups.id, slug: groups.slug })
+    .from(groups)
+    .orderBy(asc(groups.createdAt), asc(groups.id))
+    .limit(1);
   if (!group) {
     return { status: "no-group", profile };
   }
 
-  const [membership] = await db
-    .select({ id: memberships.id, role: memberships.role })
-    .from(memberships)
-    .where(and(eq(memberships.groupId, group.id), eq(memberships.profileId, profile.id)))
-    .limit(1);
+  const membership = await resolveMembership(db, profile.id, group.slug);
   if (!membership) {
     return { status: "not-member", profile, groupId: group.id };
   }
@@ -121,9 +176,9 @@ export async function resolveAccess(db: Database, user: AuthUser): Promise<Acces
   return {
     status: "member",
     profile,
-    groupId: group.id,
-    groupName: group.name,
-    membershipId: membership.id,
+    groupId: membership.groupId,
+    groupName: membership.groupName,
+    membershipId: membership.membershipId,
     role: membership.role,
   };
 }
