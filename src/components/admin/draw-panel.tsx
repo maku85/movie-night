@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { AdminAction, AdminInput } from "@/components/admin/admin-controls";
+import { AdminAction, AdminInput, AdminSwitch } from "@/components/admin/admin-controls";
 import { DrawReel } from "@/components/admin/draw-reel";
 
 const MAX_DECOYS = 11;
@@ -26,7 +26,7 @@ type Stage = { title: string; winnerPath: string | null; decoys: string[] };
  * The draw form. The server draws; once it has answered, the reel stages the result before the
  * page moves on. The form stays busy and inert until then.
  */
-export function DrawPanel() {
+export function DrawPanel({ offerAvoidRepeats = false }: { offerAvoidRepeats?: boolean }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
 
@@ -70,6 +70,14 @@ export function DrawPanel() {
           payload={{}}
           onSuccess={reveal}
         >
+          {offerAvoidRepeats ? (
+            <AdminSwitch
+              name="avoidRepeats"
+              label="Evita i generi delle ultime serate"
+              hint="I film di altri generi diventano più probabili. Nessun film viene escluso."
+              defaultChecked
+            />
+          ) : null}
           <AdminInput name="scheduledFor" label="Data e ora (facoltative)" type="datetime-local" />
         </AdminAction>
       </div>

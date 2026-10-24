@@ -39,6 +39,7 @@ describe("optional features", () => {
       RATINGS: { enabled: false, config: {} },
       STATS: { enabled: false, config: {} },
       THEME: { enabled: false, config: {} },
+      VARIETY: { enabled: false, config: {} },
     });
     expect(await isFeatureEnabled(db, groupId, "ATTENDANCE")).toBe(false);
     expect(await codeOf(assertFeatureEnabled(db, groupId, "ATTENDANCE"))).toBe("FEATURE_DISABLED");

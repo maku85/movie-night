@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
+import { isFeatureEnabled } from "@/services/feature-service";
 import { activeScreening } from "@/services/screening-queries";
 import { getSettings } from "@/services/settings-service";
 
@@ -18,9 +19,10 @@ export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
 export default async function AdminScreeningPage() {
   const access = await requireAdmin();
   const db = getDb();
-  const [screening, settings] = await Promise.all([
+  const [screening, settings, varietyOn] = await Promise.all([
     activeScreening(db, access.groupId),
     getSettings(db, actorOf(access)),
+    isFeatureEnabled(db, access.groupId, "VARIETY"),
   ]);
   return (
     <>
@@ -104,7 +106,9 @@ export default async function AdminScreeningPage() {
             {settings.selectionMethod !== "ADMIN_CHOICE" && (
               <section>
                 <h3 className="mb-3 font-medium">Estrazione</h3>
-                <DrawPanel />
+                <DrawPanel
+                  offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
+                />
               </section>
             )}
             <section>

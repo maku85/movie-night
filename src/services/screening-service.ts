@@ -11,6 +11,7 @@ import {
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import { varietyNote } from "@/lib/selection/variety";
 import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
@@ -25,6 +26,7 @@ import {
   type ScreeningSummary,
 } from "./screening-queries";
 import { clearThemeOfWatchedScreening, loadScreeningThemes } from "./theme-service";
+import { loadScreeningVariety, type VarietyPayload } from "./variety-service";
 import type { Proposer } from "./watchlist-service";
 
 type Options = { now?: Date };
@@ -360,7 +362,13 @@ export type HistoryItem = {
   /** Frozen when the movie was selected: later changes to the lists do not rewrite it. */
   proposers: Proposer[];
   theme: Theme | null;
+  /** How the anti-repetition changed this movie's odds, when it did. */
+  varietyNote: string | null;
 };
+
+function varietyOf(variety: VarietyPayload | undefined, movieId: string): string | null {
+  return variety ? varietyNote(variety, movieId) : null;
+}
 
 export type HistoryPage = {
   items: HistoryItem[];
@@ -404,6 +412,10 @@ export async function listScreeningHistory(
     db,
     rows.map((row) => row.screening.id),
   );
+  const varieties = await loadScreeningVariety(
+    db,
+    rows.map((row) => row.screening.id),
+  );
   return {
     items: rows.flatMap((row): HistoryItem[] =>
       row.screening.watchedAt
@@ -424,6 +436,7 @@ export async function listScreeningHistory(
               selectedByName: row.selectedByName,
               proposers: snapshots.get(row.screening.id) ?? [],
               theme: themes.get(row.screening.id) ?? null,
+              varietyNote: varietyOf(varieties.get(row.screening.id), row.screening.movieId),
             },
           ]
         : [],

@@ -26,7 +26,11 @@ export const addToWatchlistSchema = z.object({
 // ISO 8601 with an explicit offset or `Z`, e.g. 2026-03-05T21:00:00+01:00.
 const scheduledFor = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 
-export const drawSchema = z.object({ scheduledFor: scheduledFor.optional() });
+export const drawSchema = z.object({
+  scheduledFor: scheduledFor.optional(),
+  /** Anti-repetition of genres; left out, it follows the group's settings. */
+  avoidRepeats: z.boolean().optional(),
+});
 
 export const chooseSchema = z.object({
   tmdbId: z.int().positive(),

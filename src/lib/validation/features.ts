@@ -37,6 +37,16 @@ export const themeSchema = z
 
 export type Theme = z.infer<typeof themeSchema>;
 
+export const DEFAULT_VARIETY = { recentCount: 2, factor: 2 } as const;
+
+/** How many recent evenings count (N) and how much more likely the others become (F). */
+export const varietyConfigSchema = z.strictObject({
+  recentCount: z.number().int().min(1).max(5).default(DEFAULT_VARIETY.recentCount),
+  factor: z.number().int().min(2).max(4).default(DEFAULT_VARIETY.factor),
+});
+
+export type VarietyConfig = z.infer<typeof varietyConfigSchema>;
+
 /**
  * The options of each feature, the only place that defines what `group_features.config` holds.
  * An unknown key is rejected rather than stored. The announced theme is written only by
@@ -47,6 +57,7 @@ export const featureConfigSchemas = {
   RATINGS: z.strictObject({}),
   STATS: z.strictObject({}),
   THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
+  VARIETY: varietyConfigSchema,
 } satisfies Record<Feature, z.ZodType>;
 
 export const featureParamSchema = z.enum(FEATURES);

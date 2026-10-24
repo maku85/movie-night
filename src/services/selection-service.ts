@@ -7,6 +7,7 @@ import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { buildCandidatePool, pickUniform, pickWeighted, totalWeight } from "@/lib/selection/pool";
 import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
 import { matchesTheme } from "@/lib/selection/theme";
+import { applyVariety } from "@/lib/selection/variety";
 import type { TmdbClient } from "@/lib/tmdb/types";
 import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
@@ -22,6 +23,12 @@ import {
   type ScreeningSummary,
 } from "./screening-queries";
 import { loadActiveTheme } from "./theme-service";
+import {
+  loadRecentGenres,
+  loadVarietyConfig,
+  shouldAvoidRepeats,
+  type VarietyPayload,
+} from "./variety-service";
 import { listProposedMovies, loadProposers, type Proposer } from "./watchlist-service";
 
 type Deps = { now?: Date; randomInt?: RandomInt };
@@ -65,6 +72,8 @@ type NewScreening = {
   totalWeight: number | null;
   /** The theme the pool was filtered with; null for no theme and for a choice by hand. */
   theme: Theme | null;
+  /** What the anti-repetition did; null when it was not used and for a choice by hand. */
+  variety: VarietyPayload | null;
   now: Date;
 };
 
@@ -118,6 +127,7 @@ async function recordSelection(
       totalWeight: input.totalWeight,
       proposers: input.proposers,
       theme: input.theme,
+      variety: input.variety,
     },
     createdAt: now,
   });
@@ -148,7 +158,7 @@ export async function drawMovie(
   db: Database,
   client: TmdbClient,
   actor: Actor,
-  input: { scheduledFor?: Date } = {},
+  input: { scheduledFor?: Date; avoidRepeats?: boolean } = {},
   { now = new Date(), randomInt = secureRandomInt }: Deps = {},
 ): Promise<SelectionOutcome> {
   await assertAdmin(db, actor);
@@ -160,6 +170,9 @@ export async function drawMovie(
   const before = await loadGroupContext(db, actor.groupId);
   if (before.selectionMethod === "ADMIN_CHOICE") {
     throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
+  }
+  if (input.avoidRepeats === true && before.selectionMethod === "UNIFORM") {
+    shouldAvoidRepeats(true, "UNIFORM", null);
   }
   const current = await activeScreening(db, actor.groupId);
   if (current) {
@@ -199,13 +212,44 @@ export async function drawMovie(
       const movie = proposed.find((m) => m.id === movieId);
       return theme === null || (movie !== undefined && matchesTheme(movie, theme));
     };
-    const pool = buildCandidatePool(
+    const themedPool = buildCandidatePool(
       poolInputs.map((input) => ({
         ...input,
         eligible: input.eligible && fitsTheme(input.movieId),
       })),
       method,
     );
+    // Read after the lock, like the theme: turning the feature off cannot slip in between.
+    const varietyConfig = await loadVarietyConfig(tx, actor.groupId);
+    const avoidRepeats = shouldAvoidRepeats(input.avoidRepeats, method, varietyConfig);
+    let pool = themedPool;
+    let variety: VarietyPayload | null = null;
+    if (avoidRepeats && varietyConfig && themedPool.length > 0) {
+      const recent = await loadRecentGenres(tx, actor.groupId, varietyConfig.recentCount);
+      const result = applyVariety(
+        themedPool.map((entry) => ({
+          ...entry,
+          genreIds: (proposed.find((m) => m.id === entry.movieId)?.genres ?? []).map((g) => g.id),
+        })),
+        recent.map((genre) => genre.id),
+        varietyConfig.factor,
+      );
+      const namesOf = (ids: readonly number[]) =>
+        recent.filter((genre) => ids.includes(genre.id)).map((genre) => genre.name);
+      pool = result.pool;
+      variety = {
+        applied: result.applied,
+        recentCount: varietyConfig.recentCount,
+        factor: varietyConfig.factor,
+        recentGenres: recent.map((genre) => genre.name),
+        ignoredGenres: namesOf(result.ignoredGenreIds),
+        weights: result.pool.map((entry, index) => ({
+          movieId: entry.movieId,
+          base: themedPool[index].weight,
+          final: entry.weight,
+        })),
+      };
+    }
 
     if (pool.length === 0) {
       // A movie that is off theme cannot be drawn whatever its availability, so only the ones
@@ -266,6 +310,7 @@ export async function drawMovie(
         poolSize: pool.length,
         totalWeight: totalWeight(pool),
         theme,
+        variety,
         now,
       }),
     };
@@ -343,6 +388,7 @@ export async function chooseMovie(
       poolSize: null,
       totalWeight: null,
       theme: null,
+      variety: null,
       now,
     });
   });

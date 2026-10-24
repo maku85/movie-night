@@ -1,4 +1,4 @@
-export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS", "THEME"] as const;
+export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS", "THEME", "VARIETY"] as const;
 
 export type Feature = (typeof FEATURES)[number];
 
@@ -32,6 +32,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     label: "Serata a tema",
     description:
       "L’admin annuncia il tema della prossima serata (generi, decennio, durata massima): i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
+    requires: [],
+  },
+  VARIETY: {
+    label: "Anti-ripetizione dei generi",
+    description:
+      "L’estrazione rende meno probabili i film dei generi visti nelle ultime serate. Nessun film viene escluso; non vale con l’estrazione uniforme.",
     requires: [],
   },
 };

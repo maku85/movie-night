@@ -159,6 +159,9 @@ function HistoryEntry({
             </StatusBadge>
           )}
           {item.theme ? <ThemeTag theme={item.theme} /> : null}
+          {item.varietyNote ? (
+            <p className="text-muted-foreground text-meta">{item.varietyNote}</p>
+          ) : null}
           {proposedBy ? (
             <div className="flex items-center gap-2">
               <AvatarStack names={item.proposers.map((p) => p.displayName)} />
