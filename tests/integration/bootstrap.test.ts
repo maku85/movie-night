@@ -50,7 +50,9 @@ describe("bootstrapGroup", () => {
     });
   });
 
-  it("reuses the profile of a user who already signed in", async () => {
+  // The setup page creates the profile when it opens, before the form is sent, so the name in
+  // the form has to replace the one the profile was created with.
+  it("reuses the profile of a user who already signed in and keeps the name typed in the setup", async () => {
     const existing = await createProfile(db, "Existing name");
     const result = await bootstrapGroup(db, {
       ...input,
@@ -61,7 +63,7 @@ describe("bootstrapGroup", () => {
     expect(result.profileId).toBe(existing.id);
     const allProfiles = await db.select().from(profiles);
     expect(allProfiles).toHaveLength(1);
-    expect(allProfiles[0].displayName).toBe("Existing name");
+    expect(allProfiles[0].displayName).toBe("Another name");
   });
 
   it("refuses a second bootstrap and creates nothing", async () => {

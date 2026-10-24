@@ -36,7 +36,12 @@ export async function bootstrapGroup(
     const [profile] = await tx
       .insert(profiles)
       .values({ authUserId, displayName })
-      .onConflictDoUpdate({ target: profiles.authUserId, set: { updatedAt: new Date() } })
+      // The profile exists already (it is created when the setup page opens), so the name typed in
+      // the setup form has to be written here or it is lost.
+      .onConflictDoUpdate({
+        target: profiles.authUserId,
+        set: { displayName, updatedAt: new Date() },
+      })
       .returning({ id: profiles.id });
 
     const [group] = await tx
