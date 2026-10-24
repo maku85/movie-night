@@ -24,7 +24,10 @@ const items: NavItem[] = [
 ];
 
 /** The administration is reached from the profile (G8), so `/admin/*` lights up Profilo. */
-const SECTION_PREFIXES: Record<string, readonly string[]> = { "/profile": ["/profile", "/admin"] };
+const SECTION_PREFIXES: Record<string, readonly string[]> = {
+  "/profile": ["/profile", "/admin"],
+  "/history": ["/history", "/stats"],
+};
 
 function isActive(pathname: string, href: string) {
   if (href === "/") {

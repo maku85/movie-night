@@ -3,11 +3,12 @@ import { FEATURES, type Feature } from "@/lib/features";
 
 /**
  * The options of each feature, the only place that defines what `group_features.config` holds.
- * Neither feature has options yet; an unknown key is rejected rather than stored.
+ * No feature has options yet; an unknown key is rejected rather than stored.
  */
 export const featureConfigSchemas = {
   ATTENDANCE: z.strictObject({}),
   RATINGS: z.strictObject({}),
+  STATS: z.strictObject({}),
 } satisfies Record<Feature, z.ZodType>;
 
 export const featureParamSchema = z.enum(FEATURES);

@@ -1,4 +1,4 @@
-import { Dices, History, UserCheck } from "lucide-react";
+import { BarChart3, Dices, History, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -59,7 +59,18 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
     : new Map<string, ScreeningRatings>();
   return (
     <>
-      <PageHeader title="Storico" description="I film che avete già visto insieme." />
+      <PageHeader
+        title="Storico"
+        description="I film che avete già visto insieme."
+        action={
+          features.STATS.enabled ? (
+            <Link href="/stats" className={buttonVariants({ variant: "outline" })}>
+              <BarChart3 aria-hidden />
+              Statistiche
+            </Link>
+          ) : null
+        }
+      />
       {history.items.length === 0 ? (
         <EmptyState
           icon={History}

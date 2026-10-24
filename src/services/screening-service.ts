@@ -13,6 +13,8 @@ import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
+import { readFreshOffers } from "./availability-service";
+import { loadGroupContext } from "./group-context-service";
 import {
   ACTIVE_STATUSES,
   assertScheduleDate,
@@ -56,7 +58,7 @@ async function transition(
   screeningId: string,
   action: ScreeningAction,
   now: Date,
-  plan: (current: typeof screenings.$inferSelect) => Change,
+  plan: (current: typeof screenings.$inferSelect, tx: Database) => Change | Promise<Change>,
 ): Promise<ScreeningSummary> {
   await assertAdmin(db, actor);
   const { from, to } = TRANSITIONS[action];
@@ -82,7 +84,7 @@ async function transition(
       throw invalid();
     }
 
-    const change = plan(current);
+    const change = await plan(current, tx);
     // The status in the WHERE clause is a second guard in case anything slips past the lock.
     const [updated] = await tx
       .update(screenings)
@@ -180,12 +182,36 @@ export async function markScreeningWatched(
 ): Promise<ScreeningSummary> {
   const watchedAt = input.watchedAt ?? now;
   assertWatchedDate(watchedAt, now);
-  return transition(db, actor, screeningId, "WATCH", now, () => ({
+  return transition(db, actor, screeningId, "WATCH", now, async (current, tx) => ({
     values: { watchedAt },
     eventType: "WATCHED",
-    eventPayload: { watchedAt: watchedAt.toISOString() },
+    eventPayload: {
+      watchedAt: watchedAt.toISOString(),
+      providers: await providersOffering(tx, actor.groupId, current.movieId, now),
+    },
     audit: { action: "screening.watched", details: { watchedAt: watchedAt.toISOString() } },
   }));
+}
+
+/**
+ * The group's providers that offer the movie right now, read from the cache only: the statistics
+ * on platforms come from here, and a check that is missing or expired gives an empty list, which
+ * the statistics read as "unknown platform". TMDB is never called inside the transaction.
+ */
+async function providersOffering(
+  tx: Database,
+  groupId: string,
+  movieId: string,
+  now: Date,
+): Promise<{ id: number; name: string }[]> {
+  const context = await loadGroupContext(tx, groupId);
+  const offers = (await readFreshOffers(tx, [movieId], context.region, now)).get(movieId) ?? [];
+  const offered = new Set(
+    offers
+      .filter((offer) => context.allowedTypes.includes(offer.monetizationType))
+      .map((offer) => offer.providerId),
+  );
+  return context.providers.filter((provider) => offered.has(provider.id));
 }
 
 /**
@@ -214,7 +240,7 @@ export async function cancelScreening(
 const proposersSchema = z.array(z.object({ profileId: z.string(), displayName: z.string() }));
 
 /** Who proposed each screening's movie when it was selected, from the frozen SELECTED event. */
-async function loadSnapshots(db: Database, screeningIds: readonly string[]) {
+export async function loadSnapshots(db: Database, screeningIds: readonly string[]) {
   const snapshots = new Map<string, Proposer[]>();
   if (screeningIds.length === 0) {
     return snapshots;

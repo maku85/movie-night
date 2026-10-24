@@ -1,4 +1,4 @@
-export const FEATURES = ["ATTENDANCE", "RATINGS"] as const;
+export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS"] as const;
 
 export type Feature = (typeof FEATURES)[number];
 
@@ -21,6 +21,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     description:
       "Dopo la visione chi c’era dà un voto da 1 a 5 con un commento facoltativo. I voti sono visibili per nome.",
     requires: ["ATTENDANCE"],
+  },
+  STATS: {
+    label: "Statistiche",
+    description:
+      "Una pagina con i film visti, le ore di cinema, i generi, i servizi usati e chi partecipa di più. Si calcola da ciò che c’è già; con presenze e valutazioni attive mostra anche quelli.",
+    requires: [],
   },
 };
 

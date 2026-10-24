@@ -59,6 +59,7 @@ import { PageNav, Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { RatingPanel } from "@/components/movies/rating-panel";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
+import { StatBars } from "@/components/movies/stat-bars";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
@@ -572,6 +573,27 @@ describe("page designs (D3)", () => {
     );
     expect(stranger).toContain("C’ero anch’io");
     expect(stranger).not.toContain("Salva il voto");
+  });
+
+  it("the statistics bars write every value and hide the bar", async () => {
+    const bars = (
+      <>
+        <h2>Generi</h2>
+        <StatBars
+          unit={["film", "film"]}
+          items={[
+            { key: "27", name: "Horror", count: 3, note: "voto medio 4,5 su 5" },
+            { key: "18", name: "Dramma", count: 1 },
+          ]}
+        />
+      </>
+    );
+    expect(await violationsOf(bars)).toEqual([]);
+    const markup = renderToStaticMarkup(
+      <StatBars unit={["serata", "serate"]} items={[{ key: "a", name: "Anna", count: 1 }]} />,
+    );
+    expect(markup).toContain("1 serata");
+    expect(markup).toContain('aria-hidden="true"');
   });
 
   it("the segmented control marks the current view", async () => {
