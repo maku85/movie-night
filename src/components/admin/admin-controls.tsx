@@ -312,6 +312,8 @@ export function AdminInput({
   required?: boolean;
 }) {
   const { register } = useFormContext<FieldValues>();
+  // Two forms on a page can have a field with the same name (the reason to postpone or cancel).
+  const id = useId();
   const registration =
     type === "number"
       ? register(name, { valueAsNumber: true })
@@ -326,10 +328,10 @@ export function AdminInput({
           ? register(name, { setValueAs: (value: string) => value || null })
           : register(name);
   return (
-    <label htmlFor={`admin-${name}`} className="grid gap-1.5 text-sm">
+    <label htmlFor={id} className="grid gap-1.5 text-sm">
       {label}
       <Input
-        id={`admin-${name}`}
+        id={id}
         type={type}
         defaultValue={defaultValue}
         required={required}
@@ -349,10 +351,11 @@ export function AdminTextarea({
   required?: boolean;
 }) {
   const { register } = useFormContext<FieldValues>();
+  const id = useId();
   return (
-    <label htmlFor={`admin-${name}`} className="grid gap-1.5 text-sm">
+    <label htmlFor={id} className="grid gap-1.5 text-sm">
       {label}
-      <Textarea id={`admin-${name}`} {...register(name)} required={required} maxLength={500} />
+      <Textarea id={id} {...register(name)} required={required} maxLength={500} />
     </label>
   );
 }

@@ -812,6 +812,25 @@ describe("pages behind a session", () => {
     expect(await violationsOf(forms)).toEqual([]);
   });
 
+  it("two forms with a field of the same name label each field with its own text", async () => {
+    // The Proiezione page has a "reason" in the postpone form and one in the cancel form.
+    const forms = (
+      <>
+        <AdminAction endpoint="/api/admin/screenings/s1/postpone" label="Posticipa">
+          <AdminTextarea name="reason" label="Motivo (facoltativo)" />
+        </AdminAction>
+        <AdminAction endpoint="/api/admin/screenings/s1/cancel" label="Annulla">
+          <AdminTextarea name="reason" label="Motivo" required />
+        </AdminAction>
+      </>
+    );
+    expect(await violationsOf(forms)).toEqual([]);
+    const labels = [...document.querySelectorAll("textarea")].map((field) =>
+      [...(field.labels ?? [])].map((label) => label.textContent),
+    );
+    expect(labels).toEqual([["Motivo (facoltativo)"], ["Motivo"]]);
+  });
+
   it("the profile form has a label on its field", async () => {
     expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
   });

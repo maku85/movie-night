@@ -355,3 +355,17 @@ describe("failures", () => {
     expect((error as Error).message).not.toContain(TOKEN);
   });
 });
+
+describe("the error class", () => {
+  // Next bundles pages and route handlers apart, each with its own copy of this module, while the
+  // client lives on globalThis: an error thrown by one copy is caught by code holding the other.
+  it("is recognised by another copy of the module", async () => {
+    vi.resetModules();
+    const other = await import("@/lib/tmdb/types");
+    expect(other.TmdbError).not.toBe(TmdbError);
+    expect(new other.TmdbError("unavailable", "down", 503)).toBeInstanceOf(TmdbError);
+    expect(new TmdbError("unavailable", "down", 503)).toBeInstanceOf(other.TmdbError);
+    expect(new Error("down")).not.toBeInstanceOf(TmdbError);
+    expect({ name: "TmdbError", kind: "unavailable" }).not.toBeInstanceOf(TmdbError);
+  });
+});

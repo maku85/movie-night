@@ -101,14 +101,24 @@ export type TmdbErrorKind =
   | "unavailable"
   | "invalid_response";
 
+const TMDB_ERROR = Symbol.for("movie-night.TmdbError");
+
 export class TmdbError extends Error {
   readonly kind: TmdbErrorKind;
   readonly status?: number;
+  readonly [TMDB_ERROR] = true;
 
   constructor(kind: TmdbErrorKind, message: string, status?: number) {
     super(message);
     this.name = "TmdbError";
     this.kind = kind;
     this.status = status;
+  }
+
+  // Next bundles pages and route handlers apart, each with its own copy of this class, and the
+  // client cached on globalThis throws whichever copy created it. A plain instanceof would let a
+  // TMDB outage escape as an internal error.
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === "object" && value !== null && TMDB_ERROR in value;
   }
 }
