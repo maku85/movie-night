@@ -59,7 +59,7 @@ export function AttendanceButtons({
             type="button"
             variant={current === status ? "default" : "outline"}
             aria-pressed={current === status}
-            className="whitespace-normal"
+            className="py-2 whitespace-normal"
             onClick={() => choose(status)}
           >
             {label}
@@ -78,7 +78,7 @@ export function IWasThereButton({ screeningId }: { screeningId: string }) {
       type="button"
       variant="outline"
       pending={pending}
-      className="whitespace-normal"
+      className="py-2 whitespace-normal"
       onClick={() =>
         startTransition(async () => {
           const result = await setAttendanceAction(screeningId, "YES");

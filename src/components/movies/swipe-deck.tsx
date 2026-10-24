@@ -265,7 +265,7 @@ export function SwipeDeck({
           type="button"
           size="lg"
           variant="outline"
-          className="min-w-0 flex-1 whitespace-normal"
+          className="min-w-0 flex-1 py-2 whitespace-normal"
           onClick={() => decide("dismiss")}
         >
           <X aria-hidden />
@@ -274,7 +274,7 @@ export function SwipeDeck({
         <Button
           type="button"
           size="lg"
-          className="min-w-0 flex-1 whitespace-normal"
+          className="min-w-0 flex-1 py-2 whitespace-normal"
           onClick={() => decide("like")}
         >
           <Bookmark aria-hidden />

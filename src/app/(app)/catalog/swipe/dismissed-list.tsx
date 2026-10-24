@@ -60,7 +60,7 @@ export function DismissedList({ movies }: { movies: DismissedMovie[] }) {
               variant="outline"
               size="sm"
               disabled={pending || back}
-              className="whitespace-normal"
+              className="py-2 whitespace-normal"
               onClick={() => restore(movie)}
             >
               <Undo2 aria-hidden />

@@ -93,7 +93,7 @@ export function RatingForm({
         </p>
       </div>
       <FormError message={error || null} />
-      <Button type="submit" pending={pending} className="w-full whitespace-normal sm:w-fit">
+      <Button type="submit" pending={pending} className="w-full py-2 whitespace-normal sm:w-fit">
         {initial ? "Aggiorna il voto" : "Salva il voto"}
       </Button>
     </form>

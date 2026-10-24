@@ -91,7 +91,7 @@ export function WatchlistButton({
       type="button"
       size="lg"
       variant={inList ? "outline" : "default"}
-      className={cn("w-full whitespace-normal", className)}
+      className={cn("w-full py-2 whitespace-normal", className)}
       onClick={toggle}
     >
       {inList ? <Check aria-hidden /> : <Plus aria-hidden />}

@@ -120,11 +120,7 @@ function AccountLinks({ account, pathname }: { account: NavAccount; pathname: st
           Amministrazione
         </Link>
       ) : null}
-      <Link
-        href="/profile"
-        aria-label={`Profilo di ${account.name}`}
-        className={cn(link, "text-foreground hover:bg-accent max-w-56")}
-      >
+      <Link href="/profile" className={cn(link, "text-foreground hover:bg-accent max-w-56")}>
         <MemberAvatar name={account.name} size="sm" />
         <span className="truncate">{account.name}</span>
       </Link>
