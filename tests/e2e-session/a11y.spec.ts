@@ -1,0 +1,73 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { authFile } from "./support";
+
+// Every page behind the sign-in, as an admin and (for the shared ones) as a member, at 360 px and
+// on desktop. The component-level tests cannot tell whether a page is reachable or fits.
+const ADMIN_PAGES = [
+  "/",
+  "/watchlist",
+  "/history",
+  "/stats",
+  "/catalog",
+  "/catalog/swipe",
+  "/profile",
+  "/movies/27205",
+  "/admin",
+  "/admin/settings",
+  "/admin/providers",
+  "/admin/features",
+  "/admin/members",
+  "/admin/invitations",
+  "/admin/selections",
+  "/admin/audit",
+];
+const MEMBER_PAGES = ["/", "/watchlist", "/history", "/stats", "/catalog/swipe", "/profile"];
+
+// Runs inside the page, as a string, so the test tooling does not rewrite it. A button whose text
+// is taller or wider than the button itself overflows it (analysis 1.3).
+const CLIPPED_BUTTONS = `(() =>
+  [...document.querySelectorAll('button, a[data-slot="button"], [role="button"]')]
+    .filter((el) => el.getClientRects().length > 0)
+    .filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+    .map((el) => (el.textContent ?? "").trim().slice(0, 40)))()`;
+
+const groups = [
+  { user: "anna", pages: ADMIN_PAGES },
+  { user: "marco", pages: MEMBER_PAGES },
+];
+
+for (const { user, pages } of groups) {
+  test.describe(`signed in as ${user}`, () => {
+    test.use({ storageState: authFile(user) });
+
+    for (const path of pages) {
+      test.describe(path, () => {
+        test("opens, with no accessibility violations", async ({ page }) => {
+          const response = await page.goto(path, { waitUntil: "networkidle" });
+          expect(response?.status()).toBe(200);
+          expect(new URL(page.url()).pathname, "not redirected").toBe(path);
+          const results = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+            .analyze();
+          expect(
+            results.violations.map(
+              (v) => `${v.id} (${v.impact}): ${v.nodes[0]?.html.slice(0, 100)}`,
+            ),
+          ).toEqual([]);
+        });
+
+        test("does not scroll sideways and no button text overflows its button", async ({
+          page,
+        }) => {
+          await page.goto(path, { waitUntil: "networkidle" });
+          const wider = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect(wider).toBeLessThanOrEqual(0);
+          expect(await page.evaluate(CLIPPED_BUTTONS)).toEqual([]);
+        });
+      });
+    }
+  });
+}

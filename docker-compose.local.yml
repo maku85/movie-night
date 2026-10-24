@@ -1,0 +1,55 @@
+# Local environment with fake services (see tests/local/README.md). Run it with the pnpm local:* scripts.
+name: movie-night-local
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: movie_night
+    ports:
+      - "54330:5432"
+    volumes:
+      - mn-local-pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d movie_night"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  fake-auth:
+    image: node:22-alpine
+    command: ["node", "/app/fake-auth/server.mjs"]
+    environment:
+      PORT: "3990"
+      AUTH_DATA_FILE: /data/users.json
+    ports:
+      - "3990:3990"
+    volumes:
+      - ./tests/local:/app:ro
+      - mn-local-auth:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3990/__health >/dev/null"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  fake-tmdb:
+    image: node:22-alpine
+    command: ["node", "/app/fake-tmdb/server.mjs"]
+    environment:
+      PORT: "3991"
+      DATASET_DIR: /app/tmdb-dataset
+    ports:
+      - "3991:3991"
+    volumes:
+      - ./tests/local:/app:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3991/__health >/dev/null"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  mn-local-pg:
+  mn-local-auth:
