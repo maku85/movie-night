@@ -33,7 +33,7 @@ import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
-import { ShareButton } from "@/components/forms/share-button";
+import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -463,6 +463,11 @@ describe("page designs (D3)", () => {
   it("the share button has a visible name", async () => {
     expect(await violationsOf(<ShareButton text="Giovedì guardiamo «Dune»" />)).toEqual([]);
     expect(renderToStaticMarkup(<ShareButton />)).toContain("Condividi");
+  });
+
+  it("the WhatsApp link has a visible name", async () => {
+    expect(await violationsOf(<WhatsAppLink text="Giovedì guardiamo «Dune»" />)).toEqual([]);
+    expect(renderToStaticMarkup(<WhatsAppLink text="x" />)).toContain("Invia su WhatsApp");
   });
 
   it("the bookmark has a fixed name and says whether the movie is in the list", async () => {

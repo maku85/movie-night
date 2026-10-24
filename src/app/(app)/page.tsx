@@ -1,6 +1,6 @@
 import { Clapperboard } from "lucide-react";
 import Link from "next/link";
-import { ShareButton } from "@/components/forms/share-button";
+import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MovieHero } from "@/components/movies/movie-hero";
@@ -13,7 +13,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
-import { screeningShareText } from "@/lib/share";
+import { mainProviderId, screeningShareText } from "@/lib/share";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { getHomeScreening } from "@/services/home-service";
 
@@ -53,6 +53,8 @@ export default async function HomePage() {
   );
 }
 
+const POSTER_URL = "/api/screenings/current/poster";
+
 function ScreeningMovie({
   home,
   viewerProfileId,
@@ -68,6 +70,18 @@ function ScreeningMovie({
     .filter(Boolean)
     .join(" · ");
   const proposedBy = proposersLabel(screening.proposers, viewerProfileId);
+  const mainProvider = mainProviderId(home.offers);
+  let mainProviderLabel: string[] = [];
+  if (mainProvider !== null) {
+    const name = providerName(home.directory, mainProvider);
+    const purchase = purchaseLabel(home.offers, mainProvider);
+    mainProviderLabel = [purchase ? `${name} (${purchase.toLowerCase()})` : name];
+  }
+  const shareText = screeningShareText({
+    title: screening.title,
+    scheduledFor: screening.scheduledFor,
+    providerNames: mainProviderLabel,
+  });
 
   return (
     <article>
@@ -131,20 +145,8 @@ function ScreeningMovie({
         ) : null}
         <Plot overview={movie.overview} fallback={movie.fallbackOverview} />
         <div className="flex flex-wrap gap-3">
-          <ShareButton
-            text={screeningShareText({
-              title: screening.title,
-              scheduledFor: screening.scheduledFor,
-              providerNames: [...new Set(home.offers.map((offer) => offer.providerId))].map(
-                (id) => {
-                  const label = purchaseLabel(home.offers, id);
-                  return label
-                    ? `${providerName(home.directory, id)} (${label.toLowerCase()})`
-                    : providerName(home.directory, id);
-                },
-              ),
-            })}
-          />
+          <ShareButton text={shareText} posterUrl={movie.posterPath ? POSTER_URL : undefined} />
+          <WhatsAppLink text={shareText} />
           {isAdmin ? (
             <Link href="/admin/selections" className={buttonVariants({ size: "lg" })}>
               Gestisci proiezione
