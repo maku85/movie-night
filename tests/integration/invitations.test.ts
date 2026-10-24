@@ -300,7 +300,11 @@ describe("previewInvitation", () => {
   it("shows the group name for a usable invitation and the reason otherwise", async () => {
     const { admin } = await setupGroup(db);
     const { token, id } = await createInvitation(db, admin);
-    expect(await previewInvitation(db, token)).toEqual({ groupName: "Friends", recovery: null });
+    expect(await previewInvitation(db, token)).toEqual({
+      groupName: "Friends",
+      slug: "friends",
+      recovery: null,
+    });
     expect(await rejectionCode(previewInvitation(db, "y".repeat(43)))).toBe("INVITATION_INVALID");
 
     await revokeInvitation(db, admin, id);
@@ -489,6 +493,7 @@ describe("recovery invitations", () => {
     const { admin, recovery } = await setupRecovery();
     expect(await previewInvitation(db, recovery.token)).toEqual({
       groupName: "Friends",
+      slug: "friends",
       recovery: { displayName: "Lost" },
     });
     const [item] = await listInvitations(db, admin);
