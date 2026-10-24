@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { buttonVariants } from "@/components/ui/button";
 import type { CatalogQuery } from "@/lib/validation/catalog";
 import { catalogHref } from "./catalog-href";
@@ -41,14 +41,14 @@ export function PageNav({
   return (
     <nav aria-label={label} className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
       {page > 1 ? (
-        <Link
+        <GroupLink
           href={hrefFor(page - 1)}
           prefetch={false}
           className={buttonVariants({ variant: "outline", className: "justify-self-start" })}
         >
           <ChevronLeft aria-hidden />
           Precedente
-        </Link>
+        </GroupLink>
       ) : (
         <span />
       )}
@@ -56,14 +56,14 @@ export function PageNav({
         Pagina {page} di {totalPages}
       </p>
       {page < totalPages ? (
-        <Link
+        <GroupLink
           href={hrefFor(page + 1)}
           prefetch={false}
           className={buttonVariants({ variant: "outline", className: "justify-self-end" })}
         >
           Successiva
           <ChevronRight aria-hidden />
-        </Link>
+        </GroupLink>
       ) : (
         <span />
       )}

@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { catalogHref } from "@/components/movies/catalog-href";
 import { themeFilters, themeLabel } from "@/lib/selection/theme";
 import type { Theme } from "@/lib/validation/features";
@@ -35,12 +35,12 @@ export function ThemeBanner({
         <ul aria-label="Cerca nel catalogo" className="flex flex-wrap gap-2 pt-1">
           {(theme.genres ?? [undefined]).map((genre) => (
             <li key={genre?.id ?? "any"}>
-              <Link
+              <GroupLink
                 href={catalogHref({ page: 1 }, { genre: genre?.id, maxRuntime: theme.maxRuntime })}
                 className="focus-visible:ring-ring hover:bg-muted inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
               >
                 {genre ? `Cerca ${genre.name}` : "Cerca film della durata giusta"}
-              </Link>
+              </GroupLink>
             </li>
           ))}
         </ul>

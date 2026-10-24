@@ -4,27 +4,27 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/(app)/watchlist/actions", () => ({
+vi.mock("@/app/(app)/g/[slug]/watchlist/actions", () => ({
   addToWatchlistAction: vi.fn(),
   removeFromWatchlistAction: vi.fn(),
 }));
-vi.mock("@/app/(app)/catalog/swipe/actions", () => ({
+vi.mock("@/app/(app)/g/[slug]/catalog/swipe/actions", () => ({
   likeAction: vi.fn(),
   dismissAction: vi.fn(),
   restoreAction: vi.fn(),
   loadDeckAction: vi.fn(),
 }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
-vi.mock("@/app/(app)/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
-vi.mock("@/app/(app)/ratings/actions", () => ({ setRatingAction: vi.fn() }));
-const pathname = vi.hoisted(() => ({ current: "/catalog" }));
+vi.mock("@/app/(app)/g/[slug]/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
+vi.mock("@/app/(app)/g/[slug]/ratings/actions", () => ({ setRatingAction: vi.fn() }));
+const pathname = vi.hoisted(() => ({ current: "/g/beta/catalog" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
   usePathname: () => pathname.current,
 }));
 
 import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
-import { DismissedList } from "@/app/(app)/catalog/swipe/dismissed-list";
+import { DismissedList } from "@/app/(app)/g/[slug]/catalog/swipe/dismissed-list";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -47,6 +47,7 @@ import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
+import { GroupProvider } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   HeaderSkeleton,
@@ -82,12 +83,15 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import type { CatalogItem } from "@/services/catalog-service";
 import type { ProviderDirectory } from "@/services/provider-service";
 
+const inGroupMarkup = (element: ReactElement) =>
+  renderToStaticMarkup(<GroupProvider slug="beta">{element}</GroupProvider>);
+
 // jsdom has no layout, so contrast and overflow are checked in the browser tests instead. These
 // catch what the markup alone gives away: missing names, labels, alternative text, heading order.
 async function violationsOf(element: ReactElement) {
   document.documentElement.lang = "it";
   document.title = "Test";
-  document.body.innerHTML = `<main><h1>Pagina</h1>${renderToStaticMarkup(element)}</main>`;
+  document.body.innerHTML = `<main><h1>Pagina</h1>${inGroupMarkup(element)}</main>`;
   const result = await axe.run(document.body, {
     rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
   });
@@ -229,6 +233,7 @@ describe("shared building blocks", () => {
         <CatalogFilters
           query={{ q: "dune", genre: 878, year: 2021, page: 2 }}
           genres={[{ id: 878, name: "Fantascienza" }]}
+          action="/g/beta/catalog"
         />
         <ProviderBadges offers={item().offers} directory={directory} />
         <AvailabilityStatus availability="UNKNOWN" />
@@ -255,46 +260,66 @@ describe("shared building blocks", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
-    expect(renderToStaticMarkup(<Button pending>Accedi</Button>)).toContain("Accedi");
+    expect(inGroupMarkup(<Button pending>Accedi</Button>)).toContain("Accedi");
   });
 
   it("navigation has names for every item and marks the current page", async () => {
-    pathname.current = "/catalog";
+    pathname.current = "/g/beta/catalog";
     expect(await violationsOf(<BottomNav />)).toEqual([]);
     expect(await violationsOf(<AdminNav />)).toEqual([]);
-    const bar = renderToStaticMarkup(<BottomNav />);
+    const bar = inGroupMarkup(<BottomNav />);
     expect(bar.match(/aria-current="page"/g)).toHaveLength(1);
     expect(bar).toMatch(/aria-current="page"[^>]*>.*Catalogo/);
     expect(bar).not.toContain("Admin");
 
-    pathname.current = "/admin/selections";
-    const admin = renderToStaticMarkup(<AdminNav />);
+    pathname.current = "/g/beta/admin/selections";
+    const admin = inGroupMarkup(<AdminNav />);
     expect(admin.match(/aria-current="page"/g)).toHaveLength(1);
     expect(admin).toMatch(/aria-current="page"[^>]*>Proiezione/);
-    pathname.current = "/catalog";
+    pathname.current = "/g/beta/catalog";
   });
 
   it("the top bar shows the account and, for admins only, a labelled link to the administration", async () => {
-    pathname.current = "/admin/members";
-    const member = renderToStaticMarkup(
-      <BottomNav account={{ name: "Anna Rossi", isAdmin: false }} />,
-    );
+    pathname.current = "/g/beta/admin/members";
+    const member = inGroupMarkup(<BottomNav account={{ name: "Anna Rossi", isAdmin: false }} />);
     expect(member).toContain("Anna Rossi");
     expect(member).not.toContain("Amministrazione");
     const adminBar = <BottomNav account={{ name: "Anna Rossi", isAdmin: true }} />;
     expect(await violationsOf(adminBar)).toEqual([]);
-    expect(renderToStaticMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
-    pathname.current = "/catalog";
+    expect(inGroupMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
+    pathname.current = "/g/beta/catalog";
+  });
+
+  it("the bar links to the pages of the group, and the profile outside it", () => {
+    pathname.current = "/g/beta";
+    const bar = inGroupMarkup(<BottomNav account={{ name: "Anna Rossi", isAdmin: true }} />);
+    const hrefs = [...bar.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
+    expect(hrefs).toEqual(
+      expect.arrayContaining([
+        "/g/beta",
+        "/g/beta/catalog",
+        "/g/beta/watchlist",
+        "/g/beta/history",
+        "/g/beta/admin",
+        "/profile",
+      ]),
+    );
+    expect(hrefs.filter((href) => /^\/(catalog|watchlist|history|admin)/.test(href))).toEqual([]);
+    expect(bar.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(bar).toMatch(/aria-current="page"[^>]*>.*Home/);
+    pathname.current = "/g/beta/catalog";
+    const admin = inGroupMarkup(<AdminNav />);
+    expect(admin).toContain('href="/g/beta/admin/members"');
   });
 
   it("the bar lights up Profilo on the profile and on every administration page", () => {
     for (const path of ["/profile", "/admin", "/admin/members", "/admin/audit"]) {
-      pathname.current = path;
-      const bar = renderToStaticMarkup(<BottomNav />);
+      pathname.current = path === "/profile" ? path : `/g/beta${path}`;
+      const bar = inGroupMarkup(<BottomNav />);
       expect(bar.match(/aria-current="page"/g), path).toHaveLength(1);
       expect(bar, path).toMatch(/aria-current="page"[^>]*>.*Profilo/);
     }
-    pathname.current = "/catalog";
+    pathname.current = "/g/beta/catalog";
   });
 
   it("the page header can hold an action with a name", async () => {
@@ -350,16 +375,16 @@ describe("shared building blocks", () => {
       </LoadingShell>
     );
     expect(await violationsOf(page)).toEqual([]);
-    expect(renderToStaticMarkup(page).match(/role="status"/g)).toHaveLength(1);
+    expect(inGroupMarkup(page).match(/role="status"/g)).toHaveLength(1);
   });
 
   it("the brand mark has a name, with or without a link, and hides the drawing", async () => {
     expect(await violationsOf(<BrandMark href="/" />)).toEqual([]);
     expect(await violationsOf(<BrandMark />)).toEqual([]);
-    const linked = renderToStaticMarkup(<BrandMark href="/" />);
+    const linked = inGroupMarkup(<BrandMark href="/" />);
     expect(linked).toContain('href="/"');
     expect(linked).toContain('aria-hidden="true"');
-    expect(renderToStaticMarkup(<BrandMark />)).not.toContain("<a ");
+    expect(inGroupMarkup(<BrandMark />)).not.toContain("<a ");
   });
 
   it("a native select with a label is accessible and shares the field border", async () => {
@@ -372,7 +397,7 @@ describe("shared building blocks", () => {
       </div>
     );
     expect(await violationsOf(field)).toEqual([]);
-    expect(renderToStaticMarkup(field)).toContain("border-input");
+    expect(inGroupMarkup(field)).toContain("border-input");
   });
 
   it("empty and error states are announced with a heading", async () => {
@@ -384,9 +409,9 @@ describe("shared building blocks", () => {
     expect(
       await violationsOf(<AuthError error={new Error("x")} reset={() => undefined} />),
     ).toEqual([]);
-    expect(
-      renderToStaticMarkup(<AuthError error={new Error("x")} reset={() => undefined} />),
-    ).toContain("<h1");
+    expect(inGroupMarkup(<AuthError error={new Error("x")} reset={() => undefined} />)).toContain(
+      "<h1",
+    );
   });
 });
 
@@ -416,7 +441,7 @@ describe("page designs (D3)", () => {
   });
 
   it("the ticket says when the evening is, and whether it is still ahead", () => {
-    const upcoming = renderToStaticMarkup(
+    const upcoming = inGroupMarkup(
       <ScreeningTicket
         scheduledFor={new Date("2026-03-05T20:00:00Z")}
         postponed={false}
@@ -427,7 +452,7 @@ describe("page designs (D3)", () => {
     expect(upcoming).toContain("Prossima serata");
     expect(upcoming).toContain("21:00");
     expect(upcoming).toContain("Selezionata");
-    const past = renderToStaticMarkup(
+    const past = inGroupMarkup(
       <ScreeningTicket
         scheduledFor={new Date("2026-03-05T20:00:00Z")}
         postponed
@@ -438,16 +463,16 @@ describe("page designs (D3)", () => {
     expect(past).toContain("Serata prevista");
     expect(past).toContain("Posticipata");
     expect(
-      renderToStaticMarkup(<ScreeningTicket scheduledFor={null} postponed={false} chosenBy="x" />),
+      inGroupMarkup(<ScreeningTicket scheduledFor={null} postponed={false} chosenBy="x" />),
     ).toContain("Data da definire");
   });
 
   it("the long text folds to four lines behind a native control and short text has none", () => {
-    const long = renderToStaticMarkup(<ExpandableText text={longText} />);
+    const long = inGroupMarkup(<ExpandableText text={longText} />);
     expect(long).toContain("line-clamp-4");
     expect(long).toContain("<details");
     expect(long).toContain("Leggi tutto");
-    expect(renderToStaticMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
+    expect(inGroupMarkup(<ExpandableText text="Breve." />)).not.toContain("<details");
   });
 
   it("the movie facts have a trailer button that loads nothing until pressed, and a cast list", async () => {
@@ -464,12 +489,12 @@ describe("page designs (D3)", () => {
       fallbackOverview: null,
     };
     expect(await violationsOf(<MovieFacts extras={extras} title="Interstellar" />)).toEqual([]);
-    const html = renderToStaticMarkup(<MovieFacts extras={extras} title="Interstellar" />);
+    const html = inGroupMarkup(<MovieFacts extras={extras} title="Interstellar" />);
     expect(html).toContain("Guarda il trailer");
     // Closed: nothing of YouTube is on the page yet.
     expect(html).not.toContain("youtube");
     expect(html).not.toContain("<iframe");
-    expect(renderToStaticMarkup(<MovieFacts extras={null} title="Interstellar" />)).toBe("");
+    expect(inGroupMarkup(<MovieFacts extras={null} title="Interstellar" />)).toBe("");
   });
 
   it("the view switch is a labelled group of two toggle buttons", async () => {
@@ -478,12 +503,12 @@ describe("page designs (D3)", () => {
 
   it("the share button has a visible name", async () => {
     expect(await violationsOf(<ShareButton text="Giovedì guardiamo «Dune»" />)).toEqual([]);
-    expect(renderToStaticMarkup(<ShareButton />)).toContain("Condividi");
+    expect(inGroupMarkup(<ShareButton />)).toContain("Condividi");
   });
 
   it("the WhatsApp link has a visible name", async () => {
     expect(await violationsOf(<WhatsAppLink text="Giovedì guardiamo «Dune»" />)).toEqual([]);
-    expect(renderToStaticMarkup(<WhatsAppLink text="x" />)).toContain("Invia su WhatsApp");
+    expect(inGroupMarkup(<WhatsAppLink text="x" />)).toContain("Invia su WhatsApp");
   });
 
   it("the bookmark has a fixed name and says whether the movie is in the list", async () => {
@@ -498,7 +523,7 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
-    const icon = renderToStaticMarkup(
+    const icon = inGroupMarkup(
       <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe />,
     );
     expect(icon).toContain('aria-label="Nella mia lista"');
@@ -531,7 +556,7 @@ describe("page designs (D3)", () => {
     expect(await violationsOf(<ThemeBanner theme={{ maxRuntime: 90 }} catalogShortcuts />)).toEqual(
       [],
     );
-    const markup = renderToStaticMarkup(<ThemeBanner theme={theme} catalogShortcuts />);
+    const markup = inGroupMarkup(<ThemeBanner theme={theme} catalogShortcuts />);
     expect(markup).toContain("Notte horror");
     expect(markup).toContain("Horror, Thriller · Anni ’80 · Fino a 100 min");
     expect(markup).toContain("/catalog?genre=27&amp;maxRuntime=100");
@@ -560,12 +585,12 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
-    const markup = renderToStaticMarkup(<AttendancePanel attendance={attendance} />);
+    const markup = inGroupMarkup(<AttendancePanel attendance={attendance} />);
     expect(markup).toContain("Ci sarai?");
     expect(markup).toContain("Ci sono (1)");
     expect(markup).toContain("Senza risposta:");
     expect(markup).toMatch(/aria-pressed="true"[^>]*>Ci sono</);
-    const watched = renderToStaticMarkup(<AttendancePanel attendance={attendance} watched />);
+    const watched = inGroupMarkup(<AttendancePanel attendance={attendance} watched />);
     expect(watched).not.toContain("Forse");
     expect(watched).toContain("Non c’ero");
   });
@@ -605,12 +630,12 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
-    const markup = renderToStaticMarkup(<RatingPanel ratings={votes} />);
+    const markup = inGroupMarkup(<RatingPanel ratings={votes} />);
     expect(markup).toContain("3,5 su 5 · 2 voti");
     expect(markup).toContain("Ex membro");
     expect(markup).toContain("Aggiorna il voto");
     expect(markup).toMatch(/<input[^>]*checked=""[^>]*value="5"/);
-    const stranger = renderToStaticMarkup(
+    const stranger = inGroupMarkup(
       <RatingPanel
         ratings={{ ...votes, mine: null, viewerAttended: false, entries: [], average: null }}
       />,
@@ -618,7 +643,7 @@ describe("page designs (D3)", () => {
     expect(stranger).toContain("C’ero anch’io");
     expect(stranger).not.toContain("Salva il voto");
     // With the attendance buttons on the same card a second button would do the same thing.
-    const withAttendance = renderToStaticMarkup(
+    const withAttendance = inGroupMarkup(
       <RatingPanel
         attendanceShown
         ratings={{ ...votes, mine: null, viewerAttended: false, entries: [], average: null }}
@@ -642,7 +667,7 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(bars)).toEqual([]);
-    const markup = renderToStaticMarkup(
+    const markup = inGroupMarkup(
       <StatBars unit={["serata", "serate"]} items={[{ key: "a", name: "Anna", count: 1 }]} />,
     );
     expect(markup).toContain("1 serata");
@@ -660,7 +685,7 @@ describe("page designs (D3)", () => {
       />
     );
     expect(await violationsOf(control)).toEqual([]);
-    const out = renderToStaticMarkup(control);
+    const out = inGroupMarkup(control);
     expect(out.match(/aria-current="page"/g)).toHaveLength(1);
     expect(out).toContain("· 12");
   });
@@ -675,11 +700,11 @@ describe("page designs (D3)", () => {
       </>
     );
     expect(await violationsOf(page)).toEqual([]);
-    const stack = renderToStaticMarkup(<AvatarStack names={["Anna", "Marco", "Luca", "Sara"]} />);
+    const stack = inGroupMarkup(<AvatarStack names={["Anna", "Marco", "Luca", "Sara"]} />);
     expect(stack).toContain('title="Anna, Marco, Luca, Sara"');
     expect(stack).toContain("+1");
-    expect(renderToStaticMarkup(<AvatarStack names={[]} />)).toBe("");
-    expect(renderToStaticMarkup(<WeightDots weight={1} total={5} />)).toContain("1 proposta su 5<");
+    expect(inGroupMarkup(<AvatarStack names={[]} />)).toBe("");
+    expect(inGroupMarkup(<WeightDots weight={1} total={5} />)).toContain("1 proposta su 5<");
   });
 
   it("filter chips, the page bar and empty states with an action have no violations", async () => {
@@ -714,7 +739,7 @@ describe("motion (D4)", () => {
       />
     );
     expect(await violationsOf(reel)).toEqual([]);
-    const html = renderToStaticMarkup(reel);
+    const html = inGroupMarkup(reel);
     expect(html).toContain('role="status"');
     expect(html).toContain("Estrazione in corso");
   });
@@ -865,7 +890,7 @@ describe("the catalog deck", () => {
   };
 
   it("the card is a named group and the choices are buttons with a visible name", async () => {
-    const markup = renderToStaticMarkup(
+    const markup = inGroupMarkup(
       <SwipeDeck
         initialCards={[card]}
         initialNextPage={2}
@@ -888,7 +913,7 @@ describe("the catalog deck", () => {
   });
 
   it("the buttons wrap instead of overflowing", () => {
-    const markup = renderToStaticMarkup(
+    const markup = inGroupMarkup(
       <SwipeDeck initialCards={[card]} initialNextPage={null} dismissedHref="/x" />,
     );
     expect(markup.match(/whitespace-normal/g)?.length).toBeGreaterThanOrEqual(2);
@@ -903,7 +928,7 @@ describe("the catalog deck", () => {
         dismissedHref="/catalog/swipe?view=dismissed"
       />
     );
-    expect(renderToStaticMarkup(empty)).toContain("Hai visto tutto il mazzo");
+    expect(inGroupMarkup(empty)).toContain("Hai visto tutto il mazzo");
     expect(await violationsOf(empty)).toEqual([]);
   });
 
@@ -922,7 +947,7 @@ describe("the catalog deck", () => {
         ]}
       />
     );
-    expect(renderToStaticMarkup(list)).toContain("Rimetti nel mazzo");
+    expect(inGroupMarkup(list)).toContain("Rimetti nel mazzo");
     expect(await violationsOf(list)).toEqual([]);
   });
 });

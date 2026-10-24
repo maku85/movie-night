@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { type Resolver, type ResolverResult, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useGroup } from "@/components/layout/group-context";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +39,7 @@ type Movie = { tmdbId: number; title: string; releaseDate: string | null; availa
 
 export function MovieChooser() {
   const router = useRouter();
+  const { api } = useGroup();
   const [movies, setMovies] = useState<Movie[]>([]);
   const searchResolver: Resolver<{ q: string }> = async (values) => {
     const parsed = catalogQuerySchema.safeParse({ q: values.q.trim(), page: 1 });
@@ -75,7 +77,7 @@ export function MovieChooser() {
     setMessage("");
     const params = new URLSearchParams({ q: values.q.trim(), page: "1" });
     try {
-      const response = await fetch(`/api/movies/search?${params}`);
+      const response = await fetch(api(`/movies/search?${params}`));
       const result = await response.json();
       if (!response.ok) throw new Error(apiErrorMessage(result));
       setMovies(result.items);
@@ -91,7 +93,7 @@ export function MovieChooser() {
     void choice.handleSubmit((input) => {
       startTransition(async () => {
         try {
-          const response = await fetch("/api/admin/selections/choose", {
+          const response = await fetch(api("/admin/selections/choose"), {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify(input),

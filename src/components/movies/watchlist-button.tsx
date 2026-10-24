@@ -3,7 +3,11 @@
 import { Bookmark, BookmarkCheck, Check, Plus } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { addToWatchlistAction, removeFromWatchlistAction } from "@/app/(app)/watchlist/actions";
+import {
+  addToWatchlistAction,
+  removeFromWatchlistAction,
+} from "@/app/(app)/g/[slug]/watchlist/actions";
+import { useGroup } from "@/components/layout/group-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +31,7 @@ export function WatchlistButton({
   variant?: "icon" | "full" | "remove";
   className?: string;
 }) {
+  const { slug } = useGroup();
   const [inList, setInList] = useOptimistic(proposedByMe);
   const [pending, startTransition] = useTransition();
   // The pop plays on a tap, not when a card that is already in the list first appears.
@@ -41,8 +46,8 @@ export function WatchlistButton({
     startTransition(async () => {
       setInList(adding);
       const result = adding
-        ? await addToWatchlistAction(tmdbId)
-        : await removeFromWatchlistAction(movieId);
+        ? await addToWatchlistAction(slug, tmdbId)
+        : await removeFromWatchlistAction(slug, movieId);
       if (result?.error) {
         toast.error(result.error);
         return;

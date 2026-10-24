@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { CalendarClock, ChevronRight, Clapperboard } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,22 +34,22 @@ export function ActiveScreeningCard({ screening }: { screening: ScreeningSummary
               </span>
             </div>
           </div>
-          <Link
+          <GroupLink
             href="/admin/selections"
             className={buttonVariants({ size: "lg", className: "w-full sm:w-fit" })}
           >
             Gestisci proiezione
-          </Link>
+          </GroupLink>
         </>
       ) : (
         <>
           <p className="text-muted-foreground text-sm">Nessun film selezionato.</p>
-          <Link
+          <GroupLink
             href="/admin/selections"
             className={buttonVariants({ size: "lg", className: "w-full sm:w-fit" })}
           >
             Estrai o scegli un film
-          </Link>
+          </GroupLink>
         </>
       )}
     </Card>
@@ -72,7 +72,7 @@ export function AdminSectionList({ sections }: { sections: readonly AdminSection
       </h2>
       <Card className="divide-border gap-0 divide-y p-0">
         {sections.map(({ href, title, status, icon: Icon }) => (
-          <Link
+          <GroupLink
             key={href}
             href={href}
             className="hover:bg-muted/50 focus-visible:ring-ring flex min-h-14 items-center gap-4 px-4 py-2 transition-colors first:rounded-t-xl last:rounded-b-xl focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
@@ -83,7 +83,7 @@ export function AdminSectionList({ sections }: { sections: readonly AdminSection
               <span className="text-muted-foreground text-meta">{status}</span>
             </span>
             <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
-          </Link>
+          </GroupLink>
         ))}
       </Card>
     </section>

@@ -6,9 +6,11 @@ import { SignOutButton } from "@/components/forms/sign-out-button";
 import { AuthCardTitle } from "@/components/layout/auth-card-title";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { getCurrentAccess } from "@/lib/auth/guards";
+import { getCurrentIdentity } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { DomainError, userMessage } from "@/lib/errors";
+import { groupPath } from "@/lib/group-path";
+import { resolveMembership } from "@/services/access-service";
 import { previewInvitation } from "@/services/invitation-service";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import { AcceptButton } from "./accept-button";
@@ -63,9 +65,9 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
     );
   }
 
-  const current = await getCurrentAccess();
-  if (current?.access.status === "member") {
-    redirect("/");
+  const current = await getCurrentIdentity();
+  if (current && (await resolveMembership(getDb(), current.profile.id, preview.slug))) {
+    redirect(groupPath(preview.slug));
   }
 
   const next = encodeURIComponent(`/invite/${token}`);
@@ -89,8 +91,8 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
               label={preview.recovery ? "Recupera l'accesso" : "Unisciti al gruppo"}
             />
             <p className="text-muted-foreground text-sm">
-              Hai effettuato l'accesso come {current.access.profile.username ?? current.user.email}.
-              Non sei tu?
+              Hai effettuato l'accesso come {current.profile.username ?? current.user.email}. Non
+              sei tu?
             </p>
             <SignOutButton />
           </div>

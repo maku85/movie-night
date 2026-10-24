@@ -217,6 +217,7 @@ export async function revokeInvitation(
 
 export type InvitationPreview = {
   groupName: string;
+  slug: string;
   /** Set for a recovery invitation: the member whose access it restores. */
   recovery: { displayName: string } | null;
 };
@@ -231,6 +232,7 @@ export async function previewInvitation(
     .select({
       invitation: invitations,
       groupName: groups.name,
+      slug: groups.slug,
       recoversDisplayName: profiles.displayName,
     })
     .from(invitations)
@@ -245,6 +247,7 @@ export async function previewInvitation(
   assertUsable(row.invitation, now);
   return {
     groupName: row.groupName,
+    slug: row.slug,
     recovery: row.recoversDisplayName ? { displayName: row.recoversDisplayName } : null,
   };
 }

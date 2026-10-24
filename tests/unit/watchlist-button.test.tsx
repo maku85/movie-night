@@ -4,16 +4,17 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({
-  add: vi.fn<(tmdbId: number) => Promise<{ error: string } | undefined>>(),
-  remove: vi.fn<(movieId: string) => Promise<{ error: string } | undefined>>(),
+  add: vi.fn<(slug: string, tmdbId: number) => Promise<{ error: string } | undefined>>(),
+  remove: vi.fn<(slug: string, movieId: string) => Promise<{ error: string } | undefined>>(),
 }));
-vi.mock("@/app/(app)/watchlist/actions", () => ({
+vi.mock("@/app/(app)/g/[slug]/watchlist/actions", () => ({
   addToWatchlistAction: actions.add,
   removeFromWatchlistAction: actions.remove,
 }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toasts }));
 
+import { GroupProvider } from "@/components/layout/group-context";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 
 beforeAll(() => {
@@ -33,7 +34,9 @@ function mount(proposedByMe: boolean) {
   root = createRoot(container);
   act(() => {
     root?.render(
-      <WatchlistButton variant="icon" tmdbId={7} movieId="m7" proposedByMe={proposedByMe} />,
+      <GroupProvider slug="beta">
+        <WatchlistButton variant="icon" tmdbId={7} movieId="m7" proposedByMe={proposedByMe} />
+      </GroupProvider>,
     );
   });
   return container.querySelector("button") as HTMLButtonElement;
@@ -47,7 +50,7 @@ describe("WatchlistButton", () => {
     expect(button.getAttribute("aria-pressed")).toBe("false");
 
     await act(async () => button.click());
-    expect(actions.add).toHaveBeenCalledWith(7);
+    expect(actions.add).toHaveBeenCalledWith("beta", 7);
     expect(button.getAttribute("aria-pressed")).toBe("true");
 
     await act(async () => finish(undefined));
@@ -70,7 +73,7 @@ describe("WatchlistButton", () => {
     await act(async () => button.click());
     await act(async () => button.click());
     expect(actions.remove).toHaveBeenCalledTimes(1);
-    expect(actions.remove).toHaveBeenCalledWith("m7");
+    expect(actions.remove).toHaveBeenCalledWith("beta", "m7");
     expect(button.getAttribute("aria-pressed")).toBe("false");
     await act(async () => finish(undefined));
     expect(toasts.success).toHaveBeenCalledWith("Rimosso dalla tua lista");

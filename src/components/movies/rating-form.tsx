@@ -3,8 +3,9 @@
 import { Star } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { setRatingAction } from "@/app/(app)/ratings/actions";
+import { setRatingAction } from "@/app/(app)/g/[slug]/ratings/actions";
 import { FormError } from "@/components/forms/field";
+import { useGroup } from "@/components/layout/group-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function RatingForm({
   screeningId: string;
   initial: { score: number; comment: string | null } | null;
 }) {
+  const { slug } = useGroup();
   const uid = useId();
   const [score, setScore] = useState<number | null>(initial?.score ?? null);
   const [comment, setComment] = useState(initial?.comment ?? "");
@@ -37,7 +39,7 @@ export function RatingForm({
     }
     setError("");
     startTransition(async () => {
-      const result = await setRatingAction(screeningId, score, comment);
+      const result = await setRatingAction(slug, screeningId, score, comment);
       if (result?.error) {
         setError(result.error);
         return;

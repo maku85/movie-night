@@ -1,10 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useRef, ViewTransition } from "react";
 
 import { APP_CONTAINER } from "@/components/layout/container";
+import { useGroupPathname } from "@/components/layout/group-context";
 import { markInAppNavigation } from "@/lib/navigation-history";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ const WIDE_PATHS = new Set(["/", "/catalog", "/watchlist", "/history", "/stats"]
 const isWide = (pathname: string) => WIDE_PATHS.has(pathname) || pathname.startsWith("/movies/");
 
 export function PageShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = useGroupPathname();
   const first = useRef(true);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the pathname is the trigger, not a value read

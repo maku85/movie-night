@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 // The cards embed a client button that calls server actions; the actions and the router are the
 // boundary with the server and are not what these tests are about.
-vi.mock("@/app/(app)/watchlist/actions", () => ({
+vi.mock("@/app/(app)/g/[slug]/watchlist/actions", () => ({
   addToWatchlistAction: vi.fn(),
   removeFromWatchlistAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
+import { GroupProvider } from "@/components/layout/group-context";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { MovieCard } from "@/components/movies/movie-card";
@@ -51,7 +52,8 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   ...overrides,
 });
 
-const html = (node: React.ReactElement) => renderToStaticMarkup(node);
+const html = (node: React.ReactElement) =>
+  renderToStaticMarkup(<GroupProvider slug="beta">{node}</GroupProvider>);
 
 describe("MovieCard", () => {
   it("shows year, runtime and the TMDB vote, and leaves out what is unknown", () => {
@@ -136,7 +138,7 @@ describe("MovieCard", () => {
 
   it("links to the movie page and shows title, year and the providers", () => {
     const out = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
-    expect(out).toContain('href="/movies/157336"');
+    expect(out).toContain('href="/g/beta/movies/157336"');
     expect(out).toContain("Interstellar");
     expect(out).toContain("2014");
     expect(out).toContain("https://image.tmdb.org/t/p/w342/poster.jpg");
@@ -293,8 +295,8 @@ describe("Pagination", () => {
       <Pagination query={{ q: "dune", genre: 878, year: 2021, page: 2 }} page={2} totalPages={5} />,
     );
     expect(out).toContain("Pagina 2 di 5");
-    expect(out).toContain('href="/catalog?q=dune&amp;genre=878&amp;year=2021"');
-    expect(out).toContain('href="/catalog?q=dune&amp;genre=878&amp;year=2021&amp;page=3"');
+    expect(out).toContain('href="/g/beta/catalog?q=dune&amp;genre=878&amp;year=2021"');
+    expect(out).toContain('href="/g/beta/catalog?q=dune&amp;genre=878&amp;year=2021&amp;page=3"');
   });
 
   it("has no previous link on the first page and no next on the last", () => {
@@ -316,27 +318,38 @@ describe("CatalogFilters", () => {
 
   it("is a labelled GET form pre-filled from the URL", () => {
     const out = html(
-      <CatalogFilters query={{ q: "dune", genre: 878, year: 2021, page: 1 }} genres={genres} />,
+      <CatalogFilters
+        action="/g/beta/catalog"
+        query={{ q: "dune", genre: 878, year: 2021, page: 1 }}
+        genres={genres}
+      />,
     );
     expect(out).toContain('method="get"');
-    expect(out).toContain('action="/catalog"');
+    expect(out).toContain('action="/g/beta/catalog"');
     expect(out).toContain('value="dune"');
     expect(out).toContain("Fantascienza");
   });
 
   it("counts the filters in the panel button and keeps the search field outside the panel", () => {
     const out = html(
-      <CatalogFilters query={{ q: "dune", genre: 878, year: 2021, page: 1 }} genres={genres} />,
+      <CatalogFilters
+        action="/g/beta/catalog"
+        query={{ q: "dune", genre: 878, year: 2021, page: 1 }}
+        genres={genres}
+      />,
     );
     expect(out).toMatch(/Filtri<span[^>]*>2<span class="sr-only"> attivi<\/span>/);
     expect(out.indexOf('id="q"')).toBeLessThan(out.indexOf("<details"));
-    const plain = html(<CatalogFilters query={{ page: 1 }} genres={genres} />);
+    const plain = html(
+      <CatalogFilters action="/g/beta/catalog" query={{ page: 1 }} genres={genres} />,
+    );
     expect(plain).not.toContain("attivi");
   });
 
   it("offers sort, minimum vote, maximum runtime and original language", () => {
     const out = html(
       <CatalogFilters
+        action="/g/beta/catalog"
         query={{ page: 1, sort: "rating", minRating: 7, maxRuntime: 120, language: "it" }}
         genres={genres}
       />,
@@ -351,7 +364,7 @@ describe("CatalogFilters", () => {
   });
 
   it("leaves out the genre list when TMDB could not provide it", () => {
-    const out = html(<CatalogFilters query={{ page: 1 }} genres={[]} />);
+    const out = html(<CatalogFilters action="/g/beta/catalog" query={{ page: 1 }} genres={[]} />);
     expect(out).not.toContain('name="genre"');
   });
 });
@@ -368,10 +381,10 @@ describe("ActiveFilters", () => {
       <ActiveFilters query={{ q: "dune", genre: 878, year: 2021, page: 3 }} genres={genres} />,
     );
     expect(out).toContain("Fantascienza");
-    expect(out).toContain('href="/catalog?genre=878&amp;year=2021"');
-    expect(out).toContain('href="/catalog?q=dune&amp;year=2021"');
-    expect(out).toContain('href="/catalog?q=dune&amp;genre=878"');
-    expect(out).toContain('href="/catalog"');
+    expect(out).toContain('href="/g/beta/catalog?genre=878&amp;year=2021"');
+    expect(out).toContain('href="/g/beta/catalog?q=dune&amp;year=2021"');
+    expect(out).toContain('href="/g/beta/catalog?q=dune&amp;genre=878"');
+    expect(out).toContain('href="/g/beta/catalog"');
     expect(out).toContain("Azzera tutto");
   });
 
@@ -386,7 +399,7 @@ describe("ActiveFilters", () => {
     expect(out).toContain("Voto 7+");
     expect(out).toContain("Fino a 120 min");
     expect(out).toContain("Italiano");
-    expect(out).toContain('href="/catalog?minRating=7&amp;maxRuntime=120&amp;language=it"');
+    expect(out).toContain('href="/g/beta/catalog?minRating=7&amp;maxRuntime=120&amp;language=it"');
     expect(html(<ActiveFilters query={{ page: 1, sort: "popular" }} genres={genres} />)).toBe("");
   });
 
@@ -465,7 +478,7 @@ describe("WatchlistRow", () => {
     expect(out).toContain("2 proposte su 5");
     expect(out.match(/size-2 rounded-full/g)).toHaveLength(5);
     expect(out).not.toContain("Proposto da");
-    expect(out).toContain('href="/movies/157336"');
+    expect(out).toContain('href="/g/beta/movies/157336"');
   });
 
   it("omits the weight for plain list items", () => {

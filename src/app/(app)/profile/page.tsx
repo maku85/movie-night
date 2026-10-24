@@ -6,14 +6,15 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { requireMember, requireSignedIn } from "@/lib/auth/guards";
+import { requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
+import { groupPath } from "@/lib/group-path";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profilo" };
 
 export default async function ProfilePage() {
-  const access = await requireMember();
-  const { user } = await requireSignedIn();
+  const access = await requireLandingGroup();
+  const { user } = await requireIdentity();
   const isAdmin = access.role === "ADMIN";
 
   return (
@@ -51,7 +52,7 @@ export default async function ProfilePage() {
               Amministrazione
             </h2>
             <Link
-              href="/admin"
+              href={groupPath(access.slug, "/admin")}
               className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}
             >
               <ShieldCheck aria-hidden />

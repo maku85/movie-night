@@ -5,14 +5,17 @@ import { expect, test } from "@playwright/test";
 test.describe("signed out", () => {
   for (const path of [
     "/",
+    "/g/demo",
     "/catalog",
-    "/catalog?q=dune&genre=878&year=2021",
-    "/movies/157336",
-    "/watchlist",
-    "/watchlist?view=shared",
-    "/history",
+    "/admin/members",
+    "/g/demo/catalog",
+    "/g/demo/catalog?q=dune&genre=878&year=2021",
+    "/g/demo/movies/157336",
+    "/g/demo/watchlist",
+    "/g/demo/watchlist?view=shared",
+    "/g/demo/history",
     "/profile",
-    "/admin",
+    "/g/demo/admin",
     "/setup",
     "/join",
   ]) {
@@ -66,21 +69,21 @@ test.describe("API without a session", () => {
   test("answers 401 as JSON, not with a redirect", async ({ request }) => {
     for (const path of [
       "/api/me",
-      "/api/admin/members",
-      "/api/admin/invitations",
-      "/api/movies/search?q=dune",
-      "/api/movies/157336",
-      "/api/providers",
-      "/api/watchlist",
-      "/api/admin/selections",
-      "/api/screenings/current",
-      "/api/screenings/history",
-      "/api/screenings/history?page=2&pageSize=10",
-      "/api/candidates",
-      "/api/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
-      "/api/admin/features",
-      "/api/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/attendance",
-      "/api/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/rating",
+      "/api/g/demo/admin/members",
+      "/api/g/demo/admin/invitations",
+      "/api/g/demo/movies/search?q=dune",
+      "/api/g/demo/movies/157336",
+      "/api/g/demo/providers",
+      "/api/g/demo/watchlist",
+      "/api/g/demo/admin/selections",
+      "/api/g/demo/screenings/current",
+      "/api/g/demo/screenings/history",
+      "/api/g/demo/screenings/history?page=2&pageSize=10",
+      "/api/g/demo/candidates",
+      "/api/g/demo/members/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/watchlist",
+      "/api/g/demo/admin/features",
+      "/api/g/demo/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/attendance",
+      "/api/g/demo/screenings/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10/rating",
     ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(401);
@@ -91,14 +94,14 @@ test.describe("API without a session", () => {
   test("only administrators can change the streaming services, and never from another origin", async ({
     request,
   }) => {
-    const crossOrigin = await request.put("/api/admin/providers", {
+    const crossOrigin = await request.put("/api/g/demo/admin/providers", {
       data: { providerIds: [8] },
       headers: { origin: "https://evil.example" },
     });
     expect(crossOrigin.status()).toBe(403);
     expect(await crossOrigin.json()).toMatchObject({ code: "FORBIDDEN" });
 
-    const signedOut = await request.put("/api/admin/providers", {
+    const signedOut = await request.put("/api/g/demo/admin/providers", {
       data: { providerIds: [8] },
       headers: { origin: "http://localhost:3100" },
     });
@@ -107,14 +110,17 @@ test.describe("API without a session", () => {
 
   test("nobody can add or remove proposals from another origin", async ({ request }) => {
     const foreign = { origin: "https://evil.example" };
-    const add = await request.post("/api/watchlist", {
+    const add = await request.post("/api/g/demo/watchlist", {
       data: { tmdbId: 157336 },
       headers: foreign,
     });
     expect(add.status()).toBe(403);
-    const remove = await request.delete("/api/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10", {
-      headers: foreign,
-    });
+    const remove = await request.delete(
+      "/api/g/demo/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10",
+      {
+        headers: foreign,
+      },
+    );
     expect(remove.status()).toBe(403);
   });
 
@@ -123,9 +129,9 @@ test.describe("API without a session", () => {
   }) => {
     const id = "3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10";
     const calls = [
-      ["put", `/api/screenings/${id}/attendance`, { status: "YES" }],
-      ["put", `/api/screenings/${id}/rating`, { score: 4 }],
-      ["patch", "/api/admin/features/ATTENDANCE", { enabled: true }],
+      ["put", `/api/g/demo/screenings/${id}/attendance`, { status: "YES" }],
+      ["put", `/api/g/demo/screenings/${id}/rating`, { score: 4 }],
+      ["patch", "/api/g/demo/admin/features/ATTENDANCE", { enabled: true }],
     ] as const;
     for (const [method, path, data] of calls) {
       const foreign = await request[method](path, {
@@ -144,7 +150,10 @@ test.describe("API without a session", () => {
   test("nobody can start a selection from another origin or without a session", async ({
     request,
   }) => {
-    for (const path of ["/api/admin/selections/draw", "/api/admin/selections/choose"]) {
+    for (const path of [
+      "/api/g/demo/admin/selections/draw",
+      "/api/g/demo/admin/selections/choose",
+    ]) {
       const foreign = await request.post(path, {
         data: { tmdbId: 157336 },
         headers: { origin: "https://evil.example" },
@@ -168,7 +177,7 @@ test.describe("API without a session", () => {
       cancel: { confirm: true, reason: "x" },
     };
     for (const [action, data] of Object.entries(bodies)) {
-      const path = `/api/admin/screenings/${id}/${action}`;
+      const path = `/api/g/demo/admin/screenings/${id}/${action}`;
       const foreign = await request.post(path, {
         data,
         headers: { origin: "https://evil.example" },
@@ -184,11 +193,14 @@ test.describe("API without a session", () => {
 
   test("proposals need a session", async ({ request }) => {
     const headers = { origin: "http://localhost:3100" };
-    const add = await request.post("/api/watchlist", { data: { tmdbId: 157336 }, headers });
+    const add = await request.post("/api/g/demo/watchlist", { data: { tmdbId: 157336 }, headers });
     expect(add.status()).toBe(401);
-    const remove = await request.delete("/api/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10", {
-      headers,
-    });
+    const remove = await request.delete(
+      "/api/g/demo/watchlist/3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10",
+      {
+        headers,
+      },
+    );
     expect(remove.status()).toBe(401);
   });
 

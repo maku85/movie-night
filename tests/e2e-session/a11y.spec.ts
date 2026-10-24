@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { authFile } from "./support";
+import { authFile, inGroup } from "./support";
 
 // Every page behind the sign-in, as an admin and (for the shared ones) as a member, at 360 px and
 // on desktop. The component-level tests cannot tell whether a page is reachable or fits.
@@ -32,9 +32,12 @@ const CLIPPED_BUTTONS = `(() =>
     .filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
     .map((el) => (el.textContent ?? "").trim().slice(0, 40)))()`;
 
+// The profile belongs to the person; every other page lives under the group.
+const addressOf = (path: string) => (path === "/profile" ? path : inGroup(path));
+
 const groups = [
-  { user: "anna", pages: ADMIN_PAGES },
-  { user: "marco", pages: MEMBER_PAGES },
+  { user: "anna", pages: ADMIN_PAGES.map(addressOf) },
+  { user: "marco", pages: MEMBER_PAGES.map(addressOf) },
 ];
 
 for (const { user, pages } of groups) {

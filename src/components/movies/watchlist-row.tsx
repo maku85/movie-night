@@ -1,5 +1,5 @@
 import { Minus, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { proposersSummary, releaseYear } from "@/lib/format";
@@ -44,7 +44,7 @@ export function WatchlistRow({
 
   return (
     <li className="bg-card flex gap-3 rounded-xl border p-3">
-      <Link
+      <GroupLink
         href={`/movies/${movie.tmdbId}`}
         prefetch={false}
         aria-hidden="true"
@@ -52,17 +52,17 @@ export function WatchlistRow({
         className="focus-visible:ring-ring w-16 shrink-0 self-start rounded-lg focus-visible:ring-2 focus-visible:outline-none"
       >
         <MoviePoster path={movie.posterPath} title={movie.title} size="w154" decorative />
-      </Link>
+      </GroupLink>
       <div className="min-w-0 flex-1 space-y-2">
         <div>
           <Heading className="text-sm leading-snug font-medium">
-            <Link
+            <GroupLink
               href={`/movies/${movie.tmdbId}`}
               prefetch={false}
               className="underline-offset-4 hover:underline"
             >
               {movie.title}
-            </Link>
+            </GroupLink>
           </Heading>
           {year ? <p className="text-muted-foreground text-meta tabular-nums">{year}</p> : null}
         </div>

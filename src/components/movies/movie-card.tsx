@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import {
   formatRuntime,
@@ -78,13 +78,13 @@ export function MovieCard({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="px-0.5">
           <h2 className="line-clamp-2 min-h-[2.5rem] text-sm leading-tight font-medium group-data-[catalog-view=list]/catalog:min-h-0 group-data-[catalog-view=list]/catalog:text-base">
-            <Link
+            <GroupLink
               href={`/movies/${item.tmdbId}`}
               prefetch={false}
               className="focus-visible:after:ring-ring outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2"
             >
               {item.title}
-            </Link>
+            </GroupLink>
           </h2>
           <p className="text-muted-foreground text-meta h-5 truncate tabular-nums">{meta}</p>
         </div>

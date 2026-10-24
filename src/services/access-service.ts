@@ -136,6 +136,12 @@ export async function resolveMembership(
   return row ?? null;
 }
 
+/** Whether any group exists: false only before the first setup. */
+export async function hasAnyGroup(db: Database): Promise<boolean> {
+  const [group] = await db.select({ id: groups.id }).from(groups).limit(1);
+  return Boolean(group);
+}
+
 /** Every group the profile belongs to, by name. */
 export async function listMemberships(db: Database, profileId: string): Promise<GroupMembership[]> {
   return db

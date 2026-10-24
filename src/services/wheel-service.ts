@@ -1,6 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { screeningEvents } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import type { Theme } from "@/lib/validation/features";

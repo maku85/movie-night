@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { groupFeatures, movies, screeningEvents, screenings } from "@/lib/db/schema";
+import { groupFeatures, movies, screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { type VarietyConfig, varietyConfigSchema } from "@/lib/validation/features";

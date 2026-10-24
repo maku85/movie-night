@@ -1,5 +1,5 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { groupFeatures, screeningEvents } from "@/lib/db/schema";
+import { and, eq } from "drizzle-orm";
+import { groupFeatures } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";

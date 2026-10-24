@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { screeningEvents, screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";

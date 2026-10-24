@@ -27,35 +27,11 @@ vi.mock("@/services/access-service", () => ({
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({}) }));
 
 import {
-  requireAdmin,
-  requireAdminApi,
   requireGroupAdmin,
   requireGroupAdminApi,
   requireGroupMember,
   requireGroupMemberApi,
 } from "@/lib/auth/guards";
-
-describe("admin guards", () => {
-  beforeEach(() => {
-    auth.getAuthUser.mockReset().mockResolvedValue({ id: "auth-user" });
-    auth.resolveAccess.mockReset().mockResolvedValue({
-      status: "member",
-      role: "MEMBER",
-      groupId: "group",
-      profile: { id: "profile" },
-    });
-    auth.redirect.mockClear();
-  });
-
-  it("redirects a MEMBER away from admin pages", async () => {
-    await expect(requireAdmin()).rejects.toThrow("redirect:/");
-    expect(auth.redirect).toHaveBeenCalledWith("/");
-  });
-
-  it("returns FORBIDDEN for a MEMBER calling admin APIs", async () => {
-    await expect(requireAdminApi()).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
-  });
-});
 
 describe("group guards", () => {
   const membership = (role: "ADMIN" | "MEMBER") => ({

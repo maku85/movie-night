@@ -1,12 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import {
-  movies,
-  profiles,
-  screeningAttendance,
-  screeningEvents,
-  screenings,
-} from "@/lib/db/schema";
+import { movies, profiles, screeningAttendance, screenings } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { computeStats, type GroupStats } from "@/lib/stats/compute";
 import { type Actor, assertMember } from "./authorization";

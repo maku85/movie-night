@@ -1,5 +1,5 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -25,7 +25,16 @@ const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase("it-IT") 
  * field is always in view; genre and year sit in a panel that opens on demand. One submit
  * button serves the whole form, the fields of the closed panel included.
  */
-export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres: Genre[] }) {
+export function CatalogFilters({
+  query,
+  genres,
+  action,
+}: {
+  query: CatalogQuery;
+  genres: Genre[];
+  /** The catalog page of the group, where the form is sent. */
+  action: string;
+}) {
   const activeFilters = [
     query.genre,
     query.year,
@@ -35,7 +44,7 @@ export function CatalogFilters({ query, genres }: { query: CatalogQuery; genres:
     query.language,
   ].filter(Boolean).length;
   return (
-    <form action="/catalog" method="get" aria-label="Cerca nel catalogo" className="mb-4 space-y-3">
+    <form action={action} method="get" aria-label="Cerca nel catalogo" className="mb-4 space-y-3">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor="q" className="sr-only">
@@ -215,24 +224,24 @@ export function ActiveFilters({ query, genres }: { query: CatalogQuery; genres: 
     <ul aria-label="Filtri attivi" className="mb-4 flex flex-wrap gap-2">
       {chips.map((chip) => (
         <li key={chip.key}>
-          <Link
+          <GroupLink
             href={chip.href}
             className="bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring relative inline-flex h-9 max-w-full items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] focus-visible:ring-2 focus-visible:outline-none"
           >
             <span className="truncate">{chip.label}</span>
             <X aria-hidden className="size-3.5 shrink-0" />
             <span className="sr-only">Rimuovi il filtro</span>
-          </Link>
+          </GroupLink>
         </li>
       ))}
       {chips.length > 1 ? (
         <li>
-          <Link
+          <GroupLink
             href="/catalog"
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-11 items-center rounded-lg px-2 text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
           >
             Azzera tutto
-          </Link>
+          </GroupLink>
         </li>
       ) : null}
     </ul>

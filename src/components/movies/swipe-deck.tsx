@@ -1,11 +1,15 @@
 "use client";
 
 import { Bookmark, Film, Loader2, X } from "lucide-react";
-import Link from "next/link";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { dismissAction, likeAction, loadDeckAction } from "@/app/(app)/catalog/swipe/actions";
+import {
+  dismissAction,
+  likeAction,
+  loadDeckAction,
+} from "@/app/(app)/g/[slug]/catalog/swipe/actions";
 import { EmptyState } from "@/components/layout/empty-state";
+import { GroupLink, useGroup } from "@/components/layout/group-context";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { Button } from "@/components/ui/button";
 import { releaseYear } from "@/lib/format";
@@ -34,6 +38,7 @@ export function SwipeDeck({
   initialNextPage: number | null;
   dismissedHref: string;
 }) {
+  const { slug } = useGroup();
   const [queue, setQueue] = useState(initialCards);
   const [nextPage, setNextPage] = useState(initialNextPage);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -57,7 +62,7 @@ export function SwipeDeck({
       return;
     }
     loadingRef.current = true;
-    loadDeckAction(nextPage).then((result) => {
+    loadDeckAction(slug, nextPage).then((result) => {
       loadingRef.current = false;
       if ("error" in result) {
         setLoadFailed(true);
@@ -71,7 +76,7 @@ export function SwipeDeck({
       setQueue((current) => [...current, ...fresh]);
       setNextPage(result.nextPage);
     });
-  }, [nextPage, loadFailed, queue.length]);
+  }, [nextPage, loadFailed, queue.length, slug]);
 
   // After a keyboard choice the next card takes the focus, otherwise it would be lost.
   const topId = top?.movieId;
@@ -102,7 +107,8 @@ export function SwipeDeck({
     setAnnouncement(
       `${decision === "like" ? "Aggiunto alla tua lista" : "Scartato"}: ${card.title}.${upNext}`,
     );
-    const request = decision === "like" ? likeAction(card.tmdbId) : dismissAction(card.movieId);
+    const request =
+      decision === "like" ? likeAction(slug, card.tmdbId) : dismissAction(slug, card.movieId);
     request.then((result) => {
       if (result?.error) {
         toast.error(result.error);
@@ -186,12 +192,12 @@ export function SwipeDeck({
         title="Hai visto tutto il mazzo"
         description="Non ci sono altri film disponibili sui servizi del gruppo che non hai già deciso."
       >
-        <Link
+        <GroupLink
           href={dismissedHref}
           className="text-primary text-sm font-medium underline underline-offset-4"
         >
           Rivedi gli scartati
-        </Link>
+        </GroupLink>
       </EmptyState>
     );
   }
@@ -251,12 +257,12 @@ export function SwipeDeck({
           {top.overview ? (
             <p className="text-muted-foreground line-clamp-5 text-sm">{top.overview}</p>
           ) : null}
-          <Link
+          <GroupLink
             href={`/movies/${top.tmdbId}`}
             className="text-primary inline-block text-sm font-medium underline underline-offset-4"
           >
             Scheda del film
-          </Link>
+          </GroupLink>
         </div>
       </div>
 
@@ -282,12 +288,12 @@ export function SwipeDeck({
         </Button>
       </div>
       <p className="mt-4 text-center">
-        <Link
+        <GroupLink
           href={dismissedHref}
           className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
         >
           Rivedi gli scartati
-        </Link>
+        </GroupLink>
       </p>
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}

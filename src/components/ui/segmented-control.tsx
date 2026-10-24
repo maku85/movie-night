@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { GroupLink } from "@/components/layout/group-context";
 import { cn } from "@/lib/utils";
 
 export type Segment = { href: string; label: string; count?: number; active: boolean };
@@ -8,7 +8,7 @@ export function SegmentedControl({ label, segments }: { label: string; segments:
   return (
     <nav aria-label={label} className="bg-secondary mb-6 flex rounded-xl p-1">
       {segments.map((segment) => (
-        <Link
+        <GroupLink
           key={segment.href}
           href={segment.href}
           aria-current={segment.active ? "page" : undefined}
@@ -23,7 +23,7 @@ export function SegmentedControl({ label, segments }: { label: string; segments:
           {segment.count !== undefined ? (
             <span className="tabular-nums">· {segment.count}</span>
           ) : null}
-        </Link>
+        </GroupLink>
       ))}
     </nav>
   );

@@ -88,7 +88,7 @@ export function DrawPanel({
       ) : null}
       <div inert={stage !== null}>
         <AdminAction
-          endpoint="/api/admin/selections/draw"
+          endpoint="/admin/selections/draw"
           label="Estrai un film"
           success="Film estratto"
           payload={{}}

@@ -3,15 +3,22 @@
 import type { LucideIcon } from "lucide-react";
 import { Film, History, Home, ListVideo, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 
 import { APP_CONTAINER } from "@/components/layout/container";
+import { useGroup, useGroupPathname } from "@/components/layout/group-context";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "./brand-logo";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; solid: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  solid: boolean;
+  /** The profile belongs to the person: its address has no group in it. */
+  outsideGroup?: boolean;
+};
 
 // Admins reach /admin from the Home header and from the profile (G8), so the bar is the same for everyone.
 // `solid` icons read well when filled; the film reel and the clock of History would turn into blobs.
@@ -20,7 +27,7 @@ const items: NavItem[] = [
   { href: "/catalog", label: "Catalogo", icon: Film, solid: false },
   { href: "/watchlist", label: "Liste", icon: ListVideo, solid: false },
   { href: "/history", label: "Storico", icon: History, solid: false },
-  { href: "/profile", label: "Profilo", icon: User, solid: true },
+  { href: "/profile", label: "Profilo", icon: User, solid: true, outsideGroup: true },
 ];
 
 /** The administration is reached from the profile (G8), so `/admin/*` lights up Profilo. */
@@ -43,7 +50,8 @@ export type NavAccount = { name: string; isAdmin: boolean };
 
 /** A bar at the bottom on phones, at the top from 1024 px. */
 export function BottomNav({ account }: { account?: NavAccount }) {
-  const pathname = usePathname();
+  const pathname = useGroupPathname();
+  const { path } = useGroup();
 
   return (
     <nav
@@ -52,14 +60,14 @@ export function BottomNav({ account }: { account?: NavAccount }) {
       className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
       <div className={cn(APP_CONTAINER, "flex items-center lg:px-4")}>
-        <BrandMark href="/" className="mr-6 hidden lg:inline-flex" />
+        <BrandMark href={path("/")} className="mr-6 hidden lg:inline-flex" />
         <ul className="flex flex-1 lg:flex-none lg:gap-1">
-          {items.map(({ href, label, icon: Icon, solid }) => {
+          {items.map(({ href, label, icon: Icon, solid, outsideGroup }) => {
             const active = isActive(pathname, href);
             return (
               <li key={href} className="flex-1 lg:flex-none">
                 <Link
-                  href={href}
+                  href={outsideGroup ? href : path(href)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-16 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium transition-colors duration-200",
@@ -95,13 +103,21 @@ export function BottomNav({ account }: { account?: NavAccount }) {
             );
           })}
         </ul>
-        {account ? <AccountLinks account={account} pathname={pathname} /> : null}
+        {account ? <AccountLinks account={account} pathname={pathname} path={path} /> : null}
       </div>
     </nav>
   );
 }
 
-function AccountLinks({ account, pathname }: { account: NavAccount; pathname: string }) {
+function AccountLinks({
+  account,
+  pathname,
+  path,
+}: {
+  account: NavAccount;
+  pathname: string;
+  path: (path?: string) => string;
+}) {
   const link =
     "flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-200 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset";
   // Profilo already carries aria-current on /admin pages, so this link only changes colour.
@@ -110,7 +126,7 @@ function AccountLinks({ account, pathname }: { account: NavAccount; pathname: st
     <div className="ml-auto hidden items-center gap-1 lg:flex">
       {account.isAdmin ? (
         <Link
-          href="/admin"
+          href={path("/admin")}
           className={cn(
             link,
             inAdmin ? "text-primary" : "text-muted-foreground hover:text-foreground",

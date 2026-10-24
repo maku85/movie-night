@@ -107,7 +107,7 @@ export function ThemeForm({
 }) {
   return (
     <AdminAction
-      endpoint="/api/admin/theme"
+      endpoint="/admin/theme"
       method="PUT"
       label={current ? "Cambia il tema" : "Annuncia il tema"}
       success="Tema annunciato"

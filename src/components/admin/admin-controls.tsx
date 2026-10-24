@@ -27,6 +27,7 @@ import { z } from "zod";
 import { FormError } from "@/components/forms/field";
 import { shareOrCopy } from "@/components/forms/share-button";
 import { APP_CONTAINER } from "@/components/layout/container";
+import { useGroup } from "@/components/layout/group-context";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,6 +111,7 @@ export function AdminAction({
   linkNotice?: { title: string; description: string };
 }) {
   const router = useRouter();
+  const { api } = useGroup();
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [awaiting, setAwaiting] = useState<FieldValues | null>(null);
@@ -145,11 +147,10 @@ export function AdminAction({
 
   function send(values: FieldValues) {
     const body: Record<string, unknown> = { ...payload, ...values };
-    if (endpoint === "/api/admin/providers")
-      body.providerIds = numericProviderIds(body.providerIds);
+    if (endpoint === "/admin/providers") body.providerIds = numericProviderIds(body.providerIds);
     startTransition(async () => {
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch(api(endpoint), {
           method,
           headers: { "content-type": "application/json" },
           ...(method === "DELETE" && Object.keys(body).length === 0
@@ -309,12 +310,12 @@ function InvitationLinkDialog({
 
 function resolverFor(endpoint: string, method: string): Resolver<FieldValues> {
   let schema: z.ZodType = z.object({});
-  if (endpoint === "/api/admin/settings") schema = settingsSchema;
-  else if (endpoint === "/api/admin/providers") schema = providerIdsSchema;
-  else if (endpoint === "/api/admin/invitations") schema = createInvitationSchema;
-  else if (endpoint === "/api/admin/group") schema = renameGroupSchema;
-  else if (endpoint.startsWith("/api/admin/features/")) schema = setFeatureSchema;
-  else if (endpoint === "/api/admin/theme" && method === "PUT") schema = themeSchema;
+  if (endpoint === "/admin/settings") schema = settingsSchema;
+  else if (endpoint === "/admin/providers") schema = providerIdsSchema;
+  else if (endpoint === "/admin/invitations") schema = createInvitationSchema;
+  else if (endpoint === "/admin/group") schema = renameGroupSchema;
+  else if (endpoint.startsWith("/admin/features/")) schema = setFeatureSchema;
+  else if (endpoint === "/admin/theme" && method === "PUT") schema = themeSchema;
   else if (endpoint.includes("/members/") && method === "PATCH") schema = changeRoleSchema;
   else if (endpoint.endsWith("/draw")) schema = drawSchema;
   else if (endpoint.endsWith("/choose")) schema = chooseSchema;
@@ -323,7 +324,7 @@ function resolverFor(endpoint: string, method: string): Resolver<FieldValues> {
   else if (endpoint.endsWith("/cancel")) schema = cancelSchema;
   const resolver: Resolver<FieldValues> = async (values) => {
     const normalized =
-      endpoint === "/api/admin/providers"
+      endpoint === "/admin/providers"
         ? { ...values, providerIds: numericProviderIds(values.providerIds) }
         : values;
     const parsed = schema.safeParse(normalized);

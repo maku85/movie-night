@@ -4,10 +4,18 @@ import { join } from "node:path";
 
 export const PASSWORD = "password-locale";
 
+/** The group every scenario seeds, and the address of one of its pages. */
+export const GROUP_SLUG = "cinema-del-venerdi";
+export const inGroup = (path = "/") => `/g/${GROUP_SLUG}${path === "/" ? "" : path}`;
+export const SECOND_GROUP_SLUG = "cineforum-del-martedi";
+
 export const authFile = (username: string) => `tests/local/.auth/${username}.json`;
 
 /** Wipes the local database and loads a scenario, like `pnpm local:seed`. */
-export function reseed(scenario: "empty" | "group" | "full" | "theme" | "wheel", now?: Date) {
+export function reseed(
+  scenario: "empty" | "group" | "full" | "theme" | "wheel" | "multi",
+  now?: Date,
+) {
   const at = now ? ` --now=${now.toISOString()}` : "";
   execSync(`node tests/local/with-env.mjs tsx tests/local/seed.ts --scenario=${scenario}${at}`, {
     stdio: "inherit",

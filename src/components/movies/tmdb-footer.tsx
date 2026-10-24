@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { APP_CONTAINER } from "@/components/layout/container";
+import { useGroupPathname } from "@/components/layout/group-context";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 
 // Pages that show TMDB posters, details or provider logos; the credit is required only there.
@@ -13,7 +13,7 @@ export const showsTmdbData = (pathname: string) =>
 
 /** The page footer; empty padding on pages without TMDB data, so the bottom bar is still cleared. */
 export function TmdbFooter() {
-  const pathname = usePathname();
+  const pathname = useGroupPathname();
   return (
     <footer className={`${APP_CONTAINER} px-4 pt-10 pb-28 lg:pb-12`}>
       {showsTmdbData(pathname) ? <TmdbAttribution /> : null}

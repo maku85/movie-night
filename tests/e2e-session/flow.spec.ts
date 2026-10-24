@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { authFile, groupFilms, reseed } from "./support";
+import { authFile, groupFilms, inGroup, reseed } from "./support";
 
 // The whole life of an evening (SPEC 16.4), through the pages: invitation, proposals, direct
 // choice, postponing, watched, history, vote, and the film leaving the pool. It changes the data,
@@ -26,7 +26,7 @@ async function openAs(browser: Browser, user: string, use: object) {
 }
 
 async function propose(page: Page, film: { id: number; title: string }) {
-  await page.goto(`/movies/${film.id}`);
+  await page.goto(inGroup(`/movies/${film.id}`));
   await page.getByRole("button", { name: "Aggiungi alla mia lista" }).click();
   await expect(page.getByRole("button", { name: "Rimuovi dalla mia lista" })).toBeVisible();
 }
@@ -41,7 +41,7 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
   const ospite = await openAs(browser, "ospite", use);
 
   await test.step("the admin turns on attendance and votes", async () => {
-    await anna.page.goto("/admin/features");
+    await anna.page.goto(inGroup("/admin/features"));
     for (const feature of ["Presenze", "Valutazioni"]) {
       await anna.page.getByRole("switch", { name: feature }).click();
       await expect(anna.page.getByText("Funzione salvata")).toBeVisible();
@@ -51,7 +51,7 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
   });
 
   await test.step("the admin invites, the guest joins", async () => {
-    await anna.page.goto("/admin/invitations");
+    await anna.page.goto(inGroup("/admin/invitations"));
     await anna.page.getByRole("button", { name: "Crea invito" }).click();
     const link = await anna.page.getByLabel("Link").inputValue();
     expect(link).toContain("/invite/");
@@ -59,14 +59,14 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
 
     await ospite.page.goto(new URL(link).pathname);
     await ospite.page.getByRole("button", { name: "Unisciti al gruppo" }).click();
-    await ospite.page.waitForURL((url) => url.pathname === "/");
+    await ospite.page.waitForURL((url) => url.pathname === inGroup());
     await expect(ospite.page.getByRole("heading", { level: 1 })).toBeVisible();
-    await anna.page.goto("/admin/members");
+    await anna.page.goto(inGroup("/admin/members"));
     await expect(anna.page.getByText("Ospite")).toBeVisible();
   });
 
   await test.step("members search and propose films, the shared list counts them", async () => {
-    await marco.page.goto("/catalog");
+    await marco.page.goto(inGroup("/catalog"));
     await marco.page
       .getByRole("searchbox")
       .or(marco.page.getByPlaceholder(/cerca|titolo/i))
@@ -84,13 +84,13 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
     // before the server has answered, so the page is reloaded until the counts show up.
     for (const { page } of [marco, giulia]) {
       await expect
-        .poll(() => reloaded(page, "/watchlist"))
+        .poll(() => reloaded(page, inGroup("/watchlist")))
         .toMatch(/La mia lista\s*·\s*2.*Condivisa\s*·\s*3/);
     }
   });
 
   await test.step("the admin chooses a film and everyone sees the same one", async () => {
-    await anna.page.goto("/admin/selections");
+    await anna.page.goto(inGroup("/admin/selections"));
     await anna.page.getByLabel("Cerca un film").fill(SECOND.title);
     await anna.page.getByRole("button", { name: "Cerca" }).click();
     await anna.page.getByRole("button", { name: "Scegli", exact: true }).first().click();
@@ -98,7 +98,7 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
     await expect(anna.page.getByRole("heading", { name: SECOND.title })).toBeVisible();
 
     for (const { page } of [marco, giulia, ospite]) {
-      await page.goto("/");
+      await page.goto(inGroup());
       await expect(page.getByRole("heading", { name: SECOND.title })).toBeVisible();
     }
   });
@@ -106,29 +106,29 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
   await test.step("postponing keeps the film and draws nothing new", async () => {
     const later = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
     const value = `${later.toISOString().slice(0, 10)}T21:00`;
-    await anna.page.goto("/admin/selections");
+    await anna.page.goto(inGroup("/admin/selections"));
     await anna.page.getByLabel("Nuova data e ora").fill(value);
     await anna.page.getByRole("button", { name: "Salva nuova data" }).click();
     await anna.page.getByRole("button", { name: "Salva nuova data" }).last().click();
     await expect(anna.page.getByText("Posticipata", { exact: true })).toBeVisible();
 
-    await marco.page.goto("/");
+    await marco.page.goto(inGroup());
     await expect(marco.page.getByRole("heading", { name: SECOND.title })).toBeVisible();
     await expect(marco.page.getByText("Posticipata", { exact: true })).toBeVisible();
   });
 
   await test.step("marking it watched puts it in the history", async () => {
-    await anna.page.goto("/admin/selections");
+    await anna.page.goto(inGroup("/admin/selections"));
     await anna.page.getByRole("button", { name: "Segna come visto" }).click();
     await anna.page.getByRole("button", { name: "Segna come visto" }).last().click();
     await expect(anna.page.getByText("Nessuna proiezione attiva")).toBeVisible();
 
-    await giulia.page.goto("/history");
+    await giulia.page.goto(inGroup("/history"));
     await expect(giulia.page.getByText(SECOND.title).first()).toBeVisible();
   });
 
   await test.step("someone who was there votes", async () => {
-    await marco.page.goto("/history");
+    await marco.page.goto(inGroup("/history"));
     await marco.page.getByRole("button", { name: "C’ero" }).first().click();
     await marco.page.getByRole("radio", { name: "4 su 5" }).first().check({ force: true });
     await marco.page.getByRole("button", { name: "Salva il voto" }).first().click();
@@ -136,15 +136,15 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
   });
 
   await test.step("the watched film is out of the pool and of the next draw", async () => {
-    const lists = () => reloaded(marco.page, "/watchlist");
+    const lists = () => reloaded(marco.page, inGroup("/watchlist"));
     await expect.poll(lists).toMatch(/Condivisa\s*·\s*2/);
     await expect.poll(lists).not.toContain(SECOND.title);
 
-    await anna.page.goto("/admin/selections");
+    await anna.page.goto(inGroup("/admin/selections"));
     await anna.page.getByRole("button", { name: "Estrai un film" }).click();
     await expect(anna.page.getByText("Nessuna proiezione attiva")).toBeHidden({ timeout: 20_000 });
     // The page streams in: reload until the drawn film is on it.
-    const drawn = () => reloaded(anna.page, "/admin/selections");
+    const drawn = () => reloaded(anna.page, inGroup("/admin/selections"));
     await expect.poll(drawn).toMatch(new RegExp(`${FIRST.title}|${THIRD.title}`));
     expect(await drawn()).not.toContain(SECOND.title);
   });

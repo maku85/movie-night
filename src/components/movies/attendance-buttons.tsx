@@ -2,7 +2,8 @@
 
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
-import { setAttendanceAction } from "@/app/(app)/attendance/actions";
+import { setAttendanceAction } from "@/app/(app)/g/[slug]/attendance/actions";
+import { useGroup } from "@/components/layout/group-context";
 import { Button } from "@/components/ui/button";
 import type { AttendanceStatus } from "@/services/attendance-service";
 
@@ -33,6 +34,7 @@ export function AttendanceButtons({
   watched: boolean;
   legend: string;
 }) {
+  const { slug } = useGroup();
   const [current, setCurrent] = useOptimistic(mine);
   const [pending, startTransition] = useTransition();
 
@@ -42,7 +44,7 @@ export function AttendanceButtons({
     }
     startTransition(async () => {
       setCurrent(status);
-      const result = await setAttendanceAction(screeningId, status);
+      const result = await setAttendanceAction(slug, screeningId, status);
       if (result?.error) {
         toast.error(result.error);
       }
@@ -72,6 +74,7 @@ export function AttendanceButtons({
 
 /** For a vote that needs the member to have been there: says so with one tap. */
 export function IWasThereButton({ screeningId }: { screeningId: string }) {
+  const { slug } = useGroup();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -81,7 +84,7 @@ export function IWasThereButton({ screeningId }: { screeningId: string }) {
       className="py-2 whitespace-normal"
       onClick={() =>
         startTransition(async () => {
-          const result = await setAttendanceAction(screeningId, "YES");
+          const result = await setAttendanceAction(slug, screeningId, "YES");
           if (result?.error) {
             toast.error(result.error);
           }

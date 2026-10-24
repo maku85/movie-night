@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { useGroup, useGroupPathname } from "@/components/layout/group-context";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -18,7 +18,8 @@ const links = [
 ] as const;
 
 export function AdminNav() {
-  const pathname = usePathname();
+  const pathname = useGroupPathname();
+  const { path } = useGroup();
 
   const nav = useRef<HTMLElement>(null);
 
@@ -45,7 +46,7 @@ export function AdminNav() {
           return (
             <Link
               key={href}
-              href={href}
+              href={path(href)}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-150",

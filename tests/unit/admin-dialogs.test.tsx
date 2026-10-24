@@ -3,6 +3,7 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { GroupProvider } from "@/components/layout/group-context";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -27,7 +28,7 @@ function mount(element: React.ReactElement) {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(element));
+  act(() => root?.render(<GroupProvider slug="beta">{element}</GroupProvider>));
   return container;
 }
 
