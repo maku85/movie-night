@@ -1,4 +1,6 @@
 import { FEATURE_INFO, isFeature } from "@/lib/features";
+import { themeLabel } from "@/lib/selection/theme";
+import { themeSchema } from "@/lib/validation/features";
 
 export const AUDIT_ACTIONS = [
   "group.bootstrapped",
@@ -15,6 +17,8 @@ export const AUDIT_ACTIONS = [
   "feature.enabled",
   "feature.disabled",
   "feature.configured",
+  "theme.announced",
+  "theme.cleared",
   "selection.drawn",
   "selection.chosen",
   "screening.postponed",
@@ -40,6 +44,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "feature.enabled": "Funzione attivata",
   "feature.disabled": "Funzione disattivata",
   "feature.configured": "Funzione configurata",
+  "theme.announced": "Tema annunciato",
+  "theme.cleared": "Tema tolto",
   "selection.drawn": "Film estratto",
   "selection.chosen": "Film scelto a mano",
   "screening.postponed": "Proiezione posticipata",
@@ -182,6 +188,13 @@ export function auditDetails(
         lines.push({ label: "Funzione", value: FEATURE_INFO[details.feature].label });
       }
       break;
+    case "theme.announced": {
+      const theme = themeSchema.safeParse(details.theme);
+      if (theme.success) {
+        lines.push({ label: "Tema", value: themeLabel(theme.data) });
+      }
+      break;
+    }
     case "settings.updated":
       if (isRecord(details.changes)) {
         for (const [key, change] of Object.entries(details.changes)) {

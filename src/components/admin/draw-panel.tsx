@@ -13,7 +13,11 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
     screening: z.object({ tmdbId: z.number(), title: z.string() }),
     reel: z.array(z.object({ tmdbId: z.number(), posterPath: z.string() })).default([]),
   }),
-  z.object({ outcome: z.literal("SKIPPED") }),
+  z.object({
+    outcome: z.literal("SKIPPED"),
+    reason: z.string().optional(),
+    eligibleWithoutTheme: z.number().optional(),
+  }),
 ]);
 
 type Stage = { title: string; winnerPath: string | null; decoys: string[] };
@@ -30,6 +34,10 @@ export function DrawPanel() {
     const parsed = drawResultSchema.safeParse(result);
     if (!parsed.success) return;
     if (parsed.data.outcome === "SKIPPED") {
+      if (parsed.data.reason === "NO_CANDIDATES_FOR_THEME") {
+        const others = parsed.data.eligibleWithoutTheme ?? 0;
+        return `Nessun film estraibile rispetta il tema. Senza tema ce ne sarebbero ${others}: aspetta altre proposte o togli il tema.`;
+      }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
     const { screening, reel } = parsed.data;

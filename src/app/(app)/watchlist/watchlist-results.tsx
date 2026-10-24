@@ -5,12 +5,15 @@ import { WatchlistRow } from "@/components/movies/watchlist-row";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { getDb } from "@/lib/db/client";
+import { matchesTheme } from "@/lib/selection/theme";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { cn } from "@/lib/utils";
+import type { Theme } from "@/lib/validation/features";
 import type { MemberAccess } from "@/services/access-service";
 import { loadGroupContext } from "@/services/group-context-service";
 import { listMembers, type MemberSummary } from "@/services/membership-service";
 import { loadProviderDirectory } from "@/services/provider-service";
+import { getNextTheme } from "@/services/theme-service";
 import {
   getMemberWatchlist,
   getMyWatchlist,
@@ -27,6 +30,7 @@ function Rows({
   headingLevel = 2,
   memberCount,
   showProposers = true,
+  theme = null,
 }: {
   items: readonly WatchlistItem[];
   directory: Awaited<ReturnType<typeof loadProviderDirectory>>;
@@ -34,6 +38,7 @@ function Rows({
   headingLevel?: 2 | 3;
   memberCount: number;
   showProposers?: boolean;
+  theme?: Theme | null;
 }) {
   return (
     <ul className="grid gap-3 lg:grid-cols-2">
@@ -46,6 +51,7 @@ function Rows({
           headingLevel={headingLevel}
           memberCount={memberCount}
           showProposers={showProposers}
+          theme={theme}
         />
       ))}
     </ul>
@@ -110,6 +116,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
   const viewerProfileId = access.profile.id;
   const context = await loadGroupContext(db, access.groupId);
   const directory = await loadProviderDirectory(client, context.region, context.providers);
+  const theme = await getNextTheme(db, actor);
 
   if (view.kind === "mine") {
     const items = await getMyWatchlist(db, client, actor);
@@ -133,6 +140,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
         viewerProfileId={viewerProfileId}
         memberCount={1}
         showProposers={false}
+        theme={theme}
       />
     );
   }
@@ -163,6 +171,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
               viewerProfileId={viewerProfileId}
               headingLevel={3}
               memberCount={members.length}
+              theme={theme}
             />
           )}
         </section>
@@ -192,6 +201,9 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
                 {candidates.length}{" "}
                 {candidates.length === 1 ? "film estraibile" : "film estraibili"}. Più persone lo
                 propongono, più possibilità ha di essere estratto.
+                {theme
+                  ? ` Rispettano il tema ${candidates.filter((item) => matchesTheme(item.movie, theme)).length} su ${candidates.length}: solo quelli possono uscire.`
+                  : ""}
               </p>
             </div>
             <Rows
@@ -200,6 +212,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
               viewerProfileId={viewerProfileId}
               headingLevel={3}
               memberCount={members.length}
+              theme={theme}
             />
           </section>
         )}
@@ -225,6 +238,7 @@ export async function WatchlistResults({ access, view }: { access: MemberAccess;
                 viewerProfileId={viewerProfileId}
                 headingLevel={3}
                 memberCount={members.length}
+                theme={theme}
               />
             </div>
           </details>

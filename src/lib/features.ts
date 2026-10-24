@@ -1,4 +1,4 @@
-export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS"] as const;
+export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS", "THEME"] as const;
 
 export type Feature = (typeof FEATURES)[number];
 
@@ -26,6 +26,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     label: "Statistiche",
     description:
       "Una pagina con i film visti, le ore di cinema, i generi, i servizi usati e chi partecipa di più. Si calcola da ciò che c’è già; con presenze e valutazioni attive mostra anche quelli.",
+    requires: [],
+  },
+  THEME: {
+    label: "Serata a tema",
+    description:
+      "L’admin annuncia il tema della prossima serata (generi, decennio, durata massima): i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
     requires: [],
   },
 };

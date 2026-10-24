@@ -11,6 +11,7 @@ import {
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
 import { readFreshOffers } from "./availability-service";
@@ -23,6 +24,7 @@ import {
   type ScreeningStatus,
   type ScreeningSummary,
 } from "./screening-queries";
+import { clearThemeOfWatchedScreening, loadScreeningThemes } from "./theme-service";
 import type { Proposer } from "./watchlist-service";
 
 type Options = { now?: Date };
@@ -109,6 +111,10 @@ async function transition(
             ).length,
           }
         : change.eventPayload;
+
+    if (action === "WATCH") {
+      await clearThemeOfWatchedScreening(tx, actor, screeningId);
+    }
 
     await tx.insert(screeningEvents).values({
       screeningId,
@@ -276,6 +282,8 @@ const movieColumns = {
 };
 
 export type CurrentScreening = Omit<ScreeningSummary, "selectedBy"> & {
+  /** The theme the evening was drawn under, frozen at the draw. */
+  theme: Theme | null;
   movie: {
     tmdbId: number;
     title: string;
@@ -315,6 +323,7 @@ export async function getCurrentScreening(
   }
   const { screening, movie } = row;
   const snapshots = await loadSnapshots(db, [screening.id]);
+  const themes = await loadScreeningThemes(db, [screening.id]);
   return {
     id: screening.id,
     movieId: screening.movieId,
@@ -330,6 +339,7 @@ export async function getCurrentScreening(
     movie,
     selectedByName: row.selectedByName,
     proposers: snapshots.get(screening.id) ?? [],
+    theme: themes.get(screening.id) ?? null,
   };
 }
 
@@ -349,6 +359,7 @@ export type HistoryItem = {
   selectedByName: string | null;
   /** Frozen when the movie was selected: later changes to the lists do not rewrite it. */
   proposers: Proposer[];
+  theme: Theme | null;
 };
 
 export type HistoryPage = {
@@ -389,6 +400,10 @@ export async function listScreeningHistory(
     db,
     rows.map((row) => row.screening.id),
   );
+  const themes = await loadScreeningThemes(
+    db,
+    rows.map((row) => row.screening.id),
+  );
   return {
     items: rows.flatMap((row): HistoryItem[] =>
       row.screening.watchedAt
@@ -408,6 +423,7 @@ export async function listScreeningHistory(
               selectionSource: row.screening.selectionSource,
               selectedByName: row.selectedByName,
               proposers: snapshots.get(row.screening.id) ?? [],
+              theme: themes.get(row.screening.id) ?? null,
             },
           ]
         : [],

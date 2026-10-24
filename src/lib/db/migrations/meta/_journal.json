@@ -64,6 +64,13 @@
       "when": 1792858816026,
       "tag": "0008_stats_feature",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792859489198,
+      "tag": "0009_theme_feature",
+      "breakpoints": true
     }
   ]
 }

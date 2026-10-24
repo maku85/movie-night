@@ -1,6 +1,10 @@
+import { Minus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { AvatarStack } from "@/components/ui/member-avatar";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { proposersSummary, releaseYear } from "@/lib/format";
+import { matchesTheme } from "@/lib/selection/theme";
+import type { Theme } from "@/lib/validation/features";
 import type { ProviderDirectory } from "@/services/provider-service";
 import type { CandidateItem, WatchlistItem } from "@/services/watchlist-service";
 import { AvailabilityStatus } from "./availability-status";
@@ -17,6 +21,7 @@ export function WatchlistRow({
   headingLevel = 2,
   memberCount,
   showProposers = true,
+  theme = null,
 }: {
   item: WatchlistItem | CandidateItem;
   directory: ProviderDirectory;
@@ -27,6 +32,8 @@ export function WatchlistRow({
   memberCount: number;
   /** False on the viewer's own list, where "proposed by you" is implied. */
   showProposers?: boolean;
+  /** The announced theme: the row says whether the movie fits it. */
+  theme?: Theme | null;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const { movie } = item;
@@ -59,6 +66,17 @@ export function WatchlistRow({
           </Heading>
           {year ? <p className="text-muted-foreground text-meta tabular-nums">{year}</p> : null}
         </div>
+        {theme ? (
+          matchesTheme(movie, theme) ? (
+            <StatusBadge tone="success" icon={Sparkles}>
+              A tema
+            </StatusBadge>
+          ) : (
+            <StatusBadge tone="neutral" icon={Minus}>
+              Fuori tema
+            </StatusBadge>
+          )
+        ) : null}
         {item.availability === "ELIGIBLE" ? (
           <ProviderBadges offers={item.offers} directory={directory} />
         ) : (

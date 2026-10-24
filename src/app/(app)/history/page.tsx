@@ -7,6 +7,7 @@ import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { PageNav } from "@/components/movies/pagination";
 import { RatingPanel } from "@/components/movies/rating-panel";
+import { ThemeTag } from "@/components/movies/theme-banner";
 import { buttonVariants } from "@/components/ui/button";
 import { AvatarStack } from "@/components/ui/member-avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -157,6 +158,7 @@ function HistoryEntry({
               Estratto a sorte
             </StatusBadge>
           )}
+          {item.theme ? <ThemeTag theme={item.theme} /> : null}
           {proposedBy ? (
             <div className="flex items-center gap-2">
               <AvatarStack names={item.proposers.map((p) => p.displayName)} />

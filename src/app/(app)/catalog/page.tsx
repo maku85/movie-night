@@ -4,10 +4,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { CatalogViewToggle } from "@/components/movies/catalog-view";
 import { CatalogViewScope } from "@/components/movies/catalog-view-scope";
-import { requireMember } from "@/lib/auth/guards";
+import { ThemeBanner } from "@/components/movies/theme-banner";
+import { actorOf, requireMember } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
 import { parseCatalogQueryLeniently } from "@/lib/validation/catalog";
+import { getNextTheme } from "@/services/theme-service";
 import { CatalogResults } from "./catalog-results";
 import { ResultsSkeleton } from "./results-skeleton";
 
@@ -28,6 +31,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/catalog"
   const access = await requireMember();
   const query = parseCatalogQueryLeniently(await searchParams);
   const genres = await loadGenres();
+  const theme = await getNextTheme(getDb(), actorOf(access));
 
   return (
     <>
@@ -35,6 +39,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/catalog"
         title="Catalogo"
         description="Cerca un film o scopri cosa c'è sui vostri servizi."
       />
+      {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
       <CatalogFilters query={query} genres={genres} />
       <ActiveFilters query={query} genres={genres} />
       <div className="mb-4 flex justify-end">

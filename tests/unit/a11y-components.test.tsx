@@ -35,6 +35,7 @@ import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
+import { ThemeForm } from "@/components/admin/theme-form";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
@@ -60,6 +61,7 @@ import { ProviderBadges } from "@/components/movies/provider-badges";
 import { RatingPanel } from "@/components/movies/rating-panel";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { StatBars } from "@/components/movies/stat-bars";
+import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
@@ -492,6 +494,39 @@ describe("page designs (D3)", () => {
     );
     expect(icon).toContain('aria-label="Nella mia lista"');
     expect(icon).toContain('aria-pressed="true"');
+  });
+
+  it("the theme banner, tag and form have names, and the banner links read on their own", async () => {
+    const theme = {
+      name: "Notte horror",
+      genres: [
+        { id: 27, name: "Horror" },
+        { id: 53, name: "Thriller" },
+      ],
+      decade: 1980,
+      maxRuntime: 100,
+    };
+    const genres = theme.genres.concat([{ id: 35, name: "Commedia" }]);
+    const page = (
+      <>
+        <h2>Tema</h2>
+        <ThemeBanner theme={theme} summary="2 film su 5 rispettano il tema." catalogShortcuts />
+        <ThemeTag theme={theme} />
+        <ThemeForm genres={genres} current={null} />
+        <ThemeForm genres={[]} current={theme} />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    // A page shows one banner: landmarks must be unique, so the variants are checked apart.
+    expect(await violationsOf(<ThemeBanner theme={{ decade: 1980 }} />)).toEqual([]);
+    expect(await violationsOf(<ThemeBanner theme={{ maxRuntime: 90 }} catalogShortcuts />)).toEqual(
+      [],
+    );
+    const markup = renderToStaticMarkup(<ThemeBanner theme={theme} catalogShortcuts />);
+    expect(markup).toContain("Notte horror");
+    expect(markup).toContain("Horror, Thriller · Anni ’80 · Fino a 100 min");
+    expect(markup).toContain("/catalog?genre=27&amp;maxRuntime=100");
+    expect(markup).toContain("Cerca Thriller");
   });
 
   it("the attendance panel names its buttons, says which is chosen and lists the answers", async () => {

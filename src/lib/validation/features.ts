@@ -1,14 +1,52 @@
 import { z } from "zod";
 import { FEATURES, type Feature } from "@/lib/features";
 
+const FIRST_DECADE = 1900;
+const LAST_DECADE = 2020;
+
+/**
+ * A themed evening: the filters narrow the pool and the name is only a label. Every filter is
+ * optional but at least one is needed. A movie matches when it has ANY of the genres, falls in
+ * the decade and runs no longer than the maximum.
+ */
+export const themeSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(60).optional(),
+    genres: z
+      .array(z.strictObject({ id: z.number().int().positive(), name: z.string().trim().min(1) }))
+      .min(1)
+      .max(5)
+      .optional(),
+    decade: z
+      .number()
+      .int()
+      .min(FIRST_DECADE)
+      .max(LAST_DECADE)
+      .refine((year) => year % 10 === 0)
+      .optional(),
+    maxRuntime: z.number().int().min(30).max(600).optional(),
+  })
+  .refine(
+    (theme) =>
+      theme.genres !== undefined || theme.decade !== undefined || theme.maxRuntime !== undefined,
+    {
+      path: ["genres"],
+      message: "Scegli almeno un filtro: un genere, un decennio o la durata massima.",
+    },
+  );
+
+export type Theme = z.infer<typeof themeSchema>;
+
 /**
  * The options of each feature, the only place that defines what `group_features.config` holds.
- * No feature has options yet; an unknown key is rejected rather than stored.
+ * An unknown key is rejected rather than stored. The announced theme is written only by
+ * `theme-service`, never through the generic feature route.
  */
 export const featureConfigSchemas = {
   ATTENDANCE: z.strictObject({}),
   RATINGS: z.strictObject({}),
   STATS: z.strictObject({}),
+  THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
 } satisfies Record<Feature, z.ZodType>;
 
 export const featureParamSchema = z.enum(FEATURES);

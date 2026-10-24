@@ -6,7 +6,9 @@ import { DomainError } from "@/lib/errors";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { buildCandidatePool, pickUniform, pickWeighted, totalWeight } from "@/lib/selection/pool";
 import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
+import { matchesTheme } from "@/lib/selection/theme";
 import type { TmdbClient } from "@/lib/tmdb/types";
+import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
 import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
@@ -19,6 +21,7 @@ import {
   getScreeningSummary,
   type ScreeningSummary,
 } from "./screening-queries";
+import { loadActiveTheme } from "./theme-service";
 import { listProposedMovies, loadProposers, type Proposer } from "./watchlist-service";
 
 type Deps = { now?: Date; randomInt?: RandomInt };
@@ -31,7 +34,14 @@ export type SelectionOutcome =
       /** Posters of the draw's candidates, for the reel animation only; set by `drawMovie`. */
       reel?: { tmdbId: number; posterPath: string }[];
     }
-  | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string };
+  | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string }
+  | {
+      outcome: "SKIPPED";
+      reason: "NO_CANDIDATES_FOR_THEME";
+      runId: string;
+      /** How many movies the draw would have had without the theme. */
+      eligibleWithoutTheme: number;
+    };
 
 /** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
 function screeningDate(context: GroupContext, requested: Date | undefined, now: Date): Date | null {
@@ -53,6 +63,8 @@ type NewScreening = {
   weight: number | null;
   poolSize: number | null;
   totalWeight: number | null;
+  /** The theme the pool was filtered with; null for no theme and for a choice by hand. */
+  theme: Theme | null;
   now: Date;
 };
 
@@ -105,6 +117,7 @@ async function recordSelection(
       poolSize: input.poolSize,
       totalWeight: input.totalWeight,
       proposers: input.proposers,
+      theme: input.theme,
     },
     createdAt: now,
   });
@@ -169,6 +182,7 @@ export async function drawMovie(
       throw activeConflict(active);
     }
 
+    const theme = await loadActiveTheme(tx, actor.groupId);
     const proposed = await listProposedMovies(tx, actor.groupId);
     const evaluations = await evaluateFromCache(tx, context, proposed, now);
     const proposers = await loadProposers(
@@ -176,30 +190,51 @@ export async function drawMovie(
       actor.groupId,
       proposed.map((movie) => movie.id),
     );
+    const poolInputs = proposed.map((movie) => ({
+      movieId: movie.id,
+      proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
+      eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE",
+    }));
+    const fitsTheme = (movieId: string) => {
+      const movie = proposed.find((m) => m.id === movieId);
+      return theme === null || (movie !== undefined && matchesTheme(movie, theme));
+    };
     const pool = buildCandidatePool(
-      proposed.map((movie) => ({
-        movieId: movie.id,
-        proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
-        eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE",
+      poolInputs.map((input) => ({
+        ...input,
+        eligible: input.eligible && fitsTheme(input.movieId),
       })),
       method,
     );
 
     if (pool.length === 0) {
+      // A movie that is off theme cannot be drawn whatever its availability, so only the ones
+      // that fit decide whether the failure is "could not verify" or "nothing available".
       const unverified = proposed.some(
-        (movie) => evaluations.get(movie.id)?.availability === "UNKNOWN",
+        (movie) => fitsTheme(movie.id) && evaluations.get(movie.id)?.availability === "UNKNOWN",
       );
+      const eligibleWithoutTheme = unverified ? 0 : buildCandidatePool(poolInputs, method).length;
+      const themeEmptied = eligibleWithoutTheme > 0;
+      const reason = unverified
+        ? "AVAILABILITY_UNVERIFIED"
+        : themeEmptied
+          ? "NO_CANDIDATES_FOR_THEME"
+          : "NO_ELIGIBLE_CANDIDATES";
       const [run] = await tx
         .insert(selectionRuns)
         .values({
           groupId: actor.groupId,
           triggeredBy: actor.profileId,
           status: unverified ? "FAILED" : "SKIPPED",
-          reason: unverified ? "AVAILABILITY_UNVERIFIED" : "NO_ELIGIBLE_CANDIDATES",
+          reason,
           finishedAt: now,
         })
         .returning({ id: selectionRuns.id });
-      return { kind: unverified ? ("UNVERIFIED" as const) : ("SKIPPED" as const), runId: run.id };
+      return unverified
+        ? { kind: "UNVERIFIED" as const, runId: run.id }
+        : themeEmptied
+          ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
+          : { kind: "SKIPPED" as const, runId: run.id };
     }
 
     const winner =
@@ -230,6 +265,7 @@ export async function drawMovie(
         weight: winner.weight,
         poolSize: pool.length,
         totalWeight: totalWeight(pool),
+        theme,
         now,
       }),
     };
@@ -243,6 +279,14 @@ export async function drawMovie(
       "CATALOG_UNAVAILABLE",
       "Availability could not be verified for any proposal",
     );
+  }
+  if (result.kind === "NO_THEME_MATCH") {
+    return {
+      outcome: "SKIPPED",
+      reason: "NO_CANDIDATES_FOR_THEME",
+      runId: result.runId,
+      eligibleWithoutTheme: result.eligibleWithoutTheme,
+    };
   }
   return { outcome: "SKIPPED", reason: "NO_ELIGIBLE_CANDIDATES", runId: result.runId };
 }
@@ -298,6 +342,7 @@ export async function chooseMovie(
       weight: null,
       poolSize: null,
       totalWeight: null,
+      theme: null,
       now,
     });
   });

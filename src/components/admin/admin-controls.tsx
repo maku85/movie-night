@@ -49,7 +49,7 @@ import {
   watchedSchema,
 } from "@/lib/validation/api";
 import { providerIdsSchema } from "@/lib/validation/catalog";
-import { setFeatureSchema } from "@/lib/validation/features";
+import { setFeatureSchema, themeSchema } from "@/lib/validation/features";
 import { validationMessage } from "@/lib/validation/messages";
 
 type Props = { children?: ReactNode };
@@ -274,6 +274,7 @@ function resolverFor(endpoint: string, method: string): Resolver<FieldValues> {
   else if (endpoint === "/api/admin/invitations") schema = createInvitationSchema;
   else if (endpoint === "/api/admin/group") schema = renameGroupSchema;
   else if (endpoint.startsWith("/api/admin/features/")) schema = setFeatureSchema;
+  else if (endpoint === "/api/admin/theme" && method === "PUT") schema = themeSchema;
   else if (endpoint.includes("/members/") && method === "PATCH") schema = changeRoleSchema;
   else if (endpoint.endsWith("/draw")) schema = drawSchema;
   else if (endpoint.endsWith("/choose")) schema = chooseSchema;

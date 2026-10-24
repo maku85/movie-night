@@ -75,6 +75,10 @@ export async function setFeature(
   change: { enabled?: boolean; config?: Record<string, unknown> },
 ): Promise<FeatureState> {
   await assertAdmin(db, actor);
+  if (feature === "THEME" && change.config !== undefined) {
+    // The announced theme has its own rules (no active screening, its own audit entries).
+    throw new DomainError("VALIDATION_ERROR", "Use the theme endpoint to change the theme");
+  }
   const config = change.config === undefined ? undefined : parseConfig(feature, change.config);
 
   return withTransaction(db, async (tx) => {

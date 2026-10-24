@@ -8,6 +8,7 @@ import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
+import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -19,6 +20,7 @@ import { getTmdbClient } from "@/lib/tmdb/server";
 import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
 import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
+import { getNextTheme } from "@/services/theme-service";
 
 export default async function HomePage() {
   const access = await requireMember();
@@ -31,11 +33,13 @@ export default async function HomePage() {
       ? ((await getAttendance(db, actor, [home.screening.id])).get(home.screening.id) ?? null)
       : null;
   const isAdmin = access.role === "ADMIN";
+  const theme = home ? null : await getNextTheme(db, actor);
   return (
     <>
       <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
       {!home ? (
         <div className="max-w-3xl">
+          {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
           <EmptyState
             icon={Clapperboard}
             title="Nessun film selezionato"
@@ -122,6 +126,7 @@ function ScreeningMovie({
               : "Estratto a sorte"
           }
         />
+        {screening.theme ? <ThemeTag theme={screening.theme} /> : null}
         <section aria-labelledby="where" className="space-y-2">
           <h3 id="where" className="text-section">
             Dove guardarlo
