@@ -70,6 +70,7 @@ const expectedColumns: Record<string, string[]> = {
     "updated_by",
     "updated_at",
   ],
+  group_features: ["id", "group_id", "feature", "enabled", "config", "updated_by", "updated_at"],
   screenings: [
     "id",
     "group_id",

@@ -19,3 +19,5 @@ export const selectionRunStatus = pgEnum("selection_run_status", [
   "SKIPPED",
   "FAILED",
 ]);
+
+export const groupFeature = pgEnum("group_feature", ["ATTENDANCE", "RATINGS"]);

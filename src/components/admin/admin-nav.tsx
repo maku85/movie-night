@@ -10,6 +10,7 @@ const links = [
   ["/admin", "Panoramica"],
   ["/admin/settings", "Impostazioni"],
   ["/admin/providers", "Servizi"],
+  ["/admin/features", "Funzioni"],
   ["/admin/members", "Membri"],
   ["/admin/invitations", "Inviti"],
   ["/admin/selections", "Proiezione"],

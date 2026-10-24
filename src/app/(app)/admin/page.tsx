@@ -1,17 +1,22 @@
-import { Activity, ClipboardList, Film, Settings2, Users } from "lucide-react";
+import { Activity, ClipboardList, Film, Settings2, ToggleRight, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-overview";
 import { PageHeader } from "@/components/layout/page-header";
 import { actorOf, requireAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { FEATURES } from "@/lib/features";
 import { memberCountLabel } from "@/lib/format";
+import { getFeatureStates } from "@/services/feature-service";
 import { getAdminOverview } from "@/services/overview-service";
 
 export const metadata: Metadata = { title: "Amministrazione" };
 
 export default async function AdminPage() {
   const access = await requireAdmin();
-  const overview = await getAdminOverview(getDb(), actorOf(access));
+  const db = getDb();
+  const overview = await getAdminOverview(db, actorOf(access));
+  const features = await getFeatureStates(db, actorOf(access));
+  const activeFeatures = FEATURES.filter((feature) => features[feature].enabled).length;
   return (
     <>
       <PageHeader title="Amministrazione" description="Gestisci il gruppo e la prossima serata." />
@@ -44,6 +49,15 @@ export default async function AdminPage() {
             title: "Impostazioni",
             status: "Metodo di scelta e data abituale",
             icon: Settings2,
+          },
+          {
+            href: "/admin/features",
+            title: "Funzioni",
+            status:
+              activeFeatures === 0
+                ? "Nessuna funzione attiva"
+                : `${activeFeatures} su ${FEATURES.length} attive`,
+            icon: ToggleRight,
           },
           {
             href: "/admin/audit",

@@ -1,3 +1,5 @@
+import { FEATURE_INFO, isFeature } from "@/lib/features";
+
 export const AUDIT_ACTIONS = [
   "group.bootstrapped",
   "group.renamed",
@@ -10,6 +12,9 @@ export const AUDIT_ACTIONS = [
   "member.recovered",
   "providers.updated",
   "settings.updated",
+  "feature.enabled",
+  "feature.disabled",
+  "feature.configured",
   "selection.drawn",
   "selection.chosen",
   "screening.postponed",
@@ -32,6 +37,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "member.recovered": "Accesso recuperato",
   "providers.updated": "Servizi di streaming modificati",
   "settings.updated": "Impostazioni modificate",
+  "feature.enabled": "Funzione attivata",
+  "feature.disabled": "Funzione disattivata",
+  "feature.configured": "Funzione configurata",
   "selection.drawn": "Film estratto",
   "selection.chosen": "Film scelto a mano",
   "screening.postponed": "Proiezione posticipata",
@@ -46,6 +54,7 @@ export function auditLabel(action: string): string {
 const ENTITY_LABELS: Record<string, string> = {
   group: "Gruppo",
   group_settings: "Impostazioni",
+  group_feature: "Funzione",
   invitation: "Invito",
   membership: "Membro",
   screening: "Proiezione",
@@ -166,6 +175,13 @@ export function auditDetails(
       }
       break;
     }
+    case "feature.enabled":
+    case "feature.disabled":
+    case "feature.configured":
+      if (isFeature(details.feature)) {
+        lines.push({ label: "Funzione", value: FEATURE_INFO[details.feature].label });
+      }
+      break;
     case "settings.updated":
       if (isRecord(details.changes)) {
         for (const [key, change] of Object.entries(details.changes)) {

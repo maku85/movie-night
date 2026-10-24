@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   time,
@@ -13,8 +14,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { movies } from "./catalog";
-import { createdAt, id, updatedAt } from "./columns";
-import { selectionMethod } from "./enums";
+import { createdAt, emptyJson, id, updatedAt } from "./columns";
+import { groupFeature, selectionMethod } from "./enums";
 import { groups, memberships, profiles } from "./identity";
 
 export const watchlistEntries = pgTable(
@@ -83,4 +84,22 @@ export const groupSettings = pgTable(
       sql`(${t.screeningDayOfWeek} IS NULL) = (${t.screeningTime} IS NULL)`,
     ),
   ],
+);
+
+/** Optional features, all off until an admin turns them on. A missing row means "off". */
+export const groupFeatures = pgTable(
+  "group_features",
+  {
+    id: id(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    feature: groupFeature("feature").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    // Validated by the schema of each feature in `src/lib/validation/features.ts`.
+    config: jsonb("config").notNull().default(emptyJson),
+    updatedBy: uuid("updated_by").references(() => profiles.id, { onDelete: "set null" }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("group_features_unique").on(t.groupId, t.feature)],
 );

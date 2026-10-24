@@ -22,6 +22,8 @@ const STATUS_BY_CODE = {
   MOVIE_ALREADY_WATCHED: 409,
   MOVIE_ALREADY_SELECTED: 409,
   MOVIE_NOT_AVAILABLE: 409,
+  FEATURE_DISABLED: 409,
+  FEATURE_DEPENDENCY: 409,
   RATE_LIMITED: 429,
   CATALOG_UNAVAILABLE: 503,
   INTERNAL: 500,
@@ -68,6 +70,9 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   MOVIE_ALREADY_WATCHED: "Questo film è già stato visto dal gruppo.",
   MOVIE_ALREADY_SELECTED: "Questo è il film della settimana: non si può più proporre.",
   MOVIE_NOT_AVAILABLE: "Questo film non è disponibile sui servizi del gruppo.",
+  FEATURE_DISABLED: "Questa funzione non è attiva per il gruppo.",
+  FEATURE_DEPENDENCY:
+    "Questa funzione dipende da un’altra: attiva prima quella richiesta, oppure spegni prima quelle che ne dipendono.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",
   CATALOG_UNAVAILABLE: "Il catalogo dei film non è raggiungibile al momento. Riprova tra poco.",
   INTERNAL: "Qualcosa è andato storto. Riprova più tardi.",

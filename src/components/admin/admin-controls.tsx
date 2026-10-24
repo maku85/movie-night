@@ -3,7 +3,7 @@
 import { Check, Copy, Share2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type ComponentProps, type ReactNode, useState, useTransition } from "react";
+import { type ComponentProps, type ReactNode, useId, useState, useTransition } from "react";
 import {
   Controller,
   type FieldErrors,
@@ -49,6 +49,7 @@ import {
   watchedSchema,
 } from "@/lib/validation/api";
 import { providerIdsSchema } from "@/lib/validation/catalog";
+import { setFeatureSchema } from "@/lib/validation/features";
 import { validationMessage } from "@/lib/validation/messages";
 
 type Props = { children?: ReactNode };
@@ -272,6 +273,7 @@ function resolverFor(endpoint: string, method: string): Resolver<FieldValues> {
   else if (endpoint === "/api/admin/providers") schema = providerIdsSchema;
   else if (endpoint === "/api/admin/invitations") schema = createInvitationSchema;
   else if (endpoint === "/api/admin/group") schema = renameGroupSchema;
+  else if (endpoint.startsWith("/api/admin/features/")) schema = setFeatureSchema;
   else if (endpoint.includes("/members/") && method === "PATCH") schema = changeRoleSchema;
   else if (endpoint.endsWith("/draw")) schema = drawSchema;
   else if (endpoint.endsWith("/choose")) schema = chooseSchema;
@@ -423,6 +425,8 @@ export function AdminSwitch({
   defaultChecked: boolean;
 }) {
   const { control } = useFormContext<FieldValues>();
+  // Several switches can share a field name on one page, so the ids cannot come from it.
+  const uid = useId();
   return (
     <Controller
       control={control}
@@ -431,11 +435,11 @@ export function AdminSwitch({
       render={({ field }) => (
         <div className="flex items-center justify-between gap-4">
           <div className="grid min-w-0 gap-0.5 text-sm">
-            <span id={`admin-${name}-label`} className="font-medium">
+            <span id={`${uid}-label`} className="font-medium">
               {label}
             </span>
             {hint ? (
-              <span id={`admin-${name}-hint`} className="text-muted-foreground">
+              <span id={`${uid}-hint`} className="text-muted-foreground">
                 {hint}
               </span>
             ) : null}
@@ -444,8 +448,8 @@ export function AdminSwitch({
             checked={Boolean(field.value)}
             onCheckedChange={field.onChange}
             onBlur={field.onBlur}
-            aria-labelledby={`admin-${name}-label`}
-            aria-describedby={hint ? `admin-${name}-hint` : undefined}
+            aria-labelledby={`${uid}-label`}
+            aria-describedby={hint ? `${uid}-hint` : undefined}
           />
         </div>
       )}

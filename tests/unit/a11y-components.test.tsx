@@ -588,6 +588,20 @@ describe("pages behind a session", () => {
           <AdminSwitch name="includeRentals" label="Noleggio" hint="Spiegazione" defaultChecked />
           <AdminInput name="screeningTime" label="Ora abituale" type="time" />
         </AdminAction>
+        <AdminAction
+          endpoint="/api/admin/features/ATTENDANCE"
+          method="PATCH"
+          label="Salva: Presenze"
+        >
+          <AdminSwitch name="enabled" label="Presenze" hint="Chi c’è." defaultChecked={false} />
+        </AdminAction>
+        <AdminAction
+          endpoint="/api/admin/features/RATINGS"
+          method="PATCH"
+          label="Salva: Valutazioni"
+        >
+          <AdminSwitch name="enabled" label="Valutazioni" hint="Voti." defaultChecked />
+        </AdminAction>
         <AdminAction endpoint="/api/admin/providers" method="PUT" label="Salva provider">
           <AdminCheckbox
             name="providerIds"

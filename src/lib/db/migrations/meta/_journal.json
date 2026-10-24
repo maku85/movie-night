@@ -36,6 +36,13 @@
       "when": 1792791674697,
       "tag": "0004_workable_patch",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792857543997,
+      "tag": "0005_group_features",
+      "breakpoints": true
     }
   ]
 }
