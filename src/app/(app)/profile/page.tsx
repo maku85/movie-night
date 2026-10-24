@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { Plus, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
@@ -45,6 +45,27 @@ export default async function ProfilePage() {
           </h2>
           <p className="text-muted-foreground text-sm">{access.groupName}</p>
         </section>
+
+        {access.groupCount > 1 || access.adminGroupCount > 0 ? (
+          <section aria-labelledby="groups" className="space-y-3">
+            <h2 id="groups" className="text-section">
+              Gruppi
+            </h2>
+            <div className="flex flex-wrap gap-3">
+              {access.groupCount > 1 ? (
+                <Link href="/groups" className={buttonVariants({ variant: "outline" })}>
+                  I tuoi gruppi
+                </Link>
+              ) : null}
+              {access.adminGroupCount > 0 ? (
+                <Link href="/groups/new" className={buttonVariants({ variant: "outline" })}>
+                  <Plus aria-hidden />
+                  Crea un gruppo
+                </Link>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
 
         {isAdmin ? (
           <section aria-labelledby="administration" className="space-y-3">

@@ -72,6 +72,14 @@ export const settingsSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, { message: "Nothing to change" });
 
+export const createGroupSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Inserisci il nome del gruppo.")
+    .max(120, "Massimo 120 caratteri."),
+});
+
 export const renameGroupSchema = z.object({
   name: z
     .string()

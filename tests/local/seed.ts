@@ -7,18 +7,17 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { usernameToEmail } from "../../src/lib/auth/username";
 import { createDb, isLocalDatabaseUrl } from "../../src/lib/db/create-db";
-import { groupSettings, groups, memberships } from "../../src/lib/db/schema";
 import type { Database } from "../../src/lib/db/types";
 import type { Feature } from "../../src/lib/features";
-import { slugify } from "../../src/lib/slug";
 import { createTmdbClient } from "../../src/lib/tmdb/client";
 import type { TmdbClient } from "../../src/lib/tmdb/types";
-import { ensureProfile } from "../../src/services/access-service";
+import { ensureProfile, listMemberships } from "../../src/services/access-service";
 import { setAttendance } from "../../src/services/attendance-service";
-import { recordAudit } from "../../src/services/audit-service";
 import { bootstrapGroup } from "../../src/services/bootstrap-service";
 import { setFeature } from "../../src/services/feature-service";
+import { createGroup } from "../../src/services/group-service";
 import { acceptInvitation, createInvitation } from "../../src/services/invitation-service";
+import { changeMemberRole } from "../../src/services/membership-service";
 import { setGroupProviders } from "../../src/services/provider-service";
 import { setRating } from "../../src/services/ratings-service";
 import {
@@ -265,32 +264,29 @@ async function seedSecondGroup(
   }: { now: Date; films: DatasetFilm[]; randomInt: (max: number) => number },
   { anna, marco, ospite }: { anna: Profile; marco: Profile; ospite: Profile },
 ) {
-  // There is no createGroup service yet (MG-1, phase 4 of PLAN-MULTI-GRUPPO.md): until then this
-  // is the one direct insert of the seed. Replace it with the service when it exists.
+  // Like a real group: anna, who administers the first one, creates it; marco joins, takes over
+  // as admin, and anna steps down to a plain member.
   const name = "Cineforum del martedì";
-  const [group] = await db
-    .insert(groups)
-    .values({ name, slug: slugify(name) })
-    .returning({ id: groups.id });
-  await db.insert(groupSettings).values({ groupId: group.id, updatedBy: marco.id });
-  await db.insert(memberships).values({ groupId: group.id, profileId: marco.id, role: "ADMIN" });
-  await recordAudit(db, {
-    groupId: group.id,
-    actorProfileId: marco.id,
-    action: "group.bootstrapped",
-    entityType: "group",
-    entityId: group.id,
-  });
+  const created = await createGroup(db, { profileId: anna.id }, { name });
+  const annaAdmin = { groupId: created.groupId, profileId: anna.id };
+  const { token: marcoToken } = await createInvitation(db, annaAdmin, {}, { now });
+  const marcoJoined = await acceptInvitation(
+    db,
+    { token: marcoToken, profileId: marco.id },
+    { now },
+  );
+  await changeMemberRole(db, annaAdmin, { membershipId: marcoJoined.membershipId, role: "ADMIN" });
+  const annaIn = (await listMemberships(db, anna.id)).find((m) => m.groupId === created.groupId);
+  const admin = { groupId: created.groupId, profileId: marco.id };
+  await changeMemberRole(db, admin, { membershipId: annaIn?.membershipId ?? "", role: "MEMBER" });
+  const group = { id: created.groupId };
 
-  const admin = { groupId: group.id, profileId: marco.id };
   const members = [marco, anna, ospite].map((profile) => ({
     groupId: group.id,
     profileId: profile.id,
   }));
-  for (const member of [anna, ospite]) {
-    const { token } = await createInvitation(db, admin, {}, { now });
-    await acceptInvitation(db, { token, profileId: member.id }, { now });
-  }
+  const { token: ospiteToken } = await createInvitation(db, admin, {}, { now });
+  await acceptInvitation(db, { token: ospiteToken, profileId: ospite.id }, { now });
   await setGroupProviders(
     db,
     admin,

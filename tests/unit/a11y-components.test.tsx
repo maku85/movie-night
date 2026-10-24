@@ -14,6 +14,7 @@ vi.mock("@/app/(app)/g/[slug]/catalog/swipe/actions", () => ({
   restoreAction: vi.fn(),
   loadDeckAction: vi.fn(),
 }));
+vi.mock("@/app/(app)/groups/new/actions", () => ({ createGroupAction: vi.fn() }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
 vi.mock("@/app/(app)/g/[slug]/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
 vi.mock("@/app/(app)/g/[slug]/ratings/actions", () => ({ setRatingAction: vi.fn() }));
@@ -25,6 +26,7 @@ vi.mock("next/navigation", () => ({
 
 import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
 import { DismissedList } from "@/app/(app)/g/[slug]/catalog/swipe/dismissed-list";
+import { NewGroupForm } from "@/app/(app)/groups/new/new-group-form";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -48,6 +50,7 @@ import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { GroupProvider } from "@/components/layout/group-context";
+import { GroupSwitcher } from "@/components/layout/group-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   HeaderSkeleton,
@@ -288,6 +291,19 @@ describe("shared building blocks", () => {
     expect(await violationsOf(adminBar)).toEqual([]);
     expect(inGroupMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
     pathname.current = "/g/beta/catalog";
+  });
+
+  it("the new group form and the group switcher have names", async () => {
+    expect(await violationsOf(<NewGroupForm />)).toEqual([]);
+    const form = inGroupMarkup(<NewGroupForm />);
+    expect(form).toContain('for="name"');
+    expect(form).toContain("Nome del gruppo");
+
+    const closed = <GroupSwitcher groupName="Cineforum del martedì" canCreate />;
+    expect(await violationsOf(closed)).toEqual([]);
+    expect(inGroupMarkup(closed)).toContain(
+      'aria-label="Gruppo: Cineforum del martedì. Cambia gruppo"',
+    );
   });
 
   it("the bar links to the pages of the group, and the profile outside it", () => {

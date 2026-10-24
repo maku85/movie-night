@@ -84,3 +84,110 @@ test.describe("addresses from before the group was in the URL", () => {
     expect((await page.goto("/wp-login.php"))?.status()).toBe(404);
   });
 });
+
+test.describe("switching and creating groups", () => {
+  test.describe("anna, in two groups", () => {
+    test.use({ storageState: authFile("anna") });
+
+    test("the bar names the group, opens the list and moves to the other one", async ({ page }) => {
+      await page.goto(inGroup());
+      await page.getByRole("button", { name: /Cambia gruppo/ }).click();
+      const panel = page.getByRole("dialog", { name: "I tuoi gruppi" });
+      await expect(panel.getByRole("link", { name: /Cineforum del martedì/ })).toBeVisible();
+      await expect(panel.getByRole("link", { name: /Cinema del venerdì/ })).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      await panel.getByRole("link", { name: /Cineforum del martedì/ }).click();
+      await page.waitForURL((url) => url.pathname === SECOND);
+      await expect(
+        page.getByRole("button", { name: /Gruppo: Cineforum del martedì/ }),
+      ).toBeVisible();
+    });
+
+    test("`/` leads back to the last group opened", async ({ page }) => {
+      await page.goto(SECOND);
+      await page.goto("/");
+      expect(new URL(page.url()).pathname).toBe(SECOND);
+      await page.goto(inGroup("/catalog"));
+      await page.goto("/");
+      expect(new URL(page.url()).pathname).toBe(inGroup());
+    });
+
+    test("the list of groups shows the role in each", async ({ page }) => {
+      await page.goto("/groups");
+      await expect(page.getByRole("heading", { level: 1, name: "I tuoi gruppi" })).toBeVisible();
+      const items = page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" });
+      await expect(items).toContainText("Membro");
+      await expect(
+        page.getByRole("listitem").filter({ hasText: "Cinema del venerdì" }),
+      ).toContainText("Amministratore");
+    });
+  });
+
+  test.describe("people with one group", () => {
+    test.use({ storageState: authFile("giulia") });
+
+    test("see no switcher, and cannot create a group", async ({ page }) => {
+      await page.goto(inGroup());
+      await expect(page.getByRole("button", { name: /Cambia gruppo/ })).toHaveCount(0);
+      await page.goto("/groups/new");
+      await page.waitForURL((url) => url.pathname === "/groups");
+    });
+  });
+
+  test.describe("marco, who administers one group", () => {
+    test.use({ storageState: authFile("marco") });
+
+    test("creates a group, lands on its services page and is its admin", async ({ page }) => {
+      await page.goto("/groups/new");
+      await page.getByLabel("Nome del gruppo").fill("Cineforum del martedì");
+      await page.getByRole("button", { name: "Crea il gruppo" }).click();
+      await page.waitForURL((url) => url.pathname.endsWith("/admin/providers"));
+      // The same name as an existing group is fine; the address tells them apart.
+      expect(new URL(page.url()).pathname).toMatch(/^\/g\/cineforum-del-martedi-[0-9a-f]{6}\//);
+      await expect(page.getByRole("navigation", { name: "Amministrazione" })).toBeVisible();
+
+      await page.goto("/groups");
+      await expect(
+        page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" }),
+      ).toHaveCount(2);
+    });
+
+    test("a very long name wraps at 360 px instead of overflowing, in the bar and in the lists", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      const name = `Il circolo del cinema d'essai e delle proiezioni sperimentali ${"x".repeat(45)}`;
+      await page.goto("/groups/new");
+      await page.getByLabel("Nome del gruppo").fill(name);
+      await page.getByRole("button", { name: "Crea il gruppo" }).click();
+      await page.waitForURL((url) => url.pathname.endsWith("/admin/providers"));
+
+      const sideways = () =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+      expect(await sideways()).toBeLessThanOrEqual(0);
+
+      const trigger = page.getByRole("button", { name: /Cambia gruppo/ });
+      const box = await trigger.boundingBox();
+      expect(box?.width ?? 0).toBeLessThanOrEqual(360);
+      await trigger.click();
+      const panel = page.getByRole("dialog", { name: "I tuoi gruppi" });
+      await expect(panel).toBeVisible();
+      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+
+      await page.goto("/groups");
+      expect(await sideways()).toBeLessThanOrEqual(0);
+    });
+
+    test("a name that is empty is refused with a message", async ({ page }) => {
+      await page.goto("/groups/new");
+      await page.getByRole("button", { name: "Crea il gruppo" }).click();
+      await expect(page.locator("#name-error")).toContainText("Inserisci il nome del gruppo");
+      expect(new URL(page.url()).pathname).toBe("/groups/new");
+    });
+  });
+});

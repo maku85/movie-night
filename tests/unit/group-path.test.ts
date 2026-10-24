@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickLandingGroup } from "@/lib/group-landing";
+import { LAST_GROUP_COOKIE, lastGroupCookieFor, pickLandingGroup } from "@/lib/group-landing";
 import { groupApiPath, groupPath, pathInGroup } from "@/lib/group-path";
 import type { GroupMembership } from "@/services/access-service";
 
@@ -51,5 +51,31 @@ describe("pickLandingGroup (MG-6)", () => {
   it("has nothing to open without a group, or with several and no usable cookie", () => {
     expect(pickLandingGroup([], "alpha")).toBeNull();
     expect(pickLandingGroup([membership("alpha"), membership("beta")], undefined)).toBeNull();
+  });
+});
+
+describe("the last-group cookie", () => {
+  it("is set when a page of a group is opened", () => {
+    expect(lastGroupCookieFor("/g/beta/catalog", undefined)).toMatchObject({
+      name: LAST_GROUP_COOKIE,
+      value: "beta",
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+    expect(lastGroupCookieFor("/g/beta", "alpha")?.value).toBe("beta");
+  });
+
+  it("is left alone when it already says so, or the page is not a group's", () => {
+    expect(lastGroupCookieFor("/g/beta/catalog", "beta")).toBeNull();
+    expect(lastGroupCookieFor("/profile", undefined)).toBeNull();
+    expect(lastGroupCookieFor("/groups", undefined)).toBeNull();
+    expect(lastGroupCookieFor("/", undefined)).toBeNull();
+  });
+
+  it("never stores anything that is not a plain slug", () => {
+    expect(lastGroupCookieFor("/g/Be%20ta/catalog", undefined)).toBeNull();
+    expect(lastGroupCookieFor("/g/../admin", undefined)).toBeNull();
+    expect(lastGroupCookieFor(`/g/${"a".repeat(121)}`, undefined)).toBeNull();
   });
 });

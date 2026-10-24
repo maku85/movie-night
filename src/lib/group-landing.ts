@@ -17,3 +17,26 @@ export function pickLandingGroup(
   }
   return memberships.length === 1 ? memberships[0] : null;
 }
+
+const SLUG_IN_PATH = /^\/g\/([a-z0-9-]{1,120})(?:\/|$)/;
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+/**
+ * The cookie to set when a request opens a page of a group, or null when there is nothing to
+ * change. Anyone can open any `/g/...` address, so the value is only a hint (see above).
+ */
+export function lastGroupCookieFor(pathname: string, current: string | undefined) {
+  const slug = SLUG_IN_PATH.exec(pathname)?.[1];
+  if (!slug || slug === current) {
+    return null;
+  }
+  return {
+    name: LAST_GROUP_COOKIE,
+    value: slug,
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    maxAge: ONE_YEAR_SECONDS,
+  };
+}

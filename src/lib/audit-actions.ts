@@ -4,6 +4,7 @@ import { themeSchema } from "@/lib/validation/features";
 
 export const AUDIT_ACTIONS = [
   "group.bootstrapped",
+  "group.created",
   "group.renamed",
   "invitation.created",
   "invitation.revoked",
@@ -31,6 +32,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 /** What the administrative history shows for each action. */
 export const AUDIT_LABELS: Record<AuditAction, string> = {
   "group.bootstrapped": "Gruppo creato",
+  "group.created": "Gruppo creato",
   "group.renamed": "Gruppo rinominato",
   "invitation.created": "Invito creato",
   "invitation.revoked": "Invito revocato",

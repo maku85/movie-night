@@ -12,6 +12,8 @@ const ADMIN_PAGES = [
   "/catalog",
   "/catalog/swipe",
   "/profile",
+  "/groups",
+  "/groups/new",
   "/movies/27205",
   "/admin",
   "/admin/settings",
@@ -22,7 +24,15 @@ const ADMIN_PAGES = [
   "/admin/selections",
   "/admin/audit",
 ];
-const MEMBER_PAGES = ["/", "/watchlist", "/history", "/stats", "/catalog/swipe", "/profile"];
+const MEMBER_PAGES = [
+  "/",
+  "/watchlist",
+  "/history",
+  "/stats",
+  "/catalog/swipe",
+  "/profile",
+  "/groups",
+];
 
 // Runs inside the page, as a string, so the test tooling does not rewrite it. A button whose text
 // is taller or wider than the button itself overflows it (analysis 1.3).
@@ -33,7 +43,8 @@ const CLIPPED_BUTTONS = `(() =>
     .map((el) => (el.textContent ?? "").trim().slice(0, 40)))()`;
 
 // The profile belongs to the person; every other page lives under the group.
-const addressOf = (path: string) => (path === "/profile" ? path : inGroup(path));
+const OUTSIDE_GROUP = new Set(["/profile", "/groups", "/groups/new"]);
+const addressOf = (path: string) => (OUTSIDE_GROUP.has(path) ? path : inGroup(path));
 
 const groups = [
   { user: "anna", pages: ADMIN_PAGES.map(addressOf) },

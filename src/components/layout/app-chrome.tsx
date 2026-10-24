@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { BottomNav, type NavAccount } from "@/components/layout/bottom-nav";
+import { APP_CONTAINER } from "@/components/layout/container";
 import { GroupProvider } from "@/components/layout/group-context";
+import { GroupSwitcher } from "@/components/layout/group-switcher";
 import { PageShell } from "@/components/layout/page-shell";
 import { TmdbFooter } from "@/components/movies/tmdb-footer";
 import { Toaster } from "@/components/ui/sonner";
@@ -9,12 +11,16 @@ import { Toaster } from "@/components/ui/sonner";
 export function AppChrome({
   slug,
   account,
+  switcher,
   children,
 }: {
   slug: string;
   account: NavAccount;
+  /** Set for people in more than one group: the name of this one, opening the others. */
+  switcher: { groupName: string; canCreate: boolean } | null;
   children: ReactNode;
 }) {
+  const groupSwitcher = switcher ? <GroupSwitcher {...switcher} /> : null;
   return (
     <GroupProvider slug={slug}>
       <a
@@ -24,7 +30,12 @@ export function AppChrome({
         Salta al contenuto
       </a>
       {/* First in the DOM so the keyboard order matches the top bar on desktop; the skip link covers mobile. */}
-      <BottomNav account={account} />
+      <BottomNav account={account} switcher={groupSwitcher} />
+      {switcher ? (
+        <div className={`${APP_CONTAINER} px-4 pt-2 lg:hidden`}>
+          <GroupSwitcher {...switcher} className="-ml-3" />
+        </div>
+      ) : null}
       <PageShell>{children}</PageShell>
       {/* After the flex-1 main, so it sits at the foot of a short page; the padding clears the bottom bar. */}
       <TmdbFooter />
@@ -35,4 +46,24 @@ export function AppChrome({
       />
     </GroupProvider>
   );
+}
+
+/** What the frame needs to know about the person's access to the group it shows. */
+export function chromeProps(access: {
+  slug: string;
+  groupName: string;
+  role: "ADMIN" | "MEMBER";
+  groupCount: number;
+  adminGroupCount: number;
+  profile: { displayName: string };
+}) {
+  return {
+    slug: access.slug,
+    account: { name: access.profile.displayName, isAdmin: access.role === "ADMIN" },
+    // One group needs no switcher: the bar stays as it always was.
+    switcher:
+      access.groupCount > 1
+        ? { groupName: access.groupName, canCreate: access.adminGroupCount > 0 }
+        : null,
+  };
 }

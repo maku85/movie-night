@@ -26,6 +26,11 @@ export const groups = pgTable("groups", {
   id: id(),
   name: varchar("name", { length: 120 }).notNull(),
   slug: varchar("slug", { length: 120 }).notNull().unique(),
+  // Who created the group (MG-1 caps how many each profile can create). Null for the first group,
+  // made by the setup, and once that profile is gone.
+  createdByProfileId: uuid("created_by_profile_id").references(() => profiles.id, {
+    onDelete: "set null",
+  }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

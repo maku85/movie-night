@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { usernameFromEmail } from "@/lib/auth/username";
 import { groups, memberships, profiles } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
@@ -112,6 +112,13 @@ export type GroupMembership = {
   role: "ADMIN" | "MEMBER";
 };
 
+/** A membership with how many groups the person is in, which decides what the bar shows. */
+export type ResolvedMembership = GroupMembership & {
+  groupCount: number;
+  /** In how many of those groups the person is an administrator: above 0 they can create one. */
+  adminGroupCount: number;
+};
+
 /**
  * The profile's membership in the group with this slug, or null. An unknown slug and a group the
  * profile is not in give the same answer, so callers cannot tell which groups exist (MG-4).
@@ -120,7 +127,9 @@ export async function resolveMembership(
   db: Database,
   profileId: string,
   slug: string,
-): Promise<GroupMembership | null> {
+): Promise<ResolvedMembership | null> {
+  // The counts ride on the same query: the layout needs them on every page and a second round
+  // trip would cost more than it saves (D9).
   const [row] = await db
     .select({
       groupId: groups.id,
@@ -128,6 +137,8 @@ export async function resolveMembership(
       groupName: groups.name,
       membershipId: memberships.id,
       role: memberships.role,
+      groupCount: sql<number>`(SELECT count(*)::int FROM memberships m WHERE m.profile_id = ${profileId})`,
+      adminGroupCount: sql<number>`(SELECT count(*)::int FROM memberships m WHERE m.profile_id = ${profileId} AND m.role = 'ADMIN')`,
     })
     .from(memberships)
     .innerJoin(groups, eq(groups.id, memberships.groupId))

@@ -6,13 +6,14 @@ import { cache } from "react";
 import { getDb } from "@/lib/db/client";
 import { DomainError } from "@/lib/errors";
 import { LAST_GROUP_COOKIE, pickLandingGroup } from "@/lib/group-landing";
+import { groupPath } from "@/lib/group-path";
 import {
   type Access,
   type AuthUser,
-  type GroupMembership,
   hasAnyGroup,
   listMemberships,
   type Profile,
+  type ResolvedMembership,
   resolveAccess,
   resolveIdentity,
   resolveMembership,
@@ -38,7 +39,7 @@ const getIdentity = cache(async (): Promise<{ user: AuthUser; profile: Profile }
 const getMembership = cache(
   async (
     slug: string,
-  ): Promise<{ profile: Profile; membership: GroupMembership | null } | null> => {
+  ): Promise<{ profile: Profile; membership: ResolvedMembership | null } | null> => {
     const identity = await getIdentity();
     if (!identity) {
       return null;
@@ -83,7 +84,7 @@ export async function requireSignedInApi() {
   return current;
 }
 
-export type GroupAccess = GroupMembership & { profile: Profile };
+export type GroupAccess = ResolvedMembership & { profile: Profile };
 
 /**
  * For pages of a group (`/g/[slug]/...`): signed-out users go to the login, and everyone who is
@@ -129,33 +130,66 @@ export async function requireGroupAdminApi(slug: string): Promise<GroupAccess> {
   return access;
 }
 
-const getLandingGroup = cache(
-  async (): Promise<{ profile: Profile; membership: GroupMembership | null } | null> => {
-    const identity = await getIdentity();
-    if (!identity) {
-      return null;
-    }
-    const memberships = await listMemberships(getDb(), identity.profile.id);
-    const last = (await cookies()).get(LAST_GROUP_COOKIE)?.value;
-    // More than one group and no usable cookie: the first one, until the group list page exists.
-    const membership = pickLandingGroup(memberships, last) ?? memberships[0] ?? null;
-    return { profile: identity.profile, membership };
-  },
-);
+const getLanding = cache(async () => {
+  const identity = await getIdentity();
+  if (!identity) {
+    return null;
+  }
+  const memberships = await listMemberships(getDb(), identity.profile.id);
+  const last = (await cookies()).get(LAST_GROUP_COOKIE)?.value;
+  return {
+    profile: identity.profile,
+    memberships,
+    // Null when there are several groups and no usable cookie: the person has to choose.
+    picked: pickLandingGroup(memberships, last),
+  };
+});
+
+async function sendToGetAGroup(): Promise<never> {
+  redirect((await hasAnyGroup(getDb())) ? "/join" : "/setup");
+}
 
 /**
- * For pages outside any group (the profile, `/`): the group to show, chosen as MG-6 says. Someone
- * with no group goes where they can get one.
+ * For pages outside any group (the profile, the list of groups): the group the bar shows, chosen
+ * as MG-6 says, or the first one when the person has not chosen. Someone with no group goes where
+ * they can get one.
  */
 export async function requireLandingGroup(): Promise<GroupAccess> {
-  const current = await getLandingGroup();
+  const current = await getLanding();
   if (!current) {
     redirect("/login");
   }
-  if (!current.membership) {
-    redirect((await hasAnyGroup(getDb())) ? "/join" : "/setup");
+  const membership = current.picked ?? current.memberships[0];
+  if (!membership) {
+    return sendToGetAGroup();
   }
-  return { ...current.membership, profile: current.profile };
+  return {
+    ...membership,
+    groupCount: current.memberships.length,
+    adminGroupCount: current.memberships.filter((m) => m.role === "ADMIN").length,
+    profile: current.profile,
+  };
+}
+
+/** For `/`: the address to open, which is the list of groups when the person has to choose. */
+export async function requireLandingPath(): Promise<string> {
+  const current = await getLanding();
+  if (!current) {
+    redirect("/login");
+  }
+  if (current.memberships.length === 0) {
+    return sendToGetAGroup();
+  }
+  return current.picked ? groupPath(current.picked.slug) : "/groups";
+}
+
+/** For pages about the person's groups (`/groups`): the identity and every group they are in. */
+export async function requireGroupList() {
+  const current = await getLanding();
+  if (!current) {
+    redirect("/login");
+  }
+  return { profile: current.profile, memberships: current.memberships };
 }
 
 export function actorOf(access: Pick<GroupAccess, "groupId"> & { profile: Profile }) {

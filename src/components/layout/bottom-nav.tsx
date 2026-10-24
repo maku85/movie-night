@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Film, History, Home, ListVideo, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 import { APP_CONTAINER } from "@/components/layout/container";
 import { useGroup, useGroupPathname } from "@/components/layout/group-context";
@@ -49,7 +49,14 @@ function isActive(pathname: string, href: string) {
 export type NavAccount = { name: string; isAdmin: boolean };
 
 /** A bar at the bottom on phones, at the top from 1024 px. */
-export function BottomNav({ account }: { account?: NavAccount }) {
+export function BottomNav({
+  account,
+  switcher,
+}: {
+  account?: NavAccount;
+  /** The group switcher, shown next to the name from 1024 px (phones show it above the page). */
+  switcher?: ReactNode;
+}) {
   const pathname = useGroupPathname();
   const { path } = useGroup();
 
@@ -60,7 +67,12 @@ export function BottomNav({ account }: { account?: NavAccount }) {
       className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
       <div className={cn(APP_CONTAINER, "flex items-center lg:px-4")}>
-        <BrandMark href={path("/")} className="mr-6 hidden lg:inline-flex" />
+        <BrandMark href={path("/")} className="mr-2 hidden lg:inline-flex" />
+        {switcher ? (
+          <div className="mr-4 hidden lg:block">{switcher}</div>
+        ) : (
+          <span className="mr-4 hidden lg:block" />
+        )}
         <ul className="flex flex-1 lg:flex-none lg:gap-1">
           {items.map(({ href, label, icon: Icon, solid, outsideGroup }) => {
             const active = isActive(pathname, href);
