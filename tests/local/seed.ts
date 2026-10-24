@@ -7,11 +7,15 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { usernameToEmail } from "../../src/lib/auth/username";
 import { createDb, isLocalDatabaseUrl } from "../../src/lib/db/create-db";
+import { groupSettings, groups, memberships } from "../../src/lib/db/schema";
 import type { Database } from "../../src/lib/db/types";
 import type { Feature } from "../../src/lib/features";
+import { slugify } from "../../src/lib/slug";
 import { createTmdbClient } from "../../src/lib/tmdb/client";
+import type { TmdbClient } from "../../src/lib/tmdb/types";
 import { ensureProfile } from "../../src/services/access-service";
 import { setAttendance } from "../../src/services/attendance-service";
+import { recordAudit } from "../../src/services/audit-service";
 import { bootstrapGroup } from "../../src/services/bootstrap-service";
 import { setFeature } from "../../src/services/feature-service";
 import { acceptInvitation, createInvitation } from "../../src/services/invitation-service";
@@ -27,7 +31,7 @@ import { updateSettings } from "../../src/services/settings-service";
 import { announceTheme } from "../../src/services/theme-service";
 import { addToWatchlist } from "../../src/services/watchlist-service";
 
-const SCENARIOS = ["empty", "group", "full", "theme", "wheel"] as const;
+const SCENARIOS = ["empty", "group", "full", "theme", "wheel", "multi"] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
 const PASSWORD = "password-locale";
@@ -205,7 +209,8 @@ function lastFriday(now: Date): Date {
   return day;
 }
 
-const FEATURES_FOR: Record<"full" | "theme" | "wheel", Feature[]> = {
+const FEATURES_FOR: Record<"full" | "theme" | "wheel" | "multi", Feature[]> = {
+  multi: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
   full: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
   theme: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
   wheel: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "GENRE_WHEEL", "VARIETY"],
@@ -243,6 +248,92 @@ async function main() {
   }
 }
 
+type Profile = Awaited<ReturnType<typeof ensureProfile>>;
+
+/**
+ * Second group for the `multi` scenario: marco is its admin (and a plain member of the first
+ * group), anna is a plain member (and admin of the first), ospite belongs to this one only, giulia
+ * and luca are not in it. Some films are proposed in both groups on purpose.
+ */
+async function seedSecondGroup(
+  db: Database,
+  tmdb: TmdbClient,
+  {
+    now,
+    films,
+    randomInt,
+  }: { now: Date; films: DatasetFilm[]; randomInt: (max: number) => number },
+  { anna, marco, ospite }: { anna: Profile; marco: Profile; ospite: Profile },
+) {
+  // There is no createGroup service yet (MG-1, phase 4 of PLAN-MULTI-GRUPPO.md): until then this
+  // is the one direct insert of the seed. Replace it with the service when it exists.
+  const name = "Cineforum del martedì";
+  const [group] = await db
+    .insert(groups)
+    .values({ name, slug: slugify(name) })
+    .returning({ id: groups.id });
+  await db.insert(groupSettings).values({ groupId: group.id, updatedBy: marco.id });
+  await db.insert(memberships).values({ groupId: group.id, profileId: marco.id, role: "ADMIN" });
+  await recordAudit(db, {
+    groupId: group.id,
+    actorProfileId: marco.id,
+    action: "group.bootstrapped",
+    entityType: "group",
+    entityId: group.id,
+  });
+
+  const admin = { groupId: group.id, profileId: marco.id };
+  const members = [marco, anna, ospite].map((profile) => ({
+    groupId: group.id,
+    profileId: profile.id,
+  }));
+  for (const member of [anna, ospite]) {
+    const { token } = await createInvitation(db, admin, {}, { now });
+    await acceptInvitation(db, { token, profileId: member.id }, { now });
+  }
+  await setGroupProviders(
+    db,
+    admin,
+    { providerIds: GROUP_PROVIDER_IDS },
+    await tmdb.getAvailableProviders("IT"),
+  );
+  await updateSettings(db, admin, { screeningDayOfWeek: 2, screeningTime: "21:00" });
+  for (const feature of ["ATTENDANCE", "RATINGS", "STATS"] as const) {
+    await setFeature(db, admin, feature, { enabled: true });
+  }
+
+  // The first three films are also proposed in the first group; the rest only here.
+  const shared = films.slice(0, 3);
+  const own = films.slice(PROPOSED_FILMS + CHOSEN_FILMS, PROPOSED_FILMS + CHOSEN_FILMS + 9);
+  const proposalsAt = new Date(now.getTime() - 30 * DAY);
+  for (const [index, film] of [...shared, ...own].entries()) {
+    await addToWatchlist(db, tmdb, members[index % 3], film.id, { now: proposalsAt });
+  }
+
+  const date = new Date(lastFriday(now).getTime() - 3 * DAY);
+  const outcome = await drawMovie(
+    db,
+    tmdb,
+    admin,
+    { scheduledFor: date },
+    { now: new Date(date.getTime() - 2 * DAY), randomInt },
+  );
+  if (outcome.outcome !== "SELECTED") {
+    throw new Error(`The draw in "${name}" selected nothing: ${JSON.stringify(outcome)}`);
+  }
+  await markScreeningWatched(
+    db,
+    admin,
+    outcome.screening.id,
+    { watchedAt: date },
+    { now: new Date(date.getTime() + 3 * HOUR) },
+  );
+  for (const [index, actor] of members.entries()) {
+    await setAttendance(db, actor, outcome.screening.id, "YES");
+    await setRating(db, actor, outcome.screening.id, { score: 3 + index, comment: null });
+  }
+}
+
 async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) {
   const authUsers = [];
   for (const user of USERS) {
@@ -257,7 +348,7 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
   }
 
   const tmdb = createTmdbClient({ token: "local-fake-token", baseUrl: tmdbBase });
-  const [anna, marco, giulia, luca] = profiles;
+  const [anna, marco, giulia, luca, ospite] = profiles;
   const { groupId } = await bootstrapGroup(db, {
     authUserId: authUsers[0].authUserId,
     displayName: "Anna",
@@ -393,6 +484,10 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
   }
 
   await createInvitation(db, admin, {}, { now });
+
+  if (scenario === "multi") {
+    await seedSecondGroup(db, tmdb, { now, films, randomInt }, { anna, marco, ospite });
+  }
 
   if (scenario === "theme") {
     await announceTheme(db, admin, {

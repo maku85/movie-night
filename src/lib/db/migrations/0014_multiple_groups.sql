@@ -1,0 +1,1 @@
+DROP INDEX "groups_single_group_idx";

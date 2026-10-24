@@ -28,10 +28,18 @@ const { db, pool } = createTestDb();
 beforeEach(() => resetDb(db));
 afterAll(() => pool.end());
 
-describe("single group", () => {
-  it("rejects a second group", async () => {
+describe("groups", () => {
+  it("accepts a second group", async () => {
     await createGroup(db, "First");
-    await expectPgError(db.insert(groups).values({ name: "Second", slug: "second" }), "23505");
+    await expect(createGroup(db, "Second")).resolves.toMatchObject({ slug: "second" });
+  });
+
+  it("rejects a repeated slug, but not a repeated name", async () => {
+    await createGroup(db, "First");
+    await expectPgError(db.insert(groups).values({ name: "Other", slug: "first" }), "23505");
+    await expect(
+      db.insert(groups).values({ name: "First", slug: "first-2" }),
+    ).resolves.toBeDefined();
   });
 });
 

@@ -41,13 +41,14 @@ The group setup code is the `BOOTSTRAP_SECRET` in `.env.localdev`.
 `pnpm local:seed -- --scenario=<name>` wipes the database and loads one. All of them go through the
 app's services, so the data respects its rules.
 
-| Scenario         | Content                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `empty`          | Users only, no group: `/setup`, first sign-in                                                                         |
-| `group`          | Group, admin, 3 members, 4 services, a pending invitation, no proposals                                               |
-| `full` (default) | Plus 39 proposals, 4 watched evenings with attendance and votes, 1 cancelled, 1 postponed, all compatible features on |
-| `theme`          | `full` without the open evening, with a theme announced                                                               |
-| `wheel`          | `full` with the genre wheel instead of the member draw                                                                |
+| Scenario         | Content                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `empty`          | Users only, no group: `/setup`, first sign-in                                                                                                                                  |
+| `group`          | Group, admin, 3 members, 4 services, a pending invitation, no proposals                                                                                                        |
+| `full` (default) | Plus 39 proposals, 4 watched evenings with attendance and votes, 1 cancelled, 1 postponed, all compatible features on                                                          |
+| `theme`          | `full` without the open evening, with a theme announced                                                                                                                        |
+| `wheel`          | `full` with the genre wheel instead of the member draw                                                                                                                         |
+| `multi`          | `full` plus a second group, "Cineforum del martedì": marco admin there, anna a member, `ospite` only there; giulia and luca are not in it. Three films proposed in both groups |
 
 The dates are relative to today (the next evening is always ahead). For the same data on another
 day, pass `--now=2026-10-24T10:00:00Z`: two runs with the same `--now` give the same database.

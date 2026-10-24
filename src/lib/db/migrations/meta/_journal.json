@@ -99,6 +99,13 @@
       "when": 1792862473594,
       "tag": "0013_catalog_swipe",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792878678578,
+      "tag": "0014_multiple_groups",
+      "breakpoints": true
     }
   ]
 }

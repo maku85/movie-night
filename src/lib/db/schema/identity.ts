@@ -1,14 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  pgTable,
-  text,
-  unique,
-  uniqueIndex,
-  uuid,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { check, index, pgTable, text, unique, uuid, varchar } from "drizzle-orm/pg-core";
 import { createdAt, id, timestamptz, updatedAt } from "./columns";
 import { memberRole } from "./enums";
 
@@ -31,20 +22,13 @@ export const profiles = pgTable(
   (t) => [check("profiles_username_lowercase", sql`${t.username} = lower(${t.username})`)],
 );
 
-export const groups = pgTable(
-  "groups",
-  {
-    id: id(),
-    name: varchar("name", { length: 120 }).notNull(),
-    slug: varchar("slug", { length: 120 }).notNull().unique(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  () => [
-    // The MVP has a single group: a unique index on a constant allows at most one row.
-    uniqueIndex("groups_single_group_idx").on(sql`(true)`),
-  ],
-);
+export const groups = pgTable("groups", {
+  id: id(),
+  name: varchar("name", { length: 120 }).notNull(),
+  slug: varchar("slug", { length: 120 }).notNull().unique(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 export const memberships = pgTable(
   "memberships",
