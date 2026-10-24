@@ -371,9 +371,10 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
     return;
   }
 
-  // The next evening is already drawn, then pushed back a week.
+  // The next evening is already drawn, then pushed back a week. The draw happens before `now`:
+  // run on a Saturday, friday + 1 day would come after the postponement.
   const current = await select(
-    new Date(friday.getTime() + DAY),
+    new Date(now.getTime() - HOUR),
     new Date(friday.getTime() + 7 * DAY),
     "draw",
   );

@@ -2,7 +2,7 @@
 // on first use), a separate Next build directory, and the production .env.local left out.
 // Usage: node tests/local/with-env.mjs [--real-tmdb] <command> [args...]
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
 const args = process.argv.slice(2);
@@ -42,19 +42,8 @@ if (realTmdb) {
   delete env.TMDB_API_BASE_URL;
 }
 
-// Next rewrites tsconfig.json on startup when the build directory is not .next.
-const tsconfig = readFileSync("tsconfig.json", "utf8");
-const restoreTsconfig = () => {
-  if (readFileSync("tsconfig.json", "utf8") !== tsconfig) {
-    writeFileSync("tsconfig.json", tsconfig);
-  }
-};
-
 const child = spawn("pnpm", ["exec", ...args], { env, stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => child.kill(signal));
 }
-child.on("exit", (code) => {
-  restoreTsconfig();
-  process.exit(code ?? 1);
-});
+child.on("exit", (code) => process.exit(code ?? 1));
