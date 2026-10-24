@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // The local environment (tests/local) sets this so its dev server does not collide with a
   // normal `pnpm dev`: Next allows one dev server per build directory.
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -27,6 +28,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // Nobody embeds the app: an admin action inside someone else's frame is clickjacking. A full
+        // Content-Security-Policy (nonces, TMDB images, YouTube trailers) is a separate piece of work.
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
       {
         // The token is in the URL: keep it out of Referer headers and caches.
         source: "/invite/:path*",

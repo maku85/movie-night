@@ -209,3 +209,23 @@ test("invitation pages are not cached and do not leak the token in referrers", a
   expect(response.headers()["referrer-policy"]).toBe("no-referrer");
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
+
+test.describe("security headers", () => {
+  for (const path of ["/login", "/invite/some-token", "/api/health-check-that-does-not-exist"]) {
+    test(`${path} cannot be framed or sniffed, and does not announce the framework`, async ({
+      request,
+    }) => {
+      const headers = (await request.get(path, { maxRedirects: 0 })).headers();
+      expect(headers["x-frame-options"]).toBe("DENY");
+      expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+      expect(headers["x-content-type-options"]).toBe("nosniff");
+      expect(headers["x-powered-by"]).toBeUndefined();
+    });
+  }
+
+  test("an invitation link still sends no referrer and is not cached", async ({ request }) => {
+    const headers = (await request.get("/invite/some-token", { maxRedirects: 0 })).headers();
+    expect(headers["referrer-policy"]).toBe("no-referrer");
+    expect(headers["cache-control"]).toContain("no-store");
+  });
+});
