@@ -39,7 +39,7 @@ export function totalWeight(pool: readonly Candidate[]): number {
  * Picks one movie with probability weight / total, using integer arithmetic only: one random
  * integer below the total weight, then a walk over the cumulative weights.
  */
-export function pickWinner(pool: readonly Candidate[], randomInt: RandomInt): Candidate {
+export function pickWinner<T extends Candidate>(pool: readonly T[], randomInt: RandomInt): T {
   const total = totalWeight(pool);
   if (pool.length === 0 || total <= 0) {
     throw new RangeError("Cannot draw from an empty pool");

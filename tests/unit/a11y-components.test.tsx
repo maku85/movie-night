@@ -685,6 +685,8 @@ describe("motion (D4)", () => {
   it("the draw form and the reel have names, and the reel hides its decoration", async () => {
     expect(await violationsOf(<DrawPanel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
+    expect(await violationsOf(<DrawPanel offerAvoidRepeats offerGenreWheel />)).toEqual([]);
+    expect(await violationsOf(<DrawPanel offerGenreWheel themeIsGenre />)).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

@@ -13,16 +13,19 @@ import { formatDateTime } from "@/lib/format";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { activeScreening } from "@/services/screening-queries";
 import { getSettings } from "@/services/settings-service";
+import { loadActiveTheme } from "@/services/theme-service";
 
 export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
 
 export default async function AdminScreeningPage() {
   const access = await requireAdmin();
   const db = getDb();
-  const [screening, settings, varietyOn] = await Promise.all([
+  const [screening, settings, varietyOn, wheelOn, theme] = await Promise.all([
     activeScreening(db, access.groupId),
     getSettings(db, actorOf(access)),
     isFeatureEnabled(db, access.groupId, "VARIETY"),
+    isFeatureEnabled(db, access.groupId, "GENRE_WHEEL"),
+    loadActiveTheme(db, access.groupId),
   ]);
   return (
     <>
@@ -108,6 +111,8 @@ export default async function AdminScreeningPage() {
                 <h3 className="mb-3 font-medium">Estrazione</h3>
                 <DrawPanel
                   offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
+                  offerGenreWheel={wheelOn}
+                  themeIsGenre={theme?.genres !== undefined}
                 />
               </section>
             )}

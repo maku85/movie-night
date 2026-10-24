@@ -1,4 +1,11 @@
-export const FEATURES = ["ATTENDANCE", "RATINGS", "STATS", "THEME", "VARIETY"] as const;
+export const FEATURES = [
+  "ATTENDANCE",
+  "RATINGS",
+  "STATS",
+  "THEME",
+  "VARIETY",
+  "GENRE_WHEEL",
+] as const;
 
 export type Feature = (typeof FEATURES)[number];
 
@@ -37,7 +44,13 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
   VARIETY: {
     label: "Anti-ripetizione dei generi",
     description:
-      "L’estrazione rende meno probabili i film dei generi visti nelle ultime serate. Nessun film viene escluso; non vale con l’estrazione uniforme.",
+      "L’estrazione rende meno probabili i film dei generi visti nelle ultime serate. Nessun film viene escluso; non vale con l’estrazione uniforme né con la ruota dei generi.",
+    requires: [],
+  },
+  GENRE_WHEEL: {
+    label: "Ruota dei generi",
+    description:
+      "Nel pannello di estrazione l’admin può far girare prima i generi, poi i film del genere uscito. Ogni genere ha la stessa probabilità, quindi un genere raro in lista ha molte più possibilità di uno comune. Non vale con un tema di genere né con l’anti-ripetizione.",
     requires: [],
   },
 };

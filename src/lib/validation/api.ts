@@ -30,6 +30,8 @@ export const drawSchema = z.object({
   scheduledFor: scheduledFor.optional(),
   /** Anti-repetition of genres; left out, it follows the group's settings. */
   avoidRepeats: z.boolean().optional(),
+  /** Genre wheel instead of a plain draw; left out, a plain draw. */
+  genreWheel: z.boolean().optional(),
 });
 
 export const chooseSchema = z.object({

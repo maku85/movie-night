@@ -58,6 +58,7 @@ export const featureConfigSchemas = {
   STATS: z.strictObject({}),
   THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
   VARIETY: varietyConfigSchema,
+  GENRE_WHEEL: z.strictObject({}),
 } satisfies Record<Feature, z.ZodType>;
 
 export const featureParamSchema = z.enum(FEATURES);

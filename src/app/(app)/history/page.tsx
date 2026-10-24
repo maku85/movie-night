@@ -159,6 +159,9 @@ function HistoryEntry({
             </StatusBadge>
           )}
           {item.theme ? <ThemeTag theme={item.theme} /> : null}
+          {item.wheelNote ? (
+            <p className="text-muted-foreground text-meta">{item.wheelNote}</p>
+          ) : null}
           {item.varietyNote ? (
             <p className="text-muted-foreground text-meta">{item.varietyNote}</p>
           ) : null}

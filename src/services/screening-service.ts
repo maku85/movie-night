@@ -12,6 +12,7 @@ import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { varietyNote } from "@/lib/selection/variety";
+import { wheelNote } from "@/lib/selection/wheel";
 import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
@@ -28,6 +29,7 @@ import {
 import { clearThemeOfWatchedScreening, loadScreeningThemes } from "./theme-service";
 import { loadScreeningVariety, type VarietyPayload } from "./variety-service";
 import type { Proposer } from "./watchlist-service";
+import { loadScreeningWheels, type WheelPayload } from "./wheel-service";
 
 type Options = { now?: Date };
 
@@ -364,7 +366,13 @@ export type HistoryItem = {
   theme: Theme | null;
   /** How the anti-repetition changed this movie's odds, when it did. */
   varietyNote: string | null;
+  /** Which genre the genre wheel landed on, when it was used. */
+  wheelNote: string | null;
 };
+
+function wheelNoteOf(wheel: WheelPayload | undefined): string | null {
+  return wheel ? wheelNote(wheel) : null;
+}
 
 function varietyOf(variety: VarietyPayload | undefined, movieId: string): string | null {
   return variety ? varietyNote(variety, movieId) : null;
@@ -416,6 +424,10 @@ export async function listScreeningHistory(
     db,
     rows.map((row) => row.screening.id),
   );
+  const wheels = await loadScreeningWheels(
+    db,
+    rows.map((row) => row.screening.id),
+  );
   return {
     items: rows.flatMap((row): HistoryItem[] =>
       row.screening.watchedAt
@@ -437,6 +449,7 @@ export async function listScreeningHistory(
               proposers: snapshots.get(row.screening.id) ?? [],
               theme: themes.get(row.screening.id) ?? null,
               varietyNote: varietyOf(varieties.get(row.screening.id), row.screening.movieId),
+              wheelNote: wheelNoteOf(wheels.get(row.screening.id)),
             },
           ]
         : [],

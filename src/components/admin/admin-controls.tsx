@@ -419,11 +419,13 @@ export function AdminSwitch({
   label,
   hint,
   defaultChecked,
+  disabled = false,
 }: {
   name: string;
   label: string;
   hint?: string;
   defaultChecked: boolean;
+  disabled?: boolean;
 }) {
   const { control } = useFormContext<FieldValues>();
   // Several switches can share a field name on one page, so the ids cannot come from it.
@@ -449,6 +451,7 @@ export function AdminSwitch({
             checked={Boolean(field.value)}
             onCheckedChange={field.onChange}
             onBlur={field.onBlur}
+            disabled={disabled}
             aria-labelledby={`${uid}-label`}
             aria-describedby={hint ? `${uid}-hint` : undefined}
           />
