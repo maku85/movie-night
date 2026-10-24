@@ -59,6 +59,12 @@ async function insertProfile(db: Database, user: AuthUser, username: string | nu
  * predates usernames), which the database refuses and the sign-up check can miss only in a race.
  */
 export async function ensureProfile(db: Database, user: AuthUser): Promise<Profile> {
+  // Read first: the profile exists on every request but the first, and a write attempt costs a
+  // round trip each time.
+  const existing = await findProfile(db, user);
+  if (existing) {
+    return existing;
+  }
   try {
     await insertProfile(db, user, usernameFromEmail(user.email));
   } catch (error) {
@@ -67,6 +73,11 @@ export async function ensureProfile(db: Database, user: AuthUser): Promise<Profi
     }
     throw error;
   }
+  // A concurrent first request can win the insert; the conflict is ignored and this reads its row.
+  return (await findProfile(db, user)) as Profile;
+}
+
+async function findProfile(db: Database, user: AuthUser): Promise<Profile | undefined> {
   const [profile] = await db
     .select()
     .from(profiles)
@@ -90,7 +101,7 @@ export async function resolveAccess(db: Database, user: AuthUser): Promise<Acces
     // Sign-up already refuses taken names, so this is a lost race. The account still opens
     // instead of failing every page, just without a username of its own.
     await insertProfile(db, user, null);
-    [profile] = await db.select().from(profiles).where(eq(profiles.authUserId, user.authUserId));
+    profile = (await findProfile(db, user)) as Profile;
   }
 
   const [group] = await db.select({ id: groups.id, name: groups.name }).from(groups).limit(1);
