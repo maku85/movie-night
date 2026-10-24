@@ -9,7 +9,7 @@ const run = (command: string) => `node tests/local/with-env.mjs ${command}`;
 export default defineConfig({
   testDir: "tests/e2e-session",
   globalSetup: "./tests/e2e-session/global-setup.ts",
-  // One worker, files in name order: the last file changes the data and puts it back.
+  // One worker, files in name order: the files that change the data put the "full" scenario back.
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

@@ -7,8 +7,9 @@ export const PASSWORD = "password-locale";
 export const authFile = (username: string) => `tests/local/.auth/${username}.json`;
 
 /** Wipes the local database and loads a scenario, like `pnpm local:seed`. */
-export function reseed(scenario: "empty" | "group" | "full" | "theme" | "wheel") {
-  execSync(`node tests/local/with-env.mjs tsx tests/local/seed.ts --scenario=${scenario}`, {
+export function reseed(scenario: "empty" | "group" | "full" | "theme" | "wheel", now?: Date) {
+  const at = now ? ` --now=${now.toISOString()}` : "";
+  execSync(`node tests/local/with-env.mjs tsx tests/local/seed.ts --scenario=${scenario}${at}`, {
     stdio: "inherit",
   });
 }

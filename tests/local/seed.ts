@@ -145,6 +145,36 @@ async function withStableIds<T>(db: Db, run: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * The seed passes its own times to the services, so it can write a history the app never would:
+ * a screening postponed before it was drawn, or a check dated after `now`. Fails the run if so.
+ */
+async function assertConsistent(db: Db, now: Date) {
+  const outOfOrder = await db.execute(sql`
+    SELECT screening_id, event_type FROM (
+      SELECT screening_id, event_type, previous_status,
+        lag(new_status) OVER (PARTITION BY screening_id ORDER BY created_at) AS status_before
+      FROM screening_events
+    ) events
+    WHERE previous_status IS DISTINCT FROM status_before
+  `);
+  const future = await db.execute(sql`
+    SELECT 'screening_events' AS name FROM screening_events WHERE created_at > ${now.toISOString()}
+    UNION ALL
+    SELECT 'movie_availability_checks' FROM movie_availability_checks
+    WHERE checked_at > ${now.toISOString()}
+  `);
+  const problems = [
+    ...outOfOrder.rows.map(
+      (row) => `${row.event_type} out of order on screening ${row.screening_id}`,
+    ),
+    ...new Set(future.rows.map((row) => `${row.name} dated after ${now.toISOString()}`)),
+  ];
+  if (problems.length > 0) {
+    throw new Error(`The seed wrote an impossible history:\n  ${problems.join("\n  ")}`);
+  }
+}
+
 type DatasetFilm = { id: number; releaseDate: string; providerIds: number[] };
 
 /** Films on the group's services, in a stable order, read from the recorded dataset. */
@@ -203,6 +233,7 @@ async function main() {
     }
     await wipeDatabase(db);
     await withStableIds(db, () => seed(db, options, tmdbBase));
+    await assertConsistent(db, options.now);
     console.log(
       `Seeded scenario "${options.scenario}" (reference time ${options.now.toISOString()})`,
     );

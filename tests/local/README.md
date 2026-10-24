@@ -77,8 +77,9 @@ the token in `.env.local`. It is rarely needed: the dataset is committed.
 
 `pnpm test:e2e:session` (Docker needed) builds the app into `.next-local`, starts it on port 3101,
 loads the `full` scenario, signs in through the login form and runs `tests/e2e-session/`: axe and
-overflow checks on every page at 360 px and on desktop, the bugs of the analysis, and the whole
-life of an evening (invitation, proposals, choice, postponing, watched, vote, exclusion). It
+overflow checks on every page at 360 px and on desktop, the bugs of the analysis, the whole
+life of an evening (invitation, proposals, choice, postponing, watched, vote, exclusion), and a
+TMDB outage (films shown as unverifiable, no draw). It
 reseeds the database, so run it when you do not need the data you have.
 `REUSE_SERVER=1` skips the build when a server is already up on 3101.
 
