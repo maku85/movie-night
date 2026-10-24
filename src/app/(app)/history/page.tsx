@@ -162,6 +162,9 @@ function HistoryEntry({
           {item.wheelNote ? (
             <p className="text-muted-foreground text-meta">{item.wheelNote}</p>
           ) : null}
+          {item.memberDrawNote ? (
+            <p className="text-muted-foreground text-meta">{item.memberDrawNote}</p>
+          ) : null}
           {item.varietyNote ? (
             <p className="text-muted-foreground text-meta">{item.varietyNote}</p>
           ) : null}

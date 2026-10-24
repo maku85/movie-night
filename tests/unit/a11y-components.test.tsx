@@ -687,6 +687,7 @@ describe("motion (D4)", () => {
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats offerGenreWheel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerGenreWheel themeIsGenre />)).toEqual([]);
+    expect(await violationsOf(<DrawPanel offerGenreWheel offerMemberDraw />)).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

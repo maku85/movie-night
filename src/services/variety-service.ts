@@ -48,18 +48,18 @@ export async function loadRecentGenres(
 
 /**
  * The refusals that depend on the request, not on the data: asking for anti-repetition with the
- * uniform method, with the genre wheel, or with the feature off. Without a request it applies when it can.
+ * uniform method, with the genre wheel or the member draw, or with the feature off. Without a request it applies when it can.
  */
 export function shouldAvoidRepeats(
   requested: boolean | undefined,
   method: "WEIGHTED" | "UNIFORM",
   config: VarietyConfig | null,
-  genreWheel = false,
+  otherMechanism = false,
 ): boolean {
-  if (requested === true && genreWheel) {
+  if (requested === true && otherMechanism) {
     throw new DomainError(
       "VALIDATION_ERROR",
-      "Anti-repetition is not available with the genre wheel",
+      "Anti-repetition is not available with the genre wheel or the member draw",
     );
   }
   if (requested === true && method === "UNIFORM") {
@@ -73,7 +73,7 @@ export function shouldAvoidRepeats(
       feature: "VARIETY",
     });
   }
-  return requested !== false && config !== null && method === "WEIGHTED" && !genreWheel;
+  return requested !== false && config !== null && method === "WEIGHTED" && !otherMechanism;
 }
 
 const varietyPayloadSchema = z.object({

@@ -5,6 +5,7 @@ export const FEATURES = [
   "THEME",
   "VARIETY",
   "GENRE_WHEEL",
+  "MEMBER_DRAW",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -51,6 +52,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     label: "Ruota dei generi",
     description:
       "Nel pannello di estrazione l’admin può far girare prima i generi, poi i film del genere uscito. Ogni genere ha la stessa probabilità, quindi un genere raro in lista ha molte più possibilità di uno comune. Non vale con un tema di genere né con l’anti-ripetizione.",
+    requires: [],
+  },
+  MEMBER_DRAW: {
+    label: "Estrazione di un partecipante",
+    description:
+      "Nel pannello di estrazione l’admin può estrarre prima una persona, poi un film tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con la ruota dei generi né con l’anti-ripetizione.",
     requires: [],
   },
 };

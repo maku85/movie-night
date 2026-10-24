@@ -4,6 +4,7 @@ import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
+import { buildMemberDraw, memberDrawMovieIds, nextLap } from "@/lib/selection/member-draw";
 import {
   buildCandidatePool,
   pickUniform,
@@ -21,6 +22,7 @@ import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
 import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
 import { type GroupContext, loadGroupContext } from "./group-context-service";
+import { loadMemberLap, type MemberDrawPayload, shouldUseMemberDraw } from "./member-draw-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
 import {
   activeConflict,
@@ -50,6 +52,8 @@ export type SelectionOutcome =
       reel?: { tmdbId: number; posterPath: string }[];
       /** The genre the wheel landed on; set by `drawMovie` when the genre wheel was used. */
       genre?: string;
+      /** The member the draw landed on; set by `drawMovie` when the member draw was used. */
+      member?: string;
     }
   | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES" | "NO_GENRES_FOR_WHEEL"; runId: string }
   | {
@@ -86,6 +90,8 @@ type NewScreening = {
   variety: VarietyPayload | null;
   /** The genre wheel's result; null when the wheel was not used and for a choice by hand. */
   wheel: WheelPayload | null;
+  /** The member draw's result; null when it was not used and for a choice by hand. */
+  memberDraw: MemberDrawPayload | null;
   now: Date;
 };
 
@@ -141,6 +147,7 @@ async function recordSelection(
       theme: input.theme,
       variety: input.variety,
       wheel: input.wheel,
+      memberDraw: input.memberDraw,
     },
     createdAt: now,
   });
@@ -171,7 +178,12 @@ export async function drawMovie(
   db: Database,
   client: TmdbClient,
   actor: Actor,
-  input: { scheduledFor?: Date; avoidRepeats?: boolean; genreWheel?: boolean } = {},
+  input: {
+    scheduledFor?: Date;
+    avoidRepeats?: boolean;
+    genreWheel?: boolean;
+    memberDraw?: boolean;
+  } = {},
   { now = new Date(), randomInt = secureRandomInt }: Deps = {},
 ): Promise<SelectionOutcome> {
   await assertAdmin(db, actor);
@@ -184,7 +196,13 @@ export async function drawMovie(
   if (before.selectionMethod === "ADMIN_CHOICE") {
     throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
   }
-  if (input.avoidRepeats === true && input.genreWheel === true) {
+  if (input.genreWheel === true && input.memberDraw === true) {
+    throw new DomainError(
+      "VALIDATION_ERROR",
+      "The member draw is not available with the genre wheel",
+    );
+  }
+  if (input.avoidRepeats === true && (input.genreWheel === true || input.memberDraw === true)) {
     shouldAvoidRepeats(true, before.selectionMethod, null, true);
   }
   if (input.avoidRepeats === true && before.selectionMethod === "UNIFORM") {
@@ -238,7 +256,13 @@ export async function drawMovie(
     // Read after the lock, like the theme: turning the feature off cannot slip in between.
     const varietyConfig = await loadVarietyConfig(tx, actor.groupId);
     const useWheel = await shouldUseWheel(tx, actor.groupId, input.genreWheel, theme);
-    const avoidRepeats = shouldAvoidRepeats(input.avoidRepeats, method, varietyConfig, useWheel);
+    const useMemberDraw = await shouldUseMemberDraw(tx, actor.groupId, input.memberDraw, useWheel);
+    const avoidRepeats = shouldAvoidRepeats(
+      input.avoidRepeats,
+      method,
+      varietyConfig,
+      useWheel || useMemberDraw,
+    );
     let pool = themedPool;
     let variety: VarietyPayload | null = null;
     if (avoidRepeats && varietyConfig && themedPool.length > 0) {
@@ -320,9 +344,25 @@ export async function drawMovie(
         .returning({ id: selectionRuns.id });
       return { kind: "NO_WHEEL_GENRES" as const, runId: run.id };
     }
+    // The round is read under the same lock, so two draws cannot both advance it from the same state.
+    const lap = useMemberDraw ? await loadMemberLap(tx, actor.groupId) : [];
+    const memberDraw = useMemberDraw
+      ? buildMemberDraw(
+          pool.map((entry) => ({
+            ...entry,
+            proposers: (proposers.get(entry.movieId) ?? []).map((p) => ({
+              id: p.profileId,
+              name: p.displayName,
+            })),
+          })),
+          lap,
+        )
+      : null;
     const cell = wheel ? pickWinner(wheel.cells, randomInt) : null;
+    const memberCell = memberDraw ? pickWinner(memberDraw.cells, randomInt) : null;
     const drawn =
       cell ??
+      memberCell ??
       (method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt));
     const movie = proposed.find((m) => m.id === drawn.movieId);
     if (!movie) {
@@ -339,7 +379,24 @@ export async function drawMovie(
             genres: wheel.genres,
           }
         : null;
-    const drawnIds = wheel ? wheelMovieIds(wheel) : pool.map((entry) => entry.movieId);
+    const memberPayload: MemberDrawPayload | null =
+      memberDraw && memberCell
+        ? {
+            member: {
+              id: memberCell.memberId,
+              name: memberDraw.members.find((m) => m.id === memberCell.memberId)?.name ?? "",
+            },
+            movies: memberDraw.members.find((m) => m.id === memberCell.memberId)?.movies ?? 0,
+            round: memberDraw.members,
+            restarted: memberDraw.restarted,
+            lap: nextLap(lap, memberDraw, memberCell.memberId),
+          }
+        : null;
+    const drawnIds = wheel
+      ? wheelMovieIds(wheel)
+      : memberDraw
+        ? memberDrawMovieIds(memberDraw)
+        : pool.map((entry) => entry.movieId);
     // The pool is already in memory: no extra query. Fixed order, so the reel is repeatable.
     const reel = drawnIds
       .flatMap((movieId) => {
@@ -353,6 +410,7 @@ export async function drawMovie(
       kind: "SELECTED" as const,
       reel,
       genre: wheelPayload?.genre.name,
+      member: memberPayload?.member.name,
       selection: await recordSelection(tx, {
         actor,
         movie,
@@ -362,17 +420,22 @@ export async function drawMovie(
         proposers: proposers.get(movie.id) ?? [],
         weight: drawn.weight,
         poolSize: drawnIds.length,
-        totalWeight: wheel ? wheel.totalTickets : totalWeight(pool),
+        totalWeight: wheel
+          ? wheel.totalTickets
+          : memberDraw
+            ? memberDraw.totalTickets
+            : totalWeight(pool),
         theme,
         variety,
         wheel: wheelPayload,
+        memberDraw: memberPayload,
         now,
       }),
     };
   });
 
   if (result.kind === "SELECTED") {
-    return { ...result.selection, reel: result.reel, genre: result.genre };
+    return { ...result.selection, reel: result.reel, genre: result.genre, member: result.member };
   }
   if (result.kind === "NO_WHEEL_GENRES") {
     return { outcome: "SKIPPED", reason: "NO_GENRES_FOR_WHEEL", runId: result.runId };
@@ -448,6 +511,7 @@ export async function chooseMovie(
       theme: null,
       variety: null,
       wheel: null,
+      memberDraw: null,
       now,
     });
   });

@@ -32,6 +32,8 @@ export const drawSchema = z.object({
   avoidRepeats: z.boolean().optional(),
   /** Genre wheel instead of a plain draw; left out, a plain draw. */
   genreWheel: z.boolean().optional(),
+  /** Draw a member first, then one of their movies; left out, a plain draw. */
+  memberDraw: z.boolean().optional(),
 });
 
 export const chooseSchema = z.object({

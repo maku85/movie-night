@@ -13,6 +13,7 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
     outcome: z.literal("SELECTED"),
     screening: z.object({ tmdbId: z.number(), title: z.string() }),
     genre: z.string().optional(),
+    member: z.string().optional(),
     reel: z.array(z.object({ tmdbId: z.number(), posterPath: z.string() })).default([]),
   }),
   z.object({
@@ -31,10 +32,12 @@ type Stage = { title: string; winnerPath: string | null; decoys: string[] };
 export function DrawPanel({
   offerAvoidRepeats = false,
   offerGenreWheel = false,
+  offerMemberDraw = false,
   themeIsGenre = false,
 }: {
   offerAvoidRepeats?: boolean;
   offerGenreWheel?: boolean;
+  offerMemberDraw?: boolean;
   /** The announced theme already names a genre, so the wheel has nothing left to decide. */
   themeIsGenre?: boolean;
 }) {
@@ -54,7 +57,7 @@ export function DrawPanel({
       }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
-    const { screening, reel, genre } = parsed.data;
+    const { screening, reel, genre, member } = parsed.data;
     const { tmdbId, title } = screening;
     const winnerPath = reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null;
     const decoys = reel
@@ -65,6 +68,9 @@ export function DrawPanel({
       done.current = resolve;
       setStage({ title, winnerPath, decoys });
     });
+    if (member) {
+      return `Estrazione del partecipante: è uscito «${member}»`;
+    }
     return genre ? `Ruota dei generi: è uscito «${genre}»` : undefined;
   }
 
@@ -88,6 +94,7 @@ export function DrawPanel({
           <DrawOptions
             offerAvoidRepeats={offerAvoidRepeats}
             offerGenreWheel={offerGenreWheel}
+            offerMemberDraw={offerMemberDraw}
             themeIsGenre={themeIsGenre}
           />
           <AdminInput name="scheduledFor" label="Data e ora (facoltative)" type="datetime-local" />
@@ -98,25 +105,30 @@ export function DrawPanel({
 }
 
 /**
- * The options of one draw. The genre wheel and the anti-repetition cannot be combined: turning
- * the wheel on switches the anti-repetition off and locks it, and the server refuses both anyway.
+ * The options of one draw. The genre wheel, the member draw and the anti-repetition are three
+ * ways of drawing that exclude each other: turning one on switches the others off and locks
+ * them, and the server refuses the combinations anyway.
  */
 function DrawOptions({
   offerAvoidRepeats,
   offerGenreWheel,
+  offerMemberDraw,
   themeIsGenre,
 }: {
   offerAvoidRepeats: boolean;
   offerGenreWheel: boolean;
+  offerMemberDraw: boolean;
   themeIsGenre: boolean;
 }) {
   const { control, setValue } = useFormContext();
   const wheel = Boolean(useWatch({ control, name: "genreWheel" }));
+  const member = Boolean(useWatch({ control, name: "memberDraw" }));
+  const other = wheel || member;
   useEffect(() => {
     if (offerAvoidRepeats) {
-      setValue("avoidRepeats", !wheel);
+      setValue("avoidRepeats", !other);
     }
-  }, [wheel, offerAvoidRepeats, setValue]);
+  }, [other, offerAvoidRepeats, setValue]);
 
   return (
     <>
@@ -130,7 +142,20 @@ function DrawOptions({
               : "Prima esce un genere, poi un film di quel genere. Ogni genere ha la stessa probabilità."
           }
           defaultChecked={false}
-          disabled={themeIsGenre}
+          disabled={themeIsGenre || member}
+        />
+      ) : null}
+      {offerMemberDraw ? (
+        <AdminSwitch
+          name="memberDraw"
+          label="Estrazione di un partecipante"
+          hint={
+            wheel
+              ? "Non disponibile con la ruota dei generi."
+              : "Prima esce una persona, poi uno dei film che ha proposto. Chi è già uscito aspetta che escano gli altri."
+          }
+          defaultChecked={false}
+          disabled={wheel}
         />
       ) : null}
       {offerAvoidRepeats ? (
@@ -138,12 +163,12 @@ function DrawOptions({
           name="avoidRepeats"
           label="Evita i generi delle ultime serate"
           hint={
-            wheel
-              ? "Non disponibile con la ruota dei generi."
+            other
+              ? "Non disponibile con la ruota dei generi o l’estrazione di un partecipante."
               : "I film di altri generi diventano più probabili. Nessun film viene escluso."
           }
           defaultChecked
-          disabled={wheel}
+          disabled={other}
         />
       ) : null}
     </>

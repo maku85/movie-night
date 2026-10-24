@@ -20,11 +20,12 @@ export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
 export default async function AdminScreeningPage() {
   const access = await requireAdmin();
   const db = getDb();
-  const [screening, settings, varietyOn, wheelOn, theme] = await Promise.all([
+  const [screening, settings, varietyOn, wheelOn, memberDrawOn, theme] = await Promise.all([
     activeScreening(db, access.groupId),
     getSettings(db, actorOf(access)),
     isFeatureEnabled(db, access.groupId, "VARIETY"),
     isFeatureEnabled(db, access.groupId, "GENRE_WHEEL"),
+    isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
     loadActiveTheme(db, access.groupId),
   ]);
   return (
@@ -112,6 +113,7 @@ export default async function AdminScreeningPage() {
                 <DrawPanel
                   offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
                   offerGenreWheel={wheelOn}
+                  offerMemberDraw={memberDrawOn}
                   themeIsGenre={theme?.genres !== undefined}
                 />
               </section>

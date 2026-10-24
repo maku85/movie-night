@@ -1,0 +1,1 @@
+ALTER TYPE "public"."group_feature" ADD VALUE 'MEMBER_DRAW';
