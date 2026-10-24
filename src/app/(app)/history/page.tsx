@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { PageNav } from "@/components/movies/pagination";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,6 +13,8 @@ import { actorOf, requireMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatMonth, proposersLabel, releaseYear, ticketParts } from "@/lib/format";
 import { historyQuerySchema } from "@/lib/validation/api";
+import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
+import { getFeatureStates } from "@/services/feature-service";
 import { type HistoryItem, listScreeningHistory } from "@/services/screening-service";
 
 export const metadata: Metadata = { title: "Storico" };
@@ -34,11 +37,17 @@ function groupByMonth(items: readonly HistoryItem[]) {
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {
   const access = await requireMember();
   const parsed = historyQuerySchema.safeParse(await searchParams);
-  const history = await listScreeningHistory(
-    getDb(),
-    actorOf(access),
-    parsed.success ? parsed.data : {},
-  );
+  const db = getDb();
+  const actor = actorOf(access);
+  const history = await listScreeningHistory(db, actor, parsed.success ? parsed.data : {});
+  const features = await getFeatureStates(db, actor);
+  const attendance = features.ATTENDANCE.enabled
+    ? await getAttendance(
+        db,
+        actor,
+        history.items.map((item) => item.screeningId),
+      )
+    : new Map<string, ScreeningAttendance>();
   return (
     <>
       <PageHeader title="Storico" description="I film che avete già visto insieme." />
@@ -63,6 +72,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
                     key={item.screeningId}
                     item={item}
                     viewerProfileId={access.profile.id}
+                    attendance={attendance.get(item.screeningId) ?? null}
                   />
                 ))}
               </ol>
@@ -82,7 +92,15 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   );
 }
 
-function HistoryEntry({ item, viewerProfileId }: { item: HistoryItem; viewerProfileId: string }) {
+function HistoryEntry({
+  item,
+  viewerProfileId,
+  attendance,
+}: {
+  item: HistoryItem;
+  viewerProfileId: string;
+  attendance: ScreeningAttendance | null;
+}) {
   const date = ticketParts(item.watchedAt);
   const year = releaseYear(item.movie.releaseDate);
   const proposedBy = proposersLabel(item.proposers, viewerProfileId);
@@ -123,6 +141,11 @@ function HistoryEntry({ item, viewerProfileId }: { item: HistoryItem; viewerProf
             </div>
           ) : null}
         </div>
+        {attendance ? (
+          <div className="col-span-2">
+            <AttendancePanel attendance={attendance} watched headingLevel={4} />
+          </div>
+        ) : null}
       </div>
     </li>
   );

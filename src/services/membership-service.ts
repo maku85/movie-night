@@ -1,10 +1,11 @@
-import { and, asc, count, eq } from "drizzle-orm";
-import { memberships, profiles } from "@/lib/db/schema";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { memberships, profiles, screeningAttendance, screenings } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
+import { ACTIVE_STATUSES } from "./screening-queries";
 
 export type MemberSummary = {
   membershipId: string;
@@ -79,8 +80,8 @@ export async function changeMemberRole(
 }
 
 /**
- * Removes a member; the proposals go with the membership (database cascade). The last
- * administrator can never be removed.
+ * Removes a member; the proposals go with the membership (database cascade) and so does the
+ * answer for the active screening. The last administrator can never be removed.
  */
 export async function removeMember(
   db: Database,
@@ -95,6 +96,25 @@ export async function removeMember(
       throw new DomainError("LAST_ADMIN", "The last administrator cannot be removed");
     }
     await tx.delete(memberships).where(eq(memberships.id, target.id));
+    // Someone who has left must not count among those coming. Answers on watched screenings stay:
+    // they are history.
+    await tx.delete(screeningAttendance).where(
+      and(
+        eq(screeningAttendance.profileId, target.profileId),
+        inArray(
+          screeningAttendance.screeningId,
+          tx
+            .select({ id: screenings.id })
+            .from(screenings)
+            .where(
+              and(
+                eq(screenings.groupId, actor.groupId),
+                inArray(screenings.status, ACTIVE_STATUSES),
+              ),
+            ),
+        ),
+      ),
+    );
     await recordAudit(tx, {
       groupId: actor.groupId,
       actorProfileId: actor.profileId,

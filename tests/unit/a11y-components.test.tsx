@@ -9,6 +9,7 @@ vi.mock("@/app/(app)/watchlist/actions", () => ({
   removeFromWatchlistAction: vi.fn(),
 }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
+vi.mock("@/app/(app)/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
 const pathname = vi.hoisted(() => ({ current: "/catalog" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }),
@@ -44,6 +45,7 @@ import {
   LoadingShell,
   MovieHeroSkeleton,
 } from "@/components/layout/page-skeletons";
+import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { CatalogViewToggle } from "@/components/movies/catalog-view";
@@ -487,6 +489,38 @@ describe("page designs (D3)", () => {
     );
     expect(icon).toContain('aria-label="Nella mia lista"');
     expect(icon).toContain('aria-pressed="true"');
+  });
+
+  it("the attendance panel names its buttons, says which is chosen and lists the answers", async () => {
+    const attendance = {
+      screeningId: "s1",
+      responses: [
+        { profileId: "a", displayName: "Anna", status: "YES" as const },
+        { profileId: "b", displayName: "Marco", status: "MAYBE" as const },
+      ],
+      pending: [{ profileId: "c", displayName: "Luca" }],
+      mine: "YES" as const,
+    };
+    const page = (
+      <>
+        <h2>Serata</h2>
+        <AttendancePanel attendance={attendance} />
+        <AttendancePanel attendance={{ ...attendance, screeningId: "s2", pending: [] }} watched />
+        <AttendancePanel
+          attendance={{ screeningId: "s3", responses: [], pending: [], mine: null }}
+          headingLevel={3}
+        />
+      </>
+    );
+    expect(await violationsOf(page)).toEqual([]);
+    const markup = renderToStaticMarkup(<AttendancePanel attendance={attendance} />);
+    expect(markup).toContain("Ci sarai?");
+    expect(markup).toContain("Ci sono (1)");
+    expect(markup).toContain("Senza risposta:");
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>Ci sono</);
+    const watched = renderToStaticMarkup(<AttendancePanel attendance={attendance} watched />);
+    expect(watched).not.toContain("Forse");
+    expect(watched).toContain("Non c’ero");
   });
 
   it("the segmented control marks the current view", async () => {

@@ -43,6 +43,13 @@
       "when": 1792857543997,
       "tag": "0005_group_features",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792857713480,
+      "tag": "0006_screening_attendance",
+      "breakpoints": true
     }
   ]
 }

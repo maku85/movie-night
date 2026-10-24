@@ -21,3 +21,5 @@ export const selectionRunStatus = pgEnum("selection_run_status", [
 ]);
 
 export const groupFeature = pgEnum("group_feature", ["ATTENDANCE", "RATINGS"]);
+
+export const attendanceStatus = pgEnum("attendance_status", ["YES", "NO", "MAYBE"]);

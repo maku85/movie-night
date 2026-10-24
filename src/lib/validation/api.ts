@@ -76,3 +76,5 @@ export const auditQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(30),
 });
+
+export const attendanceSchema = z.object({ status: z.enum(["YES", "NO", "MAYBE"]) });

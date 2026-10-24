@@ -1,0 +1,71 @@
+"use client";
+
+import { useOptimistic, useTransition } from "react";
+import { toast } from "sonner";
+import { setAttendanceAction } from "@/app/(app)/attendance/actions";
+import { Button } from "@/components/ui/button";
+import type { AttendanceStatus } from "@/services/attendance-service";
+
+const UPCOMING: readonly [AttendanceStatus, string][] = [
+  ["YES", "Ci sono"],
+  ["MAYBE", "Forse"],
+  ["NO", "Non ci sono"],
+];
+
+const WATCHED: readonly [AttendanceStatus, string][] = [
+  ["YES", "C’ero"],
+  ["NO", "Non c’ero"],
+];
+
+/**
+ * The signed-in member's own answer as a group of toggle buttons. The choice shows at once and
+ * goes back, with a toast, if the server refuses. After the screening the answer is who actually
+ * came, so "forse" is gone.
+ */
+export function AttendanceButtons({
+  screeningId,
+  mine,
+  watched,
+  legend,
+}: {
+  screeningId: string;
+  mine: AttendanceStatus | null;
+  watched: boolean;
+  legend: string;
+}) {
+  const [current, setCurrent] = useOptimistic(mine);
+  const [pending, startTransition] = useTransition();
+
+  function choose(status: AttendanceStatus) {
+    if (pending || status === current) {
+      return;
+    }
+    startTransition(async () => {
+      setCurrent(status);
+      const result = await setAttendanceAction(screeningId, status);
+      if (result?.error) {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(watched ? WATCHED : UPCOMING).map(([status, label]) => (
+          <Button
+            key={status}
+            type="button"
+            variant={current === status ? "default" : "outline"}
+            aria-pressed={current === status}
+            className="whitespace-normal"
+            onClick={() => choose(status)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

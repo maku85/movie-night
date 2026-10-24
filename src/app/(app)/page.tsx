@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
@@ -15,11 +16,20 @@ import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
 import { mainProviderId, screeningShareText } from "@/lib/share";
 import { getTmdbClient } from "@/lib/tmdb/server";
+import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
+import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
 
 export default async function HomePage() {
   const access = await requireMember();
-  const home = await getHomeScreening(getDb(), getTmdbClient(), actorOf(access));
+  const db = getDb();
+  const actor = actorOf(access);
+  const home = await getHomeScreening(db, getTmdbClient(), actor);
+  const features = await getFeatureStates(db, actor);
+  const attendance =
+    home && features.ATTENDANCE.enabled
+      ? ((await getAttendance(db, actor, [home.screening.id])).get(home.screening.id) ?? null)
+      : null;
   const isAdmin = access.role === "ADMIN";
   return (
     <>
@@ -47,7 +57,12 @@ export default async function HomePage() {
           </EmptyState>
         </div>
       ) : (
-        <ScreeningMovie home={home} viewerProfileId={access.profile.id} isAdmin={isAdmin} />
+        <ScreeningMovie
+          home={home}
+          attendance={attendance}
+          viewerProfileId={access.profile.id}
+          isAdmin={isAdmin}
+        />
       )}
     </>
   );
@@ -57,10 +72,12 @@ const POSTER_URL = "/api/screenings/current/poster";
 
 function ScreeningMovie({
   home,
+  attendance,
   viewerProfileId,
   isAdmin,
 }: {
   home: NonNullable<Awaited<ReturnType<typeof getHomeScreening>>>;
+  attendance: ScreeningAttendance | null;
   viewerProfileId: string;
   isAdmin: boolean;
 }) {
@@ -119,6 +136,7 @@ function ScreeningMovie({
             </p>
           )}
         </section>
+        {attendance ? <AttendancePanel attendance={attendance} /> : null}
         {proposedBy ? (
           <div className="flex items-center gap-2">
             <span className="flex -space-x-1.5">

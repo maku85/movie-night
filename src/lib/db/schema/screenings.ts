@@ -1,8 +1,14 @@
 import { sql } from "drizzle-orm";
-import { check, index, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, jsonb, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { movies } from "./catalog";
 import { createdAt, emptyJson, id, timestamptz, updatedAt } from "./columns";
-import { screeningStatus, selectionMethod, selectionRunStatus, selectionSource } from "./enums";
+import {
+  attendanceStatus,
+  screeningStatus,
+  selectionMethod,
+  selectionRunStatus,
+  selectionSource,
+} from "./enums";
 import { groups, profiles } from "./identity";
 
 export const screenings = pgTable(
@@ -77,4 +83,24 @@ export const selectionRuns = pgTable(
     finishedAt: timestamptz("finished_at"),
   },
   (t) => [index("selection_runs_group_created_idx").on(t.groupId, t.createdAt)],
+);
+
+/**
+ * Who says they will come, and after the screening who actually came. The profile is the key, not
+ * the membership: answers on a watched screening outlive a member who is removed.
+ */
+export const screeningAttendance = pgTable(
+  "screening_attendance",
+  {
+    id: id(),
+    screeningId: uuid("screening_id")
+      .notNull()
+      .references(() => screenings.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: attendanceStatus("status").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("screening_attendance_unique").on(t.screeningId, t.profileId)],
 );

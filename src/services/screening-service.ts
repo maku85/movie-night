@@ -1,7 +1,13 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AuditAction } from "@/lib/audit-actions";
-import { movies, profiles, screeningEvents, screenings } from "@/lib/db/schema";
+import {
+  movies,
+  profiles,
+  screeningAttendance,
+  screeningEvents,
+  screenings,
+} from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
@@ -87,13 +93,28 @@ async function transition(
       throw invalid();
     }
 
+    // The answers were for the old date; they are cleared whether or not the feature is on, so
+    // that switching it on later does not bring back stale ones.
+    const eventPayload =
+      action === "POSTPONE"
+        ? {
+            ...change.eventPayload,
+            clearedAttendance: (
+              await tx
+                .delete(screeningAttendance)
+                .where(eq(screeningAttendance.screeningId, screeningId))
+                .returning({ id: screeningAttendance.id })
+            ).length,
+          }
+        : change.eventPayload;
+
     await tx.insert(screeningEvents).values({
       screeningId,
       actorProfileId: actor.profileId,
       eventType: change.eventType,
       previousStatus: current.status,
       newStatus: to,
-      payload: change.eventPayload,
+      payload: eventPayload,
       createdAt: now,
     });
     await recordAudit(tx, {

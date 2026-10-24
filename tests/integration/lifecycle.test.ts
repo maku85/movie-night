@@ -143,6 +143,7 @@ describe("postponeScreening", () => {
       previousScheduledFor: FIRST.toISOString(),
       newScheduledFor: SECOND.toISOString(),
       reason: "Anna è via",
+      clearedAttendance: 0,
     });
     expect(await auditActions()).toContain("screening.postponed");
   });
