@@ -32,6 +32,7 @@ export function ProfileForm({ displayName }: { displayName: string }) {
         setServerError(result.error);
         return;
       }
+      form.reset(values);
       toast.success("Nome salvato");
       router.refresh();
     });
@@ -47,7 +48,12 @@ export function ProfileForm({ displayName }: { displayName: string }) {
           {...form.register("displayName")}
         />
       </Field>
-      <Button type="submit" pending={pending} className="w-full sm:w-auto">
+      <Button
+        type="submit"
+        pending={pending}
+        disabled={!form.formState.isDirty}
+        className="w-full sm:w-auto"
+      >
         Salva
       </Button>
     </form>

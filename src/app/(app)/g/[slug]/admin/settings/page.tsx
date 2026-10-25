@@ -28,7 +28,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
         description="Il nome del gruppo, come si sceglie il film e quando si guarda."
       />
       <Card className="mb-5 p-5">
-        <h2 className="mb-4 font-semibold">Nome del gruppo</h2>
+        <h2 className="text-section mb-4">Nome del gruppo</h2>
         <AdminAction
           endpoint="/admin/group"
           method="PATCH"
@@ -39,6 +39,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
         </AdminAction>
       </Card>
       <Card className="p-5">
+        <h2 className="text-section mb-4">Scelta del film e serata</h2>
         <AdminAction
           endpoint="/admin/settings"
           method="PATCH"
@@ -89,7 +90,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
         </AdminAction>
       </Card>
       <Card className="border-destructive/40 mt-5 p-5">
-        <h2 className="mb-1 font-semibold">Cancella il gruppo</h2>
+        <h2 className="text-section mb-1">Cancella il gruppo</h2>
         <p className="text-muted-foreground mb-4 text-sm">
           Cancella il gruppo e tutto ciò che contiene. Non si può annullare.
         </p>

@@ -71,6 +71,26 @@ export function formatDateTime(date: Date, timeZone: string = GROUP_TIME_ZONE): 
   }).format(date);
 }
 
+/** `giovedì 5 marzo 2026`, in the group's time zone. */
+export function formatLongDate(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("it-IT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  }).format(date);
+}
+
+/** `21:00`, in the group's time zone. */
+export function formatTime(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+  return new Intl.DateTimeFormat("it-IT", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  }).format(date);
+}
+
 /** `5 mar 2026`, in the group's time zone. */
 export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
   return new Intl.DateTimeFormat("it-IT", {

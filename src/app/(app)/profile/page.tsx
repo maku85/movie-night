@@ -1,4 +1,4 @@
-import { Plus, ShieldCheck } from "lucide-react";
+import { ChevronRight, Plus, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
@@ -12,6 +12,8 @@ import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profilo" };
 
+const CARD = "bg-card space-y-3 rounded-xl border p-5";
+
 export default async function ProfilePage() {
   const access = await requireLandingGroup();
   const { user } = await requireIdentity();
@@ -21,8 +23,11 @@ export default async function ProfilePage() {
   return (
     <>
       <PageHeader title="Profilo" />
-      <div className="space-y-8">
-        <section aria-label="Il tuo account" className="flex items-center gap-4">
+      <div className="space-y-4">
+        <section
+          aria-label="Il tuo account"
+          className={`${CARD} flex items-center gap-4 space-y-0`}
+        >
           <MemberAvatar name={access.profile.displayName} size="lg" />
           <div className="min-w-0 space-y-1">
             <p className="text-section truncate">{access.profile.displayName}</p>
@@ -36,7 +41,7 @@ export default async function ProfilePage() {
           </div>
         </section>
 
-        <section aria-labelledby="name" className="space-y-3">
+        <section aria-labelledby="name" className={CARD}>
           <h2 id="name" className="text-section">
             Il tuo nome
           </h2>
@@ -47,13 +52,16 @@ export default async function ProfilePage() {
           </p>
         </section>
 
-        <section aria-labelledby="groups" className="space-y-3">
+        <section aria-labelledby="groups" className={CARD}>
           <h2 id="groups" className="text-section">
             {groups.length > 1 ? "Gruppi" : "Gruppo"}
           </h2>
-          <ul className="grid gap-1">
+          <ul className="divide-y">
             {groups.map((group) => (
-              <li key={group.groupId} className="flex flex-wrap items-center gap-2 text-sm">
+              <li
+                key={group.groupId}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0"
+              >
                 <Link
                   href={groupPath(group.slug)}
                   prefetch={false}
@@ -85,21 +93,25 @@ export default async function ProfilePage() {
         </section>
 
         {isAdmin ? (
-          <section aria-labelledby="administration" className="space-y-3">
+          <section aria-labelledby="administration" className={CARD}>
             <h2 id="administration" className="text-section">
               Amministrazione{groups.length > 1 ? ` di «${access.groupName}»` : ""}
             </h2>
             <Link
               href={groupPath(access.slug, "/admin")}
-              className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}
+              className={buttonVariants({
+                variant: "outline",
+                className: "w-full justify-start",
+              })}
             >
               <ShieldCheck aria-hidden />
               Apri l'amministrazione
+              <ChevronRight aria-hidden className="text-muted-foreground ml-auto" />
             </Link>
           </section>
         ) : null}
 
-        <div className="border-t pt-6">
+        <div className="pt-2">
           <SignOutButton />
         </div>
       </div>

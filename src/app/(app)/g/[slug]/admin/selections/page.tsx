@@ -105,6 +105,7 @@ export default async function AdminScreeningPage({
                 confirmText="La nuova data viene mostrata a tutto il gruppo."
                 success="Proiezione posticipata"
                 label="Salva nuova data"
+                variant="outline"
               >
                 <AdminInput
                   name="scheduledFor"
@@ -122,7 +123,6 @@ export default async function AdminScreeningPage({
                 confirmText="Il film passa nello storico e non potrà più essere proposto."
                 success="Segnato come visto"
                 label="Segna come visto"
-                variant="secondary"
               >
                 <AdminInput
                   name="watchedAt"
@@ -153,7 +153,7 @@ export default async function AdminScreeningPage({
         </>
       ) : (
         <Card className="p-5">
-          <h2 className="font-semibold">Nessuna proiezione attiva</h2>
+          <h2 className="text-section">Nessuna proiezione attiva</h2>
           <p className="text-muted-foreground mt-1 text-sm">
             Scegli il prossimo film per il gruppo.
           </p>

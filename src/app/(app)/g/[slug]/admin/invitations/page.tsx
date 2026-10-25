@@ -19,7 +19,7 @@ export default async function AdminInvitationsPage({
     <>
       <PageHeader title="Inviti" description="Fai entrare nuove persone nel gruppo." />
       <Card className="mb-5 p-5">
-        <h2 className="mb-4 font-semibold">Crea un invito</h2>
+        <h2 className="text-section mb-4">Crea un invito</h2>
         <AdminAction endpoint="/admin/invitations" label="Crea invito" success="Invito creato">
           <AdminSegmented
             name="expiresInDays"
@@ -36,7 +36,7 @@ export default async function AdminInvitationsPage({
           Il link viene mostrato una sola volta, in una finestra da cui puoi copiarlo.
         </p>
       </Card>
-      <h2 className="mb-3 font-semibold">Inviti precedenti</h2>
+      <h2 className="text-section mb-3">Inviti precedenti</h2>
       {invitations.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Non hai ancora creato nessun invito. Creane uno qui sopra per far entrare qualcuno nel
