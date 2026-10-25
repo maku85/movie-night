@@ -10,7 +10,7 @@ import { evaluateMovies } from "./eligibility-service";
 import { assertFeatureEnabled } from "./feature-service";
 import { loadGroupContext } from "./group-context-service";
 import { type MovieRow, upsertMovieSummaries } from "./movie-service";
-import { addToWatchlist } from "./watchlist-service";
+import { addToWatchlist, loadProposers } from "./watchlist-service";
 
 type Options = { now?: Date };
 
@@ -24,6 +24,10 @@ export type SwipeCard = {
   voteAverage: number | null;
   /** Names of the group's services that make the movie eligible. */
   providers: string[];
+  /** Other members who already proposed it. */
+  proposedBy: string[];
+  /** True when adding it too would raise its odds: only a weighted draw counts proposers. */
+  raisesOdds: boolean;
 };
 
 export type SwipeDeck = {
@@ -78,6 +82,11 @@ export async function getSwipeDeck(
     );
     const fresh = rows.filter((row) => !skipped.has(row.id));
     const evaluations = await evaluateMovies(db, client, context, fresh, now);
+    const proposers = await loadProposers(
+      db,
+      actor.groupId,
+      fresh.map((row) => row.id),
+    );
 
     for (const row of fresh) {
       const evaluation = evaluations.get(row.id);
@@ -86,6 +95,8 @@ export async function getSwipeDeck(
       }
       seen.add(row.id);
       const providerIds = new Set(evaluation.matchingOffers.map((offer) => offer.providerId));
+      // The member's own proposals are skipped above, so everyone listed here is someone else.
+      const proposedBy = (proposers.get(row.id) ?? []).map((proposer) => proposer.displayName);
       cards.push({
         movieId: row.id,
         tmdbId: row.tmdbId,
@@ -95,6 +106,8 @@ export async function getSwipeDeck(
         posterPath: row.posterPath,
         voteAverage: voteAverages.get(row.tmdbId) ?? null,
         providers: context.providers.filter((p) => providerIds.has(p.id)).map((p) => p.name),
+        proposedBy,
+        raisesOdds: proposedBy.length > 0 && context.selectionMethod === "WEIGHTED",
       });
     }
 

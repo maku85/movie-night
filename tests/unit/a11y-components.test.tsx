@@ -923,6 +923,8 @@ describe("the catalog deck", () => {
     posterPath: "/poster.jpg",
     voteAverage: 8.4,
     providers: ["Netflix"],
+    proposedBy: [] as string[],
+    raisesOdds: false,
   };
 
   it("the card is a named group and the choices are buttons with a visible name", async () => {
@@ -946,6 +948,21 @@ describe("the catalog deck", () => {
         />,
       ),
     ).toEqual([]);
+  });
+
+  it("a card already proposed by others names them, and says what adding it does only in a weighted draw", async () => {
+    const proposed = { ...card, proposedBy: ["Giulia", "Anna"], raisesOdds: true };
+    const deck = (cards: (typeof proposed)[]) => (
+      <SwipeDeck initialCards={cards} initialNextPage={null} dismissedHref="/x" />
+    );
+    const weighted = inGroupMarkup(deck([proposed]));
+    expect(weighted).toContain("Già proposto da Giulia e Anna");
+    expect(weighted).toContain("Aggiungendolo aumenti le sue probabilità.");
+    const uniform = inGroupMarkup(deck([{ ...proposed, raisesOdds: false }]));
+    expect(uniform).toContain("Già proposto da Giulia e Anna");
+    expect(uniform).not.toContain("probabilità");
+    expect(inGroupMarkup(deck([card]))).not.toContain("Già proposto");
+    expect(await violationsOf(deck([proposed]))).toEqual([]);
   });
 
   it("the buttons wrap instead of overflowing", () => {

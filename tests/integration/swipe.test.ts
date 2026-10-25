@@ -11,6 +11,7 @@ import { lockGroup } from "@/lib/db/transaction";
 import { DomainError } from "@/lib/errors";
 import { setFeature } from "@/services/feature-service";
 import { removeMember } from "@/services/membership-service";
+import { updateSettings } from "@/services/settings-service";
 import {
   dismissMovie,
   getSwipeDeck,
@@ -141,6 +142,33 @@ describe("the deck", () => {
     await likeMovie(db, world.fake.client, world.marco.actor, 2, { now: NOW });
     expect(titlesOf(await deckOf(world, "anna"))).toEqual(["Film 2", "Film 3", "Film 4"]);
     expect(titlesOf(await deckOf(world, "marco"))).toEqual(["Film 1", "Film 3", "Film 4"]);
+  });
+
+  it("tells who else proposed a card, and that adding it raises its odds in a weighted draw", async () => {
+    const world = await setup();
+    await updateSettings(db, world.admin, { selectionMethod: "WEIGHTED" });
+    await likeMovie(db, world.fake.client, world.anna.actor, 1, { now: NOW });
+    await likeMovie(db, world.fake.client, world.marco.actor, 1, { now: NOW });
+    await likeMovie(db, world.fake.client, world.marco.actor, 2, { now: NOW });
+
+    const forAdmin = (await deckOf(world, "admin")).cards;
+    const byTitle = (title: string) => forAdmin.find((card) => card.title === title);
+    expect(byTitle("Film 1")).toMatchObject({ proposedBy: ["Anna", "Marco"], raisesOdds: true });
+    expect(byTitle("Film 2")).toMatchObject({ proposedBy: ["Marco"], raisesOdds: true });
+    expect(byTitle("Film 3")).toMatchObject({ proposedBy: [], raisesOdds: false });
+
+    // Anna proposed Film 1 herself, so it is not in her deck; Film 2 shows only Marco.
+    const forAnna = (await deckOf(world, "anna")).cards;
+    expect(forAnna.find((card) => card.title === "Film 2")?.proposedBy).toEqual(["Marco"]);
+    expect(forAnna.some((card) => card.title === "Film 1")).toBe(false);
+  });
+
+  it("names the proposers but does not promise better odds when the draw is not weighted", async () => {
+    const world = await setup();
+    await updateSettings(db, world.admin, { selectionMethod: "UNIFORM" });
+    await likeMovie(db, world.fake.client, world.marco.actor, 1, { now: NOW });
+    const card = (await deckOf(world, "anna")).cards.find((c) => c.title === "Film 1");
+    expect(card).toMatchObject({ proposedBy: ["Marco"], raisesOdds: false });
   });
 
   it("is empty, without asking TMDB, when no service is set up", async () => {

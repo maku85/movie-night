@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink, useGroup } from "@/components/layout/group-context";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { Button } from "@/components/ui/button";
-import { releaseYear } from "@/lib/format";
+import { joinNames, releaseYear } from "@/lib/format";
 import { decideSwipe, decisionForKey, type SwipeDecision } from "@/lib/swipe";
 import type { SwipeCard } from "@/services/swipe-service";
 
@@ -252,6 +252,16 @@ export function SwipeDeck({
             <p className="text-sm">
               <span className="sr-only">Disponibile su </span>
               {top.providers.join(", ")}
+            </p>
+          ) : null}
+          {top.proposedBy.length > 0 ? (
+            <p className="text-sm">
+              Già proposto da {joinNames(top.proposedBy)}
+              {top.raisesOdds ? (
+                <span className="text-muted-foreground block text-xs">
+                  Aggiungendolo aumenti le sue probabilità.
+                </span>
+              ) : null}
             </p>
           ) : null}
           {top.overview ? (
