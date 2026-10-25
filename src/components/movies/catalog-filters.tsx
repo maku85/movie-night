@@ -156,17 +156,6 @@ export function CatalogFilters({
           </NativeSelect>
         </div>
         {cards ? (
-          <p className="text-muted-foreground w-full text-xs">
-            Il mazzo segue l'ordine di voto. «A sorpresa» parte ogni giorno da un punto diverso tra
-            i film meglio votati, poi prosegue.
-          </p>
-        ) : (
-          <p className="text-muted-foreground w-full text-xs">
-            Cercando per titolo i risultati restano nell'ordine di TMDB, e voto, durata e lingua
-            tolgono solo i film della pagina che non vanno bene.
-          </p>
-        )}
-        {cards ? (
           <Button type="submit" className="w-full sm:w-auto">
             Applica i filtri
           </Button>
