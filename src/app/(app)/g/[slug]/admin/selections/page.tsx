@@ -14,8 +14,7 @@ import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
-import { getTmdbClient } from "@/lib/tmdb/server";
-import { type Genre, TmdbError } from "@/lib/tmdb/types";
+import { loadGenresOrEmpty } from "@/lib/tmdb/server";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { loadAnnouncedMember } from "@/services/member-draw-service";
 import { listMembers } from "@/services/membership-service";
@@ -25,18 +24,6 @@ import { getSettings } from "@/services/settings-service";
 import { loadActiveTheme } from "@/services/theme-service";
 
 export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
-
-async function loadGenres(): Promise<Genre[]> {
-  try {
-    return await getTmdbClient().getGenres();
-  } catch (error) {
-    // The form still works for a decade or a runtime without the list of genres.
-    if (error instanceof TmdbError) {
-      return [];
-    }
-    throw error;
-  }
-}
 
 function emptyDateHint(settings: Awaited<ReturnType<typeof getSettings>>): string {
   if (settings.screeningDayOfWeek === null || settings.screeningTime === null) {
@@ -176,7 +163,7 @@ export default async function AdminScreeningPage({
                   genere.
                 </p>
               </div>
-              <ThemeForm genres={await loadGenres()} current={theme} />
+              <ThemeForm genres={await loadGenresOrEmpty()} current={theme} />
             </section>
           ) : null}
           {memberDrawOn ? (

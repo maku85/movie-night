@@ -371,6 +371,23 @@ describe("CatalogFilters", () => {
     expect(out).toMatch(/<option value="7" selected="">7 o più/);
   });
 
+  it("serves a list: no text search, its own order first, and the open list kept in the form", () => {
+    const out = html(
+      <CatalogFilters
+        list
+        action="/g/beta/watchlist"
+        query={{ page: 1 }}
+        genres={genres}
+        extra={{ view: "shared" }}
+      />,
+    );
+    expect(out).not.toContain('name="q"');
+    expect(out).toContain('<input type="hidden" name="view" value="shared"');
+    expect(out).toContain("Ordine della lista");
+    expect(out).not.toContain("Più popolari");
+    expect(out).toContain("Applica i filtri");
+  });
+
   it("leaves out the genre list when TMDB could not provide it", () => {
     const out = html(<CatalogFilters action="/g/beta/catalog" query={{ page: 1 }} genres={[]} />);
     expect(out).not.toContain('name="genre"');
@@ -394,6 +411,20 @@ describe("ActiveFilters", () => {
     expect(out).toContain('href="/g/beta/catalog?q=dune&amp;genre=878"');
     expect(out).toContain('href="/g/beta/catalog"');
     expect(out).toContain("Azzera tutto");
+  });
+
+  it("builds the links for another page, keeping the open list", () => {
+    const out = html(
+      <ActiveFilters
+        query={{ page: 1, genre: 878, year: 2021 }}
+        genres={genres}
+        path="/watchlist"
+        extra={{ view: "shared" }}
+      />,
+    );
+    expect(out).toContain('href="/g/beta/watchlist?view=shared&amp;year=2021"');
+    expect(out).toContain('href="/g/beta/watchlist?view=shared"');
+    expect(out).not.toContain("/catalog");
   });
 
   it("shows a chip for each new filter, and none for the default sort", () => {

@@ -254,6 +254,13 @@ describe("shared building blocks", () => {
           genres={[{ id: 878, name: "Fantascienza" }]}
           action="/g/beta/catalog"
         />
+        <CatalogFilters
+          list
+          query={{ page: 1, sort: "rating" }}
+          genres={[{ id: 878, name: "Fantascienza" }]}
+          action="/g/beta/watchlist"
+          extra={{ view: "shared" }}
+        />
         <ProviderBadges offers={item().offers} directory={directory} />
         <AvailabilityStatus availability="UNKNOWN" />
         <Pagination query={{ q: "dune", page: 2 }} page={2} totalPages={5} />

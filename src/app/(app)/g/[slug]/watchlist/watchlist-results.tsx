@@ -1,4 +1,4 @@
-import { ChevronDown, ListVideo, Users } from "lucide-react";
+import { ChevronDown, ListVideo, SearchX, Users } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink } from "@/components/layout/group-context";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import type { GroupAccess } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { filterList, type ListFilters } from "@/lib/list-filters";
 import { matchesTheme } from "@/lib/selection/theme";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { cn } from "@/lib/utils";
@@ -109,7 +110,26 @@ function MemberChips({
   );
 }
 
-export async function WatchlistResults({ access, view }: { access: GroupAccess; view: View }) {
+/** The list has movies but none passes the filters: say so, and how to see them again. */
+function NoMatch() {
+  return (
+    <EmptyState
+      icon={SearchX}
+      title="Nessun film corrisponde ai filtri"
+      description="Cambia o togli qualche filtro per rivedere la lista."
+    />
+  );
+}
+
+export async function WatchlistResults({
+  access,
+  view,
+  filters,
+}: {
+  access: GroupAccess;
+  view: View;
+  filters: ListFilters;
+}) {
   const db = getDb();
   const client = getTmdbClient();
   const actor = { groupId: access.groupId, profileId: access.profile.id };
@@ -119,7 +139,11 @@ export async function WatchlistResults({ access, view }: { access: GroupAccess; 
   const theme = await getNextTheme(db, actor);
 
   if (view.kind === "mine") {
-    const items = await getMyWatchlist(db, client, actor);
+    const all = await getMyWatchlist(db, client, actor);
+    const items = filterList(all, filters);
+    if (all.length > 0 && items.length === 0) {
+      return <NoMatch />;
+    }
     if (items.length === 0) {
       return (
         <EmptyState
@@ -148,7 +172,8 @@ export async function WatchlistResults({ access, view }: { access: GroupAccess; 
   const members = await listMembers(db, actor);
 
   if (view.kind === "member") {
-    const { member, items } = await getMemberWatchlist(db, client, actor, view.profileId);
+    const { member, items: all } = await getMemberWatchlist(db, client, actor, view.profileId);
+    const items = filterList(all, filters);
     return (
       <>
         <MemberChips
@@ -158,7 +183,9 @@ export async function WatchlistResults({ access, view }: { access: GroupAccess; 
         />
         <section aria-label={`Proposte di ${member.displayName}`} className="space-y-4">
           <h2 className="text-section">Proposte di {member.displayName}</h2>
-          {items.length === 0 ? (
+          {all.length > 0 && items.length === 0 ? (
+            <NoMatch />
+          ) : items.length === 0 ? (
             <EmptyState
               icon={ListVideo}
               title="Nessuna proposta"
@@ -179,13 +206,19 @@ export async function WatchlistResults({ access, view }: { access: GroupAccess; 
     );
   }
 
-  const { candidates, excluded } = await getSharedPool(db, client, actor);
+  const pool = await getSharedPool(db, client, actor);
+  const candidates = filterList(pool.candidates, filters);
+  const excluded = filterList(pool.excluded, filters);
+  const nothingPasses =
+    candidates.length + excluded.length === 0 && pool.candidates.length + pool.excluded.length > 0;
 
   return (
     <>
       <MemberChips members={members} viewerProfileId={viewerProfileId} activeProfileId={null} />
       <div className="space-y-8">
-        {candidates.length === 0 ? (
+        {nothingPasses ? (
+          <NoMatch />
+        ) : candidates.length === 0 ? (
           <EmptyState
             icon={Users}
             title="Nessun film in lista"

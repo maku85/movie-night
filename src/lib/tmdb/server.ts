@@ -3,7 +3,7 @@ import "server-only";
 import { getServerEnv } from "@/lib/env/server";
 import { withCatalogCache } from "./cache";
 import { createTmdbClient } from "./client";
-import type { TmdbClient } from "./types";
+import { type Genre, type TmdbClient, TmdbError } from "./types";
 
 const globalForTmdb = globalThis as typeof globalThis & { __movieNightTmdb?: TmdbClient };
 
@@ -15,4 +15,19 @@ export function getTmdbClient(): TmdbClient {
     );
   }
   return globalForTmdb.__movieNightTmdb;
+}
+
+/**
+ * The genres for a filter or a form. When TMDB cannot answer the list is empty: the page still
+ * works, only without the genre field.
+ */
+export async function loadGenresOrEmpty(): Promise<Genre[]> {
+  try {
+    return await getTmdbClient().getGenres();
+  } catch (error) {
+    if (error instanceof TmdbError) {
+      return [];
+    }
+    throw error;
+  }
 }

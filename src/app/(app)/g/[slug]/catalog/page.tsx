@@ -10,8 +10,7 @@ import { ThemeBanner } from "@/components/movies/theme-banner";
 import { actorOf, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { groupPath } from "@/lib/group-path";
-import { getTmdbClient } from "@/lib/tmdb/server";
-import { type Genre, TmdbError } from "@/lib/tmdb/types";
+import { loadGenresOrEmpty } from "@/lib/tmdb/server";
 import { parseCatalogQueryLeniently } from "@/lib/validation/catalog";
 import { getNextTheme } from "@/services/theme-service";
 import { CatalogDeck } from "./catalog-deck";
@@ -20,17 +19,6 @@ import { ResultsSkeleton } from "./results-skeleton";
 
 export const metadata: Metadata = { title: "Catalogo" };
 
-async function loadGenres(): Promise<Genre[]> {
-  try {
-    return await getTmdbClient().getGenres();
-  } catch (error) {
-    if (error instanceof TmdbError) {
-      return [];
-    }
-    throw error;
-  }
-}
-
 export default async function CatalogPage({
   params,
   searchParams,
@@ -38,7 +26,7 @@ export default async function CatalogPage({
   const { slug } = await params;
   const access = await requireGroupMember(slug);
   const parsed = parseCatalogQueryLeniently(await searchParams);
-  const genres = await loadGenres();
+  const genres = await loadGenresOrEmpty();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const db = getDb();
   const theme = await getNextTheme(db, actorOf(access));

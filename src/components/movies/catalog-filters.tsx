@@ -6,7 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { languageName } from "@/lib/format";
 import type { Genre } from "@/lib/tmdb/types";
 import type { CatalogQuery } from "@/lib/validation/catalog";
-import { catalogHref } from "./catalog-href";
+import { filtersHref } from "./catalog-href";
 
 export const SORT_LABELS = {
   popular: "Più popolari",
@@ -16,6 +16,12 @@ export const SORT_LABELS = {
 
 /** The deck's orders: the same, and one of its own. */
 export const DECK_SORT_LABELS = { ...SORT_LABELS, surprise: "A sorpresa" } as const;
+
+/** The orders a list can use besides its own. */
+export const LIST_SORT_LABELS = {
+  rating: SORT_LABELS.rating,
+  newest: SORT_LABELS.newest,
+} as const;
 
 export const RATING_OPTIONS = [6, 7, 8] as const;
 export const RUNTIME_OPTIONS = [90, 120, 150] as const;
@@ -32,23 +38,33 @@ export function CatalogFilters({
   genres,
   action,
   cards = false,
+  list = false,
+  extra = {},
 }: {
   query: CatalogQuery;
   genres: Genre[];
-  /** The catalog page of the group, where the form is sent. */
+  /** The page of the group where the form is sent. */
   action: string;
   /** The deck has no text search and ranks by rating unless told otherwise. */
   cards?: boolean;
+  /** A list of the group: no text search, and the sort is optional (the list keeps its order). */
+  list?: boolean;
+  /** Parameters the page needs besides the filters, kept when the form is sent. */
+  extra?: Record<string, string>;
 }) {
+  const noSearch = cards || list;
   return (
     <form
       action={action}
       method="get"
-      aria-label={cards ? "Filtri del mazzo" : "Cerca nel catalogo"}
+      aria-label={cards ? "Filtri del mazzo" : list ? "Filtri della lista" : "Cerca nel catalogo"}
       className="mb-4 space-y-3"
     >
       {cards ? <input type="hidden" name="view" value="cards" /> : null}
-      {cards ? null : (
+      {Object.entries(extra).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {noSearch ? null : (
         <div className="flex gap-2">
           <div className="min-w-0 flex-1">
             <label htmlFor="q" className="sr-only">
@@ -146,16 +162,19 @@ export function CatalogFilters({
           <NativeSelect
             id="sort"
             name="sort"
-            defaultValue={query.sort ?? (cards ? "rating" : "popular")}
+            defaultValue={query.sort ?? (cards ? "rating" : list ? "" : "popular")}
           >
-            {Object.entries(cards ? DECK_SORT_LABELS : SORT_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {list ? <option value="">Ordine della lista</option> : null}
+            {Object.entries(cards ? DECK_SORT_LABELS : list ? LIST_SORT_LABELS : SORT_LABELS).map(
+              ([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ),
+            )}
           </NativeSelect>
         </div>
-        {cards ? (
+        {noSearch ? (
           <Button type="submit" className="w-full sm:w-auto">
             Applica i filtri
           </Button>
@@ -170,11 +189,18 @@ export function ActiveFilters({
   query,
   genres,
   cards = false,
+  path = "/catalog",
+  extra = {},
 }: {
   query: CatalogQuery;
   genres: Genre[];
   cards?: boolean;
+  /** The page the filters belong to, and the parameters it keeps besides them. */
+  path?: string;
+  extra?: Record<string, string>;
 }) {
+  const catalogHref = (q: CatalogQuery, changes: Partial<CatalogQuery>) =>
+    filtersHref(path, q, changes, extra);
   const chips = [
     query.q
       ? { key: "q", label: `“${query.q}”`, href: catalogHref(query, { q: undefined, page: 1 }) }
@@ -243,7 +269,7 @@ export function ActiveFilters({
       {chips.length > 1 ? (
         <li>
           <GroupLink
-            href={cards ? "/catalog?view=cards" : "/catalog"}
+            href={cards ? "/catalog?view=cards" : filtersHref(path, { page: 1 }, {}, extra)}
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-11 items-center rounded-lg px-2 text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
           >
             Azzera tutto

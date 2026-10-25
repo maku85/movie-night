@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListRowsSkeleton } from "@/components/layout/page-skeletons";
+import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { MemberBanner } from "@/components/movies/member-banner";
 import { ThemeBanner } from "@/components/movies/theme-banner";
 import { WatchlistTransfer } from "@/components/movies/watchlist-transfer";
@@ -10,8 +11,11 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { actorOf, type GroupAccess, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { DomainError } from "@/lib/errors";
+import { groupPath } from "@/lib/group-path";
+import { type ListFilters, listFiltersOf } from "@/lib/list-filters";
+import { loadGenresOrEmpty } from "@/lib/tmdb/server";
 import { uuidParam } from "@/lib/validation/api";
-import { cleanParams } from "@/lib/validation/catalog";
+import { cleanParams, parseCatalogQueryLeniently } from "@/lib/validation/catalog";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { getNextMember } from "@/services/member-draw-service";
 import { getNextTheme } from "@/services/theme-service";
@@ -45,6 +49,19 @@ export default async function WatchlistPage({
   // Anonymous proposals have neither a shared list nor a per-member view: an old link falls back
   // to the member's own list.
   const view: View = anonymous ? { kind: "mine" } : parsed;
+  const rawParams = await searchParams;
+  const query = parseCatalogQueryLeniently(rawParams);
+  // A list has no text search, no paging and only two orders besides its own.
+  const filters = listFiltersOf(query);
+  const listQuery = { ...query, q: undefined, view: undefined, page: 1, sort: filters.sort };
+  // Which list is open travels with the filters.
+  const extra: Record<string, string> =
+    view.kind === "shared"
+      ? { view: "shared" }
+      : view.kind === "member"
+        ? { view: "member", member: view.profileId }
+        : {};
+  const genres = await loadGenresOrEmpty();
   const counts = await getWatchlistCounts(db, actorOf(access));
   const theme = await getNextTheme(db, actorOf(access));
   const nextMember = await getNextMember(db, actorOf(access));
@@ -81,16 +98,32 @@ export default async function WatchlistPage({
         />
       )}
       {view.kind === "mine" ? <WatchlistTransfer /> : null}
-      <Suspense key={JSON.stringify(view)} fallback={<ListRowsSkeleton />}>
-        <ResultsOrNotFound access={access} view={view} />
+      <CatalogFilters
+        list
+        query={listQuery}
+        genres={genres}
+        action={groupPath(slug, "/watchlist")}
+        extra={extra}
+      />
+      <ActiveFilters query={listQuery} genres={genres} path="/watchlist" extra={extra} />
+      <Suspense key={JSON.stringify([view, filters])} fallback={<ListRowsSkeleton />}>
+        <ResultsOrNotFound access={access} view={view} filters={filters} />
       </Suspense>
     </>
   );
 }
 
-async function ResultsOrNotFound({ access, view }: { access: GroupAccess; view: View }) {
+async function ResultsOrNotFound({
+  access,
+  view,
+  filters,
+}: {
+  access: GroupAccess;
+  view: View;
+  filters: ListFilters;
+}) {
   try {
-    return await WatchlistResults({ access, view });
+    return await WatchlistResults({ access, view, filters });
   } catch (error) {
     if (error instanceof DomainError && error.code === "NOT_FOUND") {
       notFound();
