@@ -3,11 +3,15 @@ import { groupFeatures } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
-import { type Theme, themeSchema } from "@/lib/validation/features";
+import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
+import { pickThemeGenre, type ThemeGenreDraw } from "@/lib/selection/theme-genre";
+import type { TmdbClient } from "@/lib/tmdb/types";
+import { DEFAULT_VARIETY, type Theme, themeSchema } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
 import { assertFeatureEnabled } from "./feature-service";
 import { activeScreening, loadEventPayloads } from "./screening-queries";
+import { loadRecentGenres, loadVarietyConfig } from "./variety-service";
 
 /**
  * The theme announced for the next evening, or null: none announced, or the feature is off. A
@@ -54,21 +58,69 @@ export async function announceTheme(db: Database, actor: Actor, input: unknown):
     await lockGroup(tx, actor.groupId);
     await assertAdmin(tx, actor);
     await assertFeatureEnabled(tx, actor.groupId, "THEME");
-    if (await activeScreening(tx, actor.groupId)) {
-      throw new DomainError("THEME_LOCKED", "A screening is active");
-    }
-    await tx
-      .update(groupFeatures)
-      .set({ config: { nextTheme: theme }, updatedBy: actor.profileId })
-      .where(and(eq(groupFeatures.groupId, actor.groupId), eq(groupFeatures.feature, "THEME")));
-    await recordAudit(tx, {
-      groupId: actor.groupId,
-      actorProfileId: actor.profileId,
-      action: "theme.announced",
-      entityType: "group_feature",
-      details: { feature: "THEME", theme },
-    });
+    await saveTheme(tx, actor, theme, {});
     return theme;
+  });
+}
+
+/** Writes the announced theme and its audit entry. Run under the group lock, admin checked. */
+async function saveTheme(tx: Database, actor: Actor, theme: Theme, extra: Record<string, unknown>) {
+  if (await activeScreening(tx, actor.groupId)) {
+    throw new DomainError("THEME_LOCKED", "A screening is active");
+  }
+  await tx
+    .update(groupFeatures)
+    .set({ config: { nextTheme: theme }, updatedBy: actor.profileId })
+    .where(and(eq(groupFeatures.groupId, actor.groupId), eq(groupFeatures.feature, "THEME")));
+  await recordAudit(tx, {
+    groupId: actor.groupId,
+    actorProfileId: actor.profileId,
+    action: "theme.announced",
+    entityType: "group_feature",
+    details: { feature: "THEME", theme, ...extra },
+  });
+}
+
+export type ThemeGenreOutcome = ThemeGenreDraw & { theme: Theme };
+
+/**
+ * Draws the genre of the next evening at random and announces it as the theme. Every genre has
+ * the same chance except those of the last watched evenings, which sit out (as many evenings as
+ * the anti-repetition counts, 2 when it is off). Members then propose what they like; the draw
+ * of the movie filters by this genre like any theme. Needs both the theme and the genre wheel.
+ * The genre list comes from TMDB before the transaction, never inside it.
+ */
+export async function drawThemeGenre(
+  db: Database,
+  client: TmdbClient,
+  actor: Actor,
+  { randomInt = secureRandomInt }: { randomInt?: RandomInt } = {},
+): Promise<ThemeGenreOutcome> {
+  await assertAdmin(db, actor);
+  const genres = await client.getGenres();
+
+  return withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertAdmin(tx, actor);
+    await assertFeatureEnabled(tx, actor.groupId, "THEME");
+    await assertFeatureEnabled(tx, actor.groupId, "GENRE_WHEEL");
+    const variety = await loadVarietyConfig(tx, actor.groupId);
+    const recent = await loadRecentGenres(
+      tx,
+      actor.groupId,
+      variety?.recentCount ?? DEFAULT_VARIETY.recentCount,
+    );
+    const draw = pickThemeGenre(
+      genres,
+      recent.map((genre) => genre.id),
+      randomInt,
+    );
+    const theme: Theme = { genres: [draw.genre] };
+    await saveTheme(tx, actor, theme, {
+      drawnGenre: draw.genre.name,
+      excludedGenres: draw.excluded.map((genre) => genre.name),
+    });
+    return { ...draw, theme };
   });
 }
 

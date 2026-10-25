@@ -197,6 +197,9 @@ export function auditDetails(
       const theme = themeSchema.safeParse(details.theme);
       if (theme.success) {
         lines.push({ label: "Tema", value: themeLabel(theme.data) });
+        if (typeof details.drawnGenre === "string") {
+          lines.push({ label: "Genere", value: "Estratto a sorte" });
+        }
       }
       break;
     }

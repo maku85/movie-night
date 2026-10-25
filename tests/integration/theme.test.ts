@@ -20,7 +20,7 @@ import {
   markScreeningWatched,
 } from "@/services/screening-service";
 import { chooseMovie, drawMovie } from "@/services/selection-service";
-import { announceTheme, clearTheme, getNextTheme } from "@/services/theme-service";
+import { announceTheme, clearTheme, drawThemeGenre, getNextTheme } from "@/services/theme-service";
 import { addToWatchlist } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, summary } from "./fake-tmdb";
 import {
@@ -405,5 +405,94 @@ describe("the theme and the group lock", () => {
     expect(
       outcome.ok && outcome.value.outcome === "SELECTED" && outcome.value.screening.title,
     ).toBe("The Grand Budapest Hotel");
+  });
+});
+
+describe("drawing the genre of the evening", () => {
+  async function genreSetup() {
+    const world = await setup();
+    await setFeature(db, world.admin, "GENRE_WHEEL", { enabled: true });
+    return world;
+  }
+
+  it("announces a genre drawn at random, one ticket per genre, as the theme", async () => {
+    const world = await genreSetup();
+    // The fake catalogue has two genres, by id: Commedia (35) and Fantascienza (878).
+    const first = await drawThemeGenre(db, world.fake.client, world.admin, {
+      randomInt: ticketOf(0),
+    });
+    expect(first.genre).toEqual({ id: COMEDY, name: "Commedia" });
+    expect(first.wheel.map((g) => g.name)).toEqual(["Commedia", "Fantascienza"]);
+    expect(await getNextTheme(db, world.anna.actor)).toEqual(COMEDIES);
+
+    const second = await drawThemeGenre(db, world.fake.client, world.admin, {
+      randomInt: ticketOf(1),
+    });
+    expect(second.genre.id).toBe(SCIFI);
+    expect(await getNextTheme(db, world.anna.actor)).toEqual({
+      genres: [{ id: SCIFI, name: "Fantascienza" }],
+    });
+
+    const [entry] = (
+      await db.select().from(auditLogs).where(eq(auditLogs.action, "theme.announced"))
+    ).slice(-1);
+    expect(entry.details).toMatchObject({ drawnGenre: "Fantascienza", excludedGenres: [] });
+  });
+
+  it("leaves out the genres of the last watched evenings", async () => {
+    const world = await genreSetup();
+    const [scifi] = await db.select().from(movies).where(eq(movies.tmdbId, SCIFI_80S));
+    await createScreening(db, {
+      groupId: world.groupId,
+      movieId: scifi.id,
+      status: "WATCHED",
+      watchedAt: NOW,
+    });
+    for (const ticket of [0, 1, 2]) {
+      const draw = await drawThemeGenre(db, world.fake.client, world.admin, {
+        randomInt: ticketOf(ticket),
+      });
+      expect(draw.genre.name).toBe("Commedia");
+      expect(draw.wheel.map((g) => g.name)).toEqual(["Commedia"]);
+      expect(draw.excluded.map((g) => g.name)).toEqual(["Fantascienza"]);
+    }
+  });
+
+  it("filters the movie draw by the genre that came out, and only that", async () => {
+    const world = await genreSetup();
+    await drawThemeGenre(db, world.fake.client, world.admin, { randomInt: ticketOf(0) });
+    expect(await everyWinner(world, 3)).toEqual([
+      "Ghostbusters",
+      "The Grand Budapest Hotel",
+      "Unreleased",
+    ]);
+  });
+
+  it("needs the theme and the wheel, and an admin", async () => {
+    const world = await setup();
+    const draw = (actor = world.admin) => drawThemeGenre(db, world.fake.client, actor);
+    expect(await codeOf(draw())).toBe("FEATURE_DISABLED");
+    await setFeature(db, world.admin, "GENRE_WHEEL", { enabled: true });
+    expect(await codeOf(draw(world.anna.actor))).toBe("FORBIDDEN");
+    await setFeature(db, world.admin, "THEME", { enabled: false });
+    expect(await codeOf(draw())).toBe("FEATURE_DISABLED");
+  });
+
+  it("is refused while a screening is active, even if it starts during the draw", async () => {
+    const world = await genreSetup();
+    const [{ id: movieId }] = await db.select({ id: movies.id }).from(movies).limit(1);
+
+    const outcome = await raceAgainstOpenTransaction(
+      db,
+      async (tx) => {
+        await lockGroup(tx, world.groupId);
+        await createScreening(tx, { groupId: world.groupId, movieId });
+      },
+      () => drawThemeGenre(db, world.fake.client, world.admin),
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("THEME_LOCKED");
+    expect(await getNextTheme(db, world.admin)).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ThemeForm } from "@/components/admin/theme-form";
+import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { PageHeader } from "@/components/layout/page-header";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { Card } from "@/components/ui/card";
@@ -165,6 +166,16 @@ export default async function AdminScreeningPage({
                   ? "Il tema annunciato vale per la prossima estrazione."
                   : "Facoltativo: i film proposti devono rispettarlo per essere estratti."}
               </p>
+              {wheelOn ? (
+                <div className="mb-4">
+                  <ThemeGenreDraw current={theme !== null} />
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    Esce un genere a caso, escluso quello delle ultime serate. Il gruppo lo vede
+                    nella Home e propone i film che vuole: all’estrazione contano solo quelli di
+                    quel genere.
+                  </p>
+                </div>
+              ) : null}
               <ThemeForm genres={await loadGenres()} current={theme} />
             </section>
           ) : null}
