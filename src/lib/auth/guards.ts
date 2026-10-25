@@ -75,13 +75,13 @@ export async function requireSignedIn() {
   return current;
 }
 
-/** For API routes: any signed-in user, member or not. */
-export async function requireSignedInApi() {
-  const current = await getAccess();
-  if (!current) {
+/** For API routes about the person, not a group: the signed-in identity. */
+export async function requireIdentityApi() {
+  const identity = await getIdentity();
+  if (!identity) {
     throw new DomainError("UNAUTHENTICATED", "Authentication required");
   }
-  return current;
+  return identity;
 }
 
 export type GroupAccess = ResolvedMembership & { profile: Profile };

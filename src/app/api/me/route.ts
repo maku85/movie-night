@@ -1,5 +1,5 @@
 import { handleApi, json, readJson } from "@/lib/api/respond";
-import { requireSignedInApi } from "@/lib/auth/guards";
+import { requireIdentityApi } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { profileUpdateSchema } from "@/lib/validation/api";
 import { type GroupMembership, listMemberships } from "@/services/access-service";
@@ -9,22 +9,18 @@ import { updateDisplayName } from "@/services/profile-service";
 export const dynamic = "force-dynamic";
 
 function body(
-  current: Awaited<ReturnType<typeof requireSignedInApi>>,
+  current: Awaited<ReturnType<typeof requireIdentityApi>>,
   memberships: readonly GroupMembership[],
   sizes: ReadonlyMap<string, number>,
 ) {
-  const { access } = current;
+  const { profile } = current;
   return {
     profile: {
-      id: access.profile.id,
-      displayName: access.profile.displayName,
-      avatarUrl: access.profile.avatarUrl,
-      username: access.profile.username,
+      id: profile.id,
+      displayName: profile.displayName,
+      avatarUrl: profile.avatarUrl,
+      username: profile.username,
     },
-    membership:
-      access.status === "member"
-        ? { groupId: access.groupId, groupName: access.groupName, role: access.role }
-        : null,
     memberships: memberships.map(({ slug, groupName, role, groupId }) => ({
       slug,
       groupName,
@@ -34,9 +30,9 @@ function body(
   };
 }
 
-async function bodyFor(current: Awaited<ReturnType<typeof requireSignedInApi>>) {
+async function bodyFor(current: Awaited<ReturnType<typeof requireIdentityApi>>) {
   const db = getDb();
-  const memberships = await listMemberships(db, current.access.profile.id);
+  const memberships = await listMemberships(db, current.profile.id);
   const sizes = await countMembers(
     db,
     memberships.map((membership) => membership.groupId),
@@ -46,17 +42,17 @@ async function bodyFor(current: Awaited<ReturnType<typeof requireSignedInApi>>) 
 
 export function GET(request: Request) {
   return handleApi(request, { mutating: false }, async () => {
-    const current = await requireSignedInApi();
+    const current = await requireIdentityApi();
     return json(await bodyFor(current));
   });
 }
 
 export function PATCH(request: Request) {
   return handleApi(request, { mutating: true }, async () => {
-    const current = await requireSignedInApi();
+    const current = await requireIdentityApi();
     const { displayName } = await readJson(request, profileUpdateSchema);
-    await updateDisplayName(getDb(), current.access.profile.id, displayName);
-    current.access.profile.displayName = displayName;
+    await updateDisplayName(getDb(), current.profile.id, displayName);
+    current.profile.displayName = displayName;
     return json(await bodyFor(current));
   });
 }

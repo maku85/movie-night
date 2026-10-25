@@ -7,10 +7,10 @@ const next = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error("not-found");
   }),
-  requireLandingGroup: vi.fn(),
+  requireLandingPath: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ redirect: next.redirect, notFound: next.notFound }));
-vi.mock("@/lib/auth/guards", () => ({ requireLandingGroup: next.requireLandingGroup }));
+vi.mock("@/lib/auth/guards", () => ({ requireLandingPath: next.requireLandingPath }));
 
 import LegacyPage from "@/app/(app)/[...legacy]/page";
 
@@ -23,7 +23,7 @@ const open = (segments: string[], search: Record<string, string | string[]> = {}
 describe("addresses from before the group was in the URL (MG-7)", () => {
   beforeEach(() => {
     next.redirect.mockClear();
-    next.requireLandingGroup.mockReset().mockResolvedValue({ slug: "beta" });
+    next.requireLandingPath.mockReset().mockResolvedValue("/g/beta");
   });
 
   it.each([
@@ -38,9 +38,14 @@ describe("addresses from before the group was in the URL (MG-7)", () => {
     await expect(open(segments, search)).rejects.toThrow(`redirect:${target}`);
   });
 
+  it("sends someone who has to choose a group to the list of groups, not to a guessed one", async () => {
+    next.requireLandingPath.mockResolvedValue("/groups");
+    await expect(open(["admin", "settings"])).rejects.toThrow("redirect:/groups");
+  });
+
   it("answers 404 for anything that never was a page of the group", async () => {
     await expect(open(["wp-login.php"])).rejects.toThrow("not-found");
     await expect(open(["api", "me"])).rejects.toThrow("not-found");
-    expect(next.requireLandingGroup).not.toHaveBeenCalled();
+    expect(next.requireLandingPath).not.toHaveBeenCalled();
   });
 });

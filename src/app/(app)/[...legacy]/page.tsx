@@ -1,9 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { requireLandingGroup } from "@/lib/auth/guards";
-import { groupPath } from "@/lib/group-path";
+import { requireLandingPath } from "@/lib/auth/guards";
 
 // Addresses from before the group was in the URL (MG-7): bookmarks, the installed app and links
-// already shared. They lead to the same page in the group `/` would open. Keep for at least three
+// already shared. They lead to the same page in the group `/` would open, or to the list of groups when
+// the person has to choose (MG-6). Keep for at least three
 // months after the release, then delete this folder.
 const LEGACY_SECTIONS = new Set(["admin", "catalog", "history", "movies", "stats", "watchlist"]);
 
@@ -12,7 +12,10 @@ export default async function LegacyPage({ params, searchParams }: PageProps<"/[
   if (!LEGACY_SECTIONS.has(legacy[0])) {
     notFound();
   }
-  const { slug } = await requireLandingGroup();
+  const landing = await requireLandingPath();
+  if (landing === "/groups") {
+    redirect(landing);
+  }
 
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
@@ -21,5 +24,5 @@ export default async function LegacyPage({ params, searchParams }: PageProps<"/[
     }
   }
   const search = query.size > 0 ? `?${query}` : "";
-  redirect(groupPath(slug, `/${legacy.map(encodeURIComponent).join("/")}${search}`));
+  redirect(`${landing}/${legacy.map(encodeURIComponent).join("/")}${search}`);
 }
