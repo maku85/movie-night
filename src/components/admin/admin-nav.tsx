@@ -35,7 +35,13 @@ export function AdminNav() {
   }, [pathname]);
 
   return (
-    <div className="relative mb-4 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
+    <div
+      className={cn(
+        "relative mb-4 lg:sticky lg:top-24 lg:mb-0 lg:self-start",
+        // On a phone the overview below is already the menu, with each area's state.
+        pathname === "/admin" && "hidden lg:block",
+      )}
+    >
       <nav
         ref={nav}
         aria-label="Amministrazione"

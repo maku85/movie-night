@@ -50,6 +50,7 @@ export default async function AdminPage({ params }: PageProps<"/g/[slug]/admin">
             title: "Impostazioni",
             status: "Metodo di scelta e data abituale",
             icon: Settings2,
+            static: true,
           },
           {
             href: "/admin/features",
@@ -65,6 +66,7 @@ export default async function AdminPage({ params }: PageProps<"/g/[slug]/admin">
             title: "Attività",
             status: "Registro delle azioni amministrative",
             icon: Activity,
+            static: true,
           },
         ]}
       />
