@@ -15,7 +15,7 @@ import { parseCatalogQueryLeniently } from "@/lib/validation/catalog";
 import { getNextTheme } from "@/services/theme-service";
 import { CatalogDeck } from "./catalog-deck";
 import { CatalogResults } from "./catalog-results";
-import { ResultsSkeleton } from "./results-skeleton";
+import { DeckSkeleton, ResultsSkeleton } from "./results-skeleton";
 
 export const metadata: Metadata = { title: "Catalogo" };
 
@@ -57,7 +57,7 @@ export default async function CatalogPage({
         <CatalogViewToggle cards={{ active: cards, cardsHref: toCards, resultsHref: toResults }} />
       </div>
       {cards ? (
-        <Suspense key={toCards} fallback={<ResultsSkeleton />}>
+        <Suspense key={toCards} fallback={<DeckSkeleton />}>
           <CatalogDeck access={access} query={query} />
         </Suspense>
       ) : (
