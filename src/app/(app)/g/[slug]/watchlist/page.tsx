@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListRowsSkeleton } from "@/components/layout/page-skeletons";
 import { ThemeBanner } from "@/components/movies/theme-banner";
+import { WatchlistTransfer } from "@/components/movies/watchlist-transfer";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { actorOf, type GroupAccess, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -65,6 +66,7 @@ export default async function WatchlistPage({
           },
         ]}
       />
+      {view.kind === "mine" ? <WatchlistTransfer /> : null}
       <Suspense key={JSON.stringify(view)} fallback={<ListRowsSkeleton />}>
         <ResultsOrNotFound access={access} view={view} anonymous={anonymous} />
       </Suspense>

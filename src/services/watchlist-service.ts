@@ -5,7 +5,12 @@ import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { visibleProposers } from "@/lib/proposers";
 import type { Availability } from "@/lib/tmdb/eligibility";
-import type { Offer, TmdbClient } from "@/lib/tmdb/types";
+import { type Offer, type TmdbClient, TmdbError } from "@/lib/tmdb/types";
+import {
+  WATCHLIST_FILE_FORMAT,
+  WATCHLIST_FILE_VERSION,
+  type WatchlistFile,
+} from "@/lib/validation/watchlist-file";
 import { type Actor, assertMember } from "./authorization";
 import { assertEligible, evaluateMovies, loadMovieStates } from "./eligibility-service";
 import { isFeatureEnabled } from "./feature-service";
@@ -122,6 +127,76 @@ export async function removeFromWatchlist(
     )
     .returning({ id: watchlistEntries.id });
   return { removed: removed.length > 0 };
+}
+
+/** The caller's own proposals as a file they can keep and import again, in this or another group. */
+export async function exportMyWatchlist(
+  db: Database,
+  actor: Actor,
+  { now = new Date() }: Options = {},
+): Promise<WatchlistFile> {
+  await assertMember(db, actor);
+  const rows = await proposedMovies(db, actor.groupId, actor.profileId);
+  return {
+    format: WATCHLIST_FILE_FORMAT,
+    version: WATCHLIST_FILE_VERSION,
+    exportedAt: now.toISOString(),
+    movies: rows.map((movie) => ({
+      tmdbId: movie.tmdbId,
+      title: movie.title,
+      year: movie.releaseDate ? Number(movie.releaseDate.slice(0, 4)) : null,
+    })),
+  };
+}
+
+export type ImportStatus =
+  /** Proposed now. */
+  | "ADDED"
+  /** Already in the caller's list. */
+  | "ALREADY"
+  /** Cannot be proposed: watched, current selection or not on the group's services. */
+  | "SKIPPED"
+  /** TMDB could not answer, or does not know the movie. */
+  | "FAILED";
+
+export type ImportResult = { tmdbId: number; status: ImportStatus };
+
+/**
+ * Proposes each movie of an imported file, one after the other (every proposal ends with its own
+ * group-lock transaction). Each goes through `addToWatchlist`, so an imported movie is held to the
+ * same eligibility rules as one proposed by hand; one that fails does not stop the others.
+ */
+export async function importWatchlist(
+  db: Database,
+  client: TmdbClient,
+  actor: Actor,
+  tmdbIds: readonly number[],
+  { now = new Date() }: Options = {},
+): Promise<ImportResult[]> {
+  await assertMember(db, actor);
+  const results: ImportResult[] = [];
+  for (const tmdbId of new Set(tmdbIds)) {
+    try {
+      const { created } = await addToWatchlist(db, client, actor, tmdbId, { now });
+      results.push({ tmdbId, status: created ? "ADDED" : "ALREADY" });
+    } catch (error) {
+      if (error instanceof TmdbError) {
+        results.push({ tmdbId, status: "FAILED" });
+      } else if (error instanceof DomainError) {
+        const skipped =
+          error.code === "MOVIE_NOT_AVAILABLE" ||
+          error.code === "MOVIE_ALREADY_WATCHED" ||
+          error.code === "MOVIE_ALREADY_SELECTED";
+        if (!skipped && error.code !== "CATALOG_UNAVAILABLE" && error.code !== "NOT_FOUND") {
+          throw error;
+        }
+        results.push({ tmdbId, status: skipped ? "SKIPPED" : "FAILED" });
+      } else {
+        throw error;
+      }
+    }
+  }
+  return results;
 }
 
 /** Turns proposals into list items, dropping movies the group already watched. */

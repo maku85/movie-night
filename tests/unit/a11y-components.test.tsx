@@ -80,6 +80,7 @@ import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 import { WatchlistButton } from "@/components/movies/watchlist-button";
 import { WatchlistRow } from "@/components/movies/watchlist-row";
+import { WatchlistTransfer } from "@/components/movies/watchlist-transfer";
 import { WeightDots } from "@/components/movies/weight-dots";
 import { Button } from "@/components/ui/button";
 import { AvatarStack, MemberAvatar } from "@/components/ui/member-avatar";
@@ -191,6 +192,12 @@ describe("catalog cards", () => {
       />,
     ];
     expect(await violationsOf(<ul>{cards}</ul>)).toEqual([]);
+  });
+});
+
+describe("watchlist transfer", () => {
+  it("has labelled buttons and a labelled file field", async () => {
+    expect(await violationsOf(<WatchlistTransfer />)).toEqual([]);
   });
 });
 

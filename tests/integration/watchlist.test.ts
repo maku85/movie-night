@@ -8,10 +8,12 @@ import { removeMember } from "@/services/membership-service";
 import { ensureMovieDetails } from "@/services/movie-service";
 import {
   addToWatchlist,
+  exportMyWatchlist,
   getMemberWatchlist,
   getMyWatchlist,
   getSharedPool,
   getWatchlistCounts,
+  importWatchlist,
   removeFromWatchlist,
 } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, rent, SKY, summary } from "./fake-tmdb";
@@ -217,6 +219,64 @@ describe("removeFromWatchlist", () => {
       await codeOf(removeFromWatchlist(db, { groupId, profileId: stranger.id }, movieId)),
     ).toBe("NOT_A_MEMBER");
     expect(await entries()).toHaveLength(1);
+  });
+});
+
+describe("exportMyWatchlist and importWatchlist", () => {
+  it("exports only the caller's own proposals", async () => {
+    const { anna, marco, tmdb } = await setup();
+    await addToWatchlist(db, tmdb.client, anna.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, tmdb.client, marco.actor, ARRIVAL, { now: NOW });
+
+    const file = await exportMyWatchlist(db, anna.actor, { now: NOW });
+    expect(file.movies.map((m) => m.tmdbId)).toEqual([DUNE]);
+  });
+
+  it("restores an exported list in an empty group", async () => {
+    const { anna, marco, tmdb } = await setup();
+    await addToWatchlist(db, tmdb.client, anna.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, tmdb.client, anna.actor, ARRIVAL, { now: NOW });
+    const file = await exportMyWatchlist(db, anna.actor, { now: NOW });
+
+    const results = await importWatchlist(
+      db,
+      tmdb.client,
+      marco.actor,
+      file.movies.map((m) => m.tmdbId),
+      { now: NOW },
+    );
+    expect(results.map((r) => r.status)).toEqual(["ADDED", "ADDED"]);
+    const mine = await getMyWatchlist(db, tmdb.client, marco.actor, { now: NOW });
+    expect(mine.map((i) => i.movie.tmdbId).sort()).toEqual([DUNE, ARRIVAL]);
+  });
+
+  it("holds imported movies to the eligibility rules and reports each outcome", async () => {
+    const { anna, tmdb } = await setup();
+    await addToWatchlist(db, tmdb.client, anna.actor, DUNE, { now: NOW });
+
+    const results = await importWatchlist(
+      db,
+      tmdb.client,
+      anna.actor,
+      [DUNE, ARRIVAL, SKY_ONLY, 999, ARRIVAL],
+      { now: NOW },
+    );
+    expect(results).toEqual([
+      { tmdbId: DUNE, status: "ALREADY" },
+      { tmdbId: ARRIVAL, status: "ADDED" },
+      { tmdbId: SKY_ONLY, status: "SKIPPED" },
+      { tmdbId: 999, status: "FAILED" },
+    ]);
+    expect(await entries()).toHaveLength(2);
+  });
+
+  it("refuses someone who is not a member", async () => {
+    const { anna, tmdb } = await setup();
+    const outsider = { ...anna.actor, profileId: (await createProfile(db, "Eve")).id };
+    expect(await codeOf(importWatchlist(db, tmdb.client, outsider, [DUNE], { now: NOW }))).toBe(
+      "NOT_A_MEMBER",
+    );
+    expect(await codeOf(exportMyWatchlist(db, outsider))).toBe("NOT_A_MEMBER");
   });
 });
 
