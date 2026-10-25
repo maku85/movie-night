@@ -138,6 +138,7 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
     { providerId: 119, monetizationType: "flatrate" },
   ],
   proposers: [],
+  hiddenProposers: 0,
   ...overrides,
 });
 
@@ -210,6 +211,7 @@ describe("watchlist rows", () => {
           availability,
           offers: availability === "ELIGIBLE" ? item().offers : [],
           proposers,
+          hiddenProposers: 0,
           weight: 2,
         }}
       />
@@ -986,6 +988,7 @@ describe("the catalog deck", () => {
     voteAverage: 8.4,
     providers: ["Netflix"],
     proposedBy: [] as string[],
+    hiddenProposers: 0,
     raisesOdds: false,
   };
 

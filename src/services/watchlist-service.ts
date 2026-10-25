@@ -3,10 +3,12 @@ import { memberships, movies, profiles, watchlistEntries } from "@/lib/db/schema
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import { visibleProposers } from "@/lib/proposers";
 import type { Availability } from "@/lib/tmdb/eligibility";
 import type { Offer, TmdbClient } from "@/lib/tmdb/types";
 import { type Actor, assertMember } from "./authorization";
 import { assertEligible, evaluateMovies, loadMovieStates } from "./eligibility-service";
+import { isFeatureEnabled } from "./feature-service";
 import { loadGroupContext } from "./group-context-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
 
@@ -19,8 +21,10 @@ export type WatchlistItem = {
   availability: Availability;
   /** The offers that make the movie eligible for this group. */
   offers: Offer[];
-  /** Everyone in the group who proposed it: distinct members, current ones only. */
+  /** Who proposed it: distinct current members, only the viewer when proposals are anonymous. */
   proposers: Proposer[];
+  /** Proposers not named because proposals are anonymous. */
+  hiddenProposers: number;
 };
 
 export type CandidateItem = WatchlistItem & {
@@ -129,13 +133,14 @@ async function buildItems(
   now: Date,
 ): Promise<WatchlistItem[]> {
   const context = await loadGroupContext(db, actor.groupId);
-  const [evaluations, proposers] = await Promise.all([
+  const [evaluations, proposers, anonymous] = await Promise.all([
     evaluateMovies(db, client, context, rows, now),
     loadProposers(
       db,
       actor.groupId,
       rows.map((row) => row.id),
     ),
+    isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS"),
   ]);
   return rows.flatMap((movie): WatchlistItem[] => {
     const evaluation = evaluations.get(movie.id);
@@ -147,7 +152,11 @@ async function buildItems(
         movie,
         availability: evaluation.availability,
         offers: evaluation.matchingOffers,
-        proposers: proposers.get(movie.id) ?? [],
+        ...visibleProposers(proposers.get(movie.id) ?? [], {
+          anonymous,
+          viewerProfileId: actor.profileId,
+          availability: evaluation.availability,
+        }),
       },
     ];
   });
@@ -179,7 +188,7 @@ export async function getMyWatchlist(
   );
 }
 
-/** Any member can read another member's proposals. */
+/** Any member can read another member's proposals, unless proposals are anonymous. */
 export async function getMemberWatchlist(
   db: Database,
   client: TmdbClient,
@@ -188,6 +197,12 @@ export async function getMemberWatchlist(
   { now = new Date() }: Options = {},
 ): Promise<{ member: Proposer; items: WatchlistItem[] }> {
   await assertMember(db, actor);
+  if (
+    memberProfileId !== actor.profileId &&
+    (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS"))
+  ) {
+    throw new DomainError("FORBIDDEN", "Proposals are anonymous in this group");
+  }
   const [member] = await db
     .select({ profileId: profiles.id, displayName: profiles.displayName })
     .from(memberships)
@@ -260,7 +275,7 @@ export async function getSharedPool(
 
   const candidates = items
     .filter((item) => item.availability === "ELIGIBLE")
-    .map((item) => ({ ...item, weight: item.proposers.length }))
+    .map((item) => ({ ...item, weight: item.proposers.length + item.hiddenProposers }))
     .sort((a, b) => b.weight - a.weight || a.movie.title.localeCompare(b.movie.title));
   const excluded = items
     .filter((item) => item.availability !== "ELIGIBLE")

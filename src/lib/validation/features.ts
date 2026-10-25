@@ -61,6 +61,7 @@ export const featureConfigSchemas = {
   GENRE_WHEEL: z.strictObject({}),
   MEMBER_DRAW: z.strictObject({}),
   CATALOG_SWIPE: z.strictObject({}),
+  ANONYMOUS_PROPOSALS: z.strictObject({}),
 } satisfies Record<Feature, z.ZodType>;
 
 export const featureParamSchema = z.enum(FEATURES);

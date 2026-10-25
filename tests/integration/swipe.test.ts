@@ -195,6 +195,15 @@ describe("the deck", () => {
     expect(forAnna.some((card) => card.title === "Film 1")).toBe(false);
   });
 
+  it("counts the other proposers without naming them when proposals are anonymous", async () => {
+    const world = await setup();
+    await updateSettings(db, world.admin, { selectionMethod: "WEIGHTED" });
+    await setFeature(db, world.admin, "ANONYMOUS_PROPOSALS", { enabled: true });
+    await likeMovie(db, world.fake.client, world.marco.actor, 1, { now: NOW });
+    const card = (await deckOf(world, "anna")).cards.find((c) => c.title === "Film 1");
+    expect(card).toMatchObject({ proposedBy: [], hiddenProposers: 1, raisesOdds: true });
+  });
+
   it("names the proposers but does not promise better odds when the draw is not weighted", async () => {
     const world = await setup();
     await updateSettings(db, world.admin, { selectionMethod: "UNIFORM" });

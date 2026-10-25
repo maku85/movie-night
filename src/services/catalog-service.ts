@@ -1,5 +1,6 @@
 import { mapLimit } from "@/lib/concurrency";
 import type { Database } from "@/lib/db/types";
+import { visibleProposers } from "@/lib/proposers";
 import { type Availability, evaluateEligibility } from "@/lib/tmdb/eligibility";
 import {
   type DiscoverFilters,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/tmdb/types";
 import { getOffersForMovies } from "./availability-service";
 import { evaluateMovies, loadMovieStates } from "./eligibility-service";
+import { isFeatureEnabled } from "./feature-service";
 import { loadGroupContext } from "./group-context-service";
 import { ensureMovieDetails, type MovieRow, upsertMovieSummaries } from "./movie-service";
 import { loadProposers, type Proposer } from "./watchlist-service";
@@ -21,8 +23,10 @@ export type CatalogItem = MovieSummary & {
   availability: Availability;
   /** The offers that make the movie eligible for this group. */
   offers: Offer[];
-  /** Members who already proposed it. */
+  /** Members who already proposed it; only the viewer when proposals are anonymous. */
   proposers: Proposer[];
+  /** Proposers not named because proposals are anonymous. */
+  hiddenProposers: number;
   /** Null only when TMDB could not be reached for the details. */
   runtimeMinutes: number | null;
   /** The English plot, when TMDB has no Italian one. */
@@ -91,6 +95,8 @@ export async function browseCatalog(
   client: TmdbClient,
   input: {
     groupId: string;
+    /** Whose proposals keep their name when proposals are anonymous; without it none do. */
+    viewerProfileId?: string;
     query?: string;
     page: number;
     genreId?: number;
@@ -174,13 +180,14 @@ export async function browseCatalog(
           );
         })
       : results;
-  const [evaluations, proposers] = await Promise.all([
+  const [evaluations, proposers, anonymous] = await Promise.all([
     evaluateMovies(db, client, context, rows, now),
     loadProposers(
       db,
       input.groupId,
       rows.map((row) => row.id),
     ),
+    isFeatureEnabled(db, input.groupId, "ANONYMOUS_PROPOSALS"),
   ]);
 
   const items = kept.flatMap((movie): CatalogItem[] => {
@@ -199,7 +206,11 @@ export async function browseCatalog(
             movieId: row.id,
             availability: evaluation.availability,
             offers: evaluation.matchingOffers,
-            proposers: proposers.get(row.id) ?? [],
+            ...visibleProposers(proposers.get(row.id) ?? [], {
+              anonymous,
+              viewerProfileId: input.viewerProfileId,
+              availability: evaluation.availability,
+            }),
             runtimeMinutes: row.runtimeMinutes,
             fallbackOverview: row.extras?.fallbackOverview ?? null,
             directors: row.extras?.directors.slice(0, MAX_LISTED_DIRECTORS) ?? [],
@@ -228,8 +239,10 @@ export type MovieDetail = {
   offers: Offer[];
   /** Every offer TMDB lists in the group's country; null if it could not be checked. */
   allOffers: Offer[] | null;
-  /** Members who already proposed it. */
+  /** Members who already proposed it; only the viewer when proposals are anonymous. */
   proposers: Proposer[];
+  /** Proposers not named because proposals are anonymous. */
+  hiddenProposers: number;
   region: string;
   groupProviders: { id: number; name: string }[];
   /** Ways of watching that count for this group. */
@@ -239,14 +252,16 @@ export type MovieDetail = {
 export async function getMovieDetail(
   db: Database,
   client: TmdbClient,
-  input: { groupId: string; tmdbId: number },
+  /** `viewerProfileId`: as in `browseCatalog`. */
+  input: { groupId: string; tmdbId: number; viewerProfileId?: string },
   { now = new Date() }: Options = {},
 ): Promise<MovieDetail> {
   const context = await loadGroupContext(db, input.groupId);
   const movie = await ensureMovieDetails(db, client, input.tmdbId, { now });
-  const [offersByMovie, states] = await Promise.all([
+  const [offersByMovie, states, anonymous] = await Promise.all([
     getOffersForMovies(db, client, [movie], { region: context.region, now }),
     loadMovieStates(db, context.groupId, [movie.id]),
+    isFeatureEnabled(db, context.groupId, "ANONYMOUS_PROPOSALS"),
   ]);
   const allOffers = offersByMovie.get(movie.id) ?? null;
   const evaluation = evaluateEligibility({
@@ -261,7 +276,10 @@ export async function getMovieDetail(
     availability: evaluation.availability,
     offers: evaluation.matchingOffers,
     allOffers,
-    proposers: (await loadProposers(db, context.groupId, [movie.id])).get(movie.id) ?? [],
+    ...visibleProposers(
+      (await loadProposers(db, context.groupId, [movie.id])).get(movie.id) ?? [],
+      { anonymous, viewerProfileId: input.viewerProfileId, availability: evaluation.availability },
+    ),
     region: context.region,
     groupProviders: context.providers,
     allowedTypes: context.allowedTypes,

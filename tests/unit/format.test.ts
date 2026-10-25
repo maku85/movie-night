@@ -62,6 +62,13 @@ describe("proposersLabel", () => {
     expect(proposersLabel([marco, anna], "a")).toBe("Proposto da te e Marco");
     expect(proposersLabel([anna, marco], "x")).toBe("Proposto da Anna e Marco");
   });
+
+  it("counts the proposers an anonymous group does not name", () => {
+    expect(proposersLabel([], "a", 1)).toBe("Proposto da un membro");
+    expect(proposersLabel([], "a", 2)).toBe("Proposto da 2 membri");
+    expect(proposersLabel([anna], "a", 1)).toBe("Proposto da te e un altro membro");
+    expect(proposersLabel([anna], "a", 3)).toBe("Proposto da te e altri 3 membri");
+  });
 });
 
 describe("ticketParts", () => {
@@ -132,6 +139,13 @@ describe("proposersSummary", () => {
     expect(proposersSummary([anna, marco], "x")).toBe("Anna e Marco");
     expect(proposersSummary([anna, marco, luca], "x")).toBe("Anna e altri 2");
     expect(proposersSummary([anna], "x")).toBe("Anna");
+  });
+
+  it("counts the proposers an anonymous group does not name", () => {
+    expect(proposersSummary([], "a", 1)).toBe("1 membro");
+    expect(proposersSummary([], "a", 3)).toBe("3 membri");
+    expect(proposersSummary([anna], "a", 1)).toBe("Tu e un altro");
+    expect(proposersSummary([anna], "a", 2)).toBe("Tu e altri 2");
   });
 });
 

@@ -21,6 +21,7 @@ export function GET(request: Request, ctx: RouteContext<"/api/g/[slug]/movies/se
     });
     const page = await browseCatalog(db, getTmdbClient(), {
       groupId: access.groupId,
+      viewerProfileId: access.profile.id,
       query: query.q,
       page: query.page,
       genreId: query.genre,

@@ -49,6 +49,7 @@ const item = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
   availability: "ELIGIBLE",
   offers: [{ providerId: 8, monetizationType: "flatrate" }],
   proposers: [],
+  hiddenProposers: 0,
   ...overrides,
 });
 
@@ -181,6 +182,14 @@ describe("MovieCard", () => {
     );
     expect(out).toContain("Proposto da te e Marco");
     expect(out).toContain('aria-pressed="true"');
+  });
+
+  it("counts the proposers an anonymous group does not name", () => {
+    const out = html(
+      <MovieCard item={item({ hiddenProposers: 2 })} directory={directory} viewerProfileId="me" />,
+    );
+    expect(out).toContain("Proposto da 2 membri");
+    expect(out).toContain("2 membri");
   });
 
   it("does not offer to propose a movie that cannot be drawn", () => {
@@ -465,6 +474,7 @@ describe("WatchlistRow", () => {
       { profileId: "a", displayName: "Anna" },
       { profileId: "m", displayName: "Marco" },
     ],
+    hiddenProposers: 0,
     weight: 2,
     ...overrides,
   });
@@ -479,6 +489,20 @@ describe("WatchlistRow", () => {
     expect(out.match(/size-2 rounded-full/g)).toHaveLength(5);
     expect(out).not.toContain("Proposto da");
     expect(out).toContain('href="/g/beta/movies/157336"');
+  });
+
+  it("keeps the weight when the proposers are anonymous", () => {
+    const out = html(
+      <WatchlistRow
+        item={candidate({ proposers: [], hiddenProposers: 2 })}
+        directory={directory}
+        viewerProfileId="x"
+        memberCount={5}
+      />,
+    );
+    expect(out).toContain("2 membri");
+    expect(out).toContain("2 proposte su 5");
+    expect(out).not.toContain("Anna");
   });
 
   it("omits the weight for plain list items", () => {
@@ -531,7 +555,13 @@ describe("WatchlistRow heading level", () => {
       metadataUpdatedAt: new Date(),
       createdAt: new Date(),
     };
-    const item = { movie, availability: "NOT_AVAILABLE" as const, offers: [], proposers: [] };
+    const item = {
+      movie,
+      availability: "NOT_AVAILABLE" as const,
+      offers: [],
+      proposers: [],
+      hiddenProposers: 0,
+    };
     expect(
       html(<WatchlistRow item={item} directory={directory} viewerProfileId="x" memberCount={3} />),
     ).toContain("<h2");
