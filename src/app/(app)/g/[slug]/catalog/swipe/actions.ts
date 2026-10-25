@@ -6,9 +6,10 @@ import type { ActionResult } from "@/lib/action-result";
 import { actorOf, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { userMessage } from "@/lib/errors";
+import type { SurpriseOrder } from "@/lib/swipe-order";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { addToWatchlistSchema, uuidParam } from "@/lib/validation/api";
-import { type DeckFilters, deckFiltersSchema } from "@/lib/validation/catalog";
+import { type DeckFilters, deckFiltersSchema, surpriseOrderSchema } from "@/lib/validation/catalog";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import {
   dismissMovie,
@@ -79,11 +80,13 @@ export async function loadDeckAction(
   slug: string,
   page: number,
   filters: DeckFilters = {},
+  order?: SurpriseOrder,
 ): Promise<{ error: string } | SwipeDeck> {
   const access = await requireGroupMember(slug);
   const parsed = pageSchema.safeParse(page);
   const parsedFilters = deckFiltersSchema.safeParse(filters);
-  if (!parsed.success || !parsedFilters.success) {
+  const parsedOrder = order === undefined ? undefined : surpriseOrderSchema.safeParse(order);
+  if (!parsed.success || !parsedFilters.success || parsedOrder?.success === false) {
     return { error: "Pagina non valida." };
   }
   try {
@@ -97,6 +100,7 @@ export async function loadDeckAction(
     return await getSwipeDeck(db, getTmdbClient(), actorOf(access), {
       page: parsed.data,
       filters: parsedFilters.data,
+      order: parsedOrder?.data,
     });
   } catch (error) {
     return { error: userMessage(error) };

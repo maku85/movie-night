@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { lockGroup } from "@/lib/db/transaction";
 import { DomainError } from "@/lib/errors";
+import { surprisePage, surpriseStart } from "@/lib/swipe-order";
 import { setFeature } from "@/services/feature-service";
 import { removeMember } from "@/services/membership-service";
 import { updateSettings } from "@/services/settings-service";
@@ -229,6 +230,106 @@ describe("the deck", () => {
     const last = await deckOf(world, "anna", 5);
     expect(titlesOf(last)).toEqual(["Film 3", "Film 4"]);
     expect(last.nextPage).toBeNull();
+  });
+
+  describe("the surprise order", () => {
+    // Ten movies, two per deck page: five deck pages of the catalog, ranked by rating.
+    async function tenMovies() {
+      const world = await setup();
+      for (const id of [5, 6, 7, 8, 9, 10]) {
+        world.fake.add({
+          summary: summary(id, `Film ${id}`),
+          offers: [flatrate(NETFLIX)],
+          runtimeMinutes: 100,
+        });
+      }
+      world.fake.setDiscoverPages(
+        Array.from({ length: 10 }, (_, i) => [summary(i + 1, `Film ${i + 1}`)]),
+      );
+      return world;
+    }
+    const surprise = { sort: "surprise" } as const;
+    const seedOf = (world: World, now: Date) =>
+      `${world.anna.actor.profileId}:${now.toISOString().slice(0, 10)}`;
+
+    it("starts from a page of the member's day, reads on and wraps, with every movie once", async () => {
+      const world = await tenMovies();
+      const first = await getSwipeDeck(
+        db,
+        world.fake.client,
+        world.anna.actor,
+        { page: 1, filters: surprise },
+        { now: NOW },
+      );
+      const start = surpriseStart(seedOf(world, NOW));
+      expect(first.order).toEqual({ start, total: 5 });
+      // The best rated first: TMDB is asked for the rating order, only from another page.
+      expect(world.fake.calls.discover[0]).toMatchObject({ sort: "rating", page: 2 * start - 1 });
+
+      // A request reads four deck pages; the fifth comes with the next one, then it ends.
+      expect(first.nextPage).toBe(5);
+      const last = await getSwipeDeck(
+        db,
+        world.fake.client,
+        world.anna.actor,
+        { page: first.nextPage ?? 0, filters: surprise, order: first.order },
+        { now: NOW },
+      );
+      expect(last.nextPage).toBeNull();
+
+      const expected = Array.from({ length: 5 }, (_, i) => ((start - 1 + i) % 5) + 1).flatMap(
+        (deckPage) => [`Film ${2 * deckPage - 1}`, `Film ${2 * deckPage}`],
+      );
+      expect([...titlesOf(first), ...titlesOf(last)]).toEqual(expected);
+      expect(new Set(expected).size).toBe(10);
+    });
+
+    it("keeps its starting page when the next request comes on another day", async () => {
+      const world = await tenMovies();
+      const first = await getSwipeDeck(
+        db,
+        world.fake.client,
+        world.anna.actor,
+        { page: 1, filters: surprise },
+        { now: NOW },
+      );
+      const tomorrow = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
+      const last = await getSwipeDeck(
+        db,
+        world.fake.client,
+        world.anna.actor,
+        { page: first.nextPage ?? 0, filters: surprise, order: first.order },
+        { now: tomorrow },
+      );
+      expect(last.order).toEqual(first.order);
+      expect(new Set([...titlesOf(first), ...titlesOf(last)]).size).toBe(10);
+    });
+
+    it("when the catalog is shorter than the start page, wraps to a page that exists", async () => {
+      const world = await tenMovies();
+      world.fake.setDiscoverPages([[summary(1, "Film 1")], [summary(2, "Film 2")]]);
+      // A day on which this member's start is past the only page.
+      let now = NOW;
+      while (surpriseStart(seedOf(world, now)) === 1) {
+        now = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      }
+      const deck = await getSwipeDeck(
+        db,
+        world.fake.client,
+        world.anna.actor,
+        { page: 1, filters: surprise },
+        { now },
+      );
+      expect(titlesOf(deck)).toEqual(["Film 1", "Film 2"]);
+      expect(deck.nextPage).toBeNull();
+      expect(deck.order).toEqual({ start: surpriseStart(seedOf(world, now)), total: 1 });
+      expect(surprisePage(1, deck.order?.start ?? 1, 1)).toBe(1);
+    });
+
+    it("the other orders carry no start", async () => {
+      const world = await tenMovies();
+      expect((await deckOf(world)).order).toBeUndefined();
+    });
   });
 
   it("stops asking once it has enough cards", async () => {

@@ -13,6 +13,7 @@ import {
   deckFiltersOf,
   deckFiltersSchema,
   parseCatalogQueryLeniently,
+  surpriseOrderSchema,
 } from "@/lib/validation/catalog";
 
 describe("drawSchema", () => {
@@ -187,6 +188,21 @@ describe("the catalog query and the deck filters", () => {
       language: "en",
     });
     expect(deckFiltersOf(parseCatalogQueryLeniently({ q: "dune" }))).toEqual({});
+  });
+
+  it("the surprise order is a sort of the deck, and the start that comes back from the client is bounded", () => {
+    expect(parseCatalogQueryLeniently({ sort: "surprise" }).sort).toBe("surprise");
+    expect(deckFiltersSchema.parse({ sort: "surprise" })).toEqual({ sort: "surprise" });
+    expect(surpriseOrderSchema.safeParse({ start: 3, total: 12 }).success).toBe(true);
+    for (const bad of [
+      { start: 0, total: 5 },
+      { start: 11, total: 5 },
+      { start: 2.5, total: 5 },
+      { start: 2, total: 501 },
+      { start: 2 },
+    ]) {
+      expect(surpriseOrderSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
   });
 
   it("the deck refuses filters the catalog would refuse", () => {

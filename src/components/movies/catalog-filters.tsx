@@ -14,6 +14,9 @@ export const SORT_LABELS = {
   newest: "Più recenti",
 } as const;
 
+/** The deck's orders: the same, and one of its own. */
+export const DECK_SORT_LABELS = { ...SORT_LABELS, surprise: "A sorpresa" } as const;
+
 export const RATING_OPTIONS = [6, 7, 8] as const;
 export const RUNTIME_OPTIONS = [90, 120, 150] as const;
 export const LANGUAGE_OPTIONS = ["it", "en", "fr", "es", "de", "ja", "ko"] as const;
@@ -165,7 +168,7 @@ export function CatalogFilters({
               name="sort"
               defaultValue={query.sort ?? (cards ? "rating" : "popular")}
             >
-              {Object.entries(SORT_LABELS).map(([value, label]) => (
+              {Object.entries(cards ? DECK_SORT_LABELS : SORT_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
@@ -174,7 +177,8 @@ export function CatalogFilters({
           </div>
           {cards ? (
             <p className="text-muted-foreground w-full text-xs">
-              Il mazzo mostra i film in ordine di voto, salvo che scegli un altro ordine.
+              Il mazzo segue l'ordine di voto. «A sorpresa» parte ogni giorno da un punto diverso
+              tra i film meglio votati, poi prosegue.
             </p>
           ) : (
             <p className="text-muted-foreground w-full text-xs">
@@ -224,7 +228,7 @@ export function ActiveFilters({
     query.sort && query.sort !== (cards ? "rating" : "popular")
       ? {
           key: "sort",
-          label: SORT_LABELS[query.sort],
+          label: DECK_SORT_LABELS[query.sort],
           href: catalogHref(query, { sort: undefined, page: 1 }),
         }
       : null,

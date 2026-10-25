@@ -37,13 +37,15 @@ export default async function CatalogPage({
 }: PageProps<"/g/[slug]/catalog">) {
   const { slug } = await params;
   const access = await requireGroupMember(slug);
-  const query = parseCatalogQueryLeniently(await searchParams);
+  const parsed = parseCatalogQueryLeniently(await searchParams);
   const genres = await loadGenres();
   const db = getDb();
   const theme = await getNextTheme(db, actorOf(access));
   const swipe = (await getFeatureStates(db, actorOf(access))).CATALOG_SWIPE.enabled;
   // The deck is offered only when the group has it; without it `view=cards` is just ignored.
-  const cards = swipe && query.view === "cards";
+  const cards = swipe && parsed.view === "cards";
+  // "A sorpresa" is the deck's own order: the grid and the list ignore it.
+  const query = cards || parsed.sort !== "surprise" ? parsed : { ...parsed, sort: undefined };
   // The deck has no text search or paging, so the links into it carry the filters only.
   const toCards = catalogHref({ ...query, q: undefined, page: 1, view: "cards" });
   const toResults = catalogHref({ ...query, view: undefined, page: 1 });

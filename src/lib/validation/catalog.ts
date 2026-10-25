@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SURPRISE_WINDOW } from "@/lib/swipe-order";
 
 const MAX_PAGE = 500;
 const FIRST_FILM_YEAR = 1870;
@@ -8,6 +9,8 @@ const optionalInt = (min: number, max: number) =>
 
 export const CATALOG_SORTS = ["popular", "rating", "newest"] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
+/** The deck adds an order of its own; the grid and the list never get it. */
+export const DECK_SORTS = [...CATALOG_SORTS, "surprise"] as const;
 
 export const catalogQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -15,7 +18,7 @@ export const catalogQuerySchema = z.object({
   genre: optionalInt(1, 1_000_000),
   year: optionalInt(FIRST_FILM_YEAR, new Date().getFullYear() + 5),
   // Without a text search these go to TMDB; with one they only trim the results of the page.
-  sort: z.enum(CATALOG_SORTS).optional(),
+  sort: z.enum(DECK_SORTS).optional(),
   minRating: optionalInt(1, 9),
   maxRuntime: optionalInt(30, 600),
   language: z
@@ -39,6 +42,12 @@ export const deckFiltersSchema = catalogQuerySchema.pick({
 });
 
 export type DeckFilters = z.infer<typeof deckFiltersSchema>;
+
+/** Where a surprise deck started, sent back by the client with each request for more cards. */
+export const surpriseOrderSchema = z.object({
+  start: z.int().min(1).max(SURPRISE_WINDOW),
+  total: z.int().min(0).max(500),
+});
 
 /** The deck filters of a query, without the empty fields (the shape that crosses to the client). */
 export function deckFiltersOf(query: CatalogQuery): DeckFilters {

@@ -3,6 +3,7 @@ import { movies, watchlistDismissals, watchlistEntries } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import { type SurpriseOrder, surprisePage, surpriseStart } from "@/lib/swipe-order";
 import type { TmdbClient } from "@/lib/tmdb/types";
 import type { DeckFilters } from "@/lib/validation/catalog";
 import { type Actor, assertMember } from "./authorization";
@@ -33,12 +34,15 @@ export type SwipeCard = {
 
 export type SwipeDeck = {
   cards: SwipeCard[];
-  /** The page to ask for next, or null when the catalog has nothing more for this group. */
+  /** The step to ask for next, or null when the catalog has nothing more for this group. */
   nextPage: number | null;
+  /** Only in the surprise order: where it started, to send back with the next request. */
+  order?: SurpriseOrder;
 };
 
 // A deck request gathers whole catalog pages until it has this many cards, so the cursor is a
-// plain page number and no movie is skipped or shown twice. Most of a page can be dropped
+// plain step number and no movie is skipped or shown twice. In the best-rated order a step is a
+// catalog page; in the surprise order it is read from another page (see `surprisePage`). Most of a page can be dropped
 // (dismissed, already proposed, not eligible), hence the cap on how far one request may look.
 const TARGET_CARDS = 10;
 const MAX_PAGES_PER_REQUEST = 4;
@@ -53,7 +57,7 @@ export async function getSwipeDeck(
   db: Database,
   client: TmdbClient,
   actor: Actor,
-  { page, filters = {} }: { page: number; filters?: DeckFilters },
+  { page, filters = {}, order }: { page: number; filters?: DeckFilters; order?: SurpriseOrder },
   { now = new Date() }: Options = {},
 ): Promise<SwipeDeck> {
   await assertMember(db, actor);
@@ -64,22 +68,47 @@ export async function getSwipeDeck(
     return { cards: [], nextPage: null };
   }
 
-  const cards: SwipeCard[] = [];
-  const seen = new Set<string>();
-  let current = page;
-  for (let looked = 0; looked < MAX_PAGES_PER_REQUEST; looked++) {
-    const found = await discoverPage(client, current, (tmdbPage) => ({
+  const surprise = filters.sort === "surprise";
+  // The start is chosen once, on the first request, and then travels with the cursor: a deck that
+  // is read across midnight must not change its starting page halfway.
+  const start =
+    order?.start ??
+    (surprise ? surpriseStart(`${actor.profileId}:${now.toISOString().slice(0, 10)}`) : 1);
+  let total = order?.total;
+
+  const fetchPage = (catalogPage: number) =>
+    discoverPage(client, catalogPage, (tmdbPage) => ({
       region: context.region,
       providerIds: context.providers.map((p) => p.id),
       monetizationTypes: context.allowedTypes,
       page: tmdbPage,
       genreId: filters.genre,
       year: filters.year,
-      sort: filters.sort ?? "rating",
+      // The surprise order reads the best rated first too; only where it starts differs.
+      sort: !filters.sort || filters.sort === "surprise" ? "rating" : filters.sort,
       minRating: filters.minRating,
       maxRuntimeMinutes: filters.maxRuntime,
       language: filters.language,
     }));
+
+  const cards: SwipeCard[] = [];
+  const seen = new Set<string>();
+  let current = page;
+  for (let looked = 0; looked < MAX_PAGES_PER_REQUEST; looked++) {
+    let found: Awaited<ReturnType<typeof fetchPage>>;
+    if (!surprise) {
+      found = await fetchPage(current);
+    } else if (total !== undefined) {
+      found = await fetchPage(surprisePage(current, start, total));
+    } else {
+      // The first request does not know how many pages there are: read from the start page, and
+      // read again from the wrapped one when the catalog turns out to be shorter than that.
+      found = await fetchPage(start + current - 1);
+      total = found.totalPages;
+      if (total > 0 && start + current - 1 > total) {
+        found = await fetchPage(surprisePage(current, start, total));
+      }
+    }
     const rows = await upsertMovieSummaries(db, found.results, now);
     const voteAverages = new Map(found.results.map((movie) => [movie.tmdbId, movie.voteAverage]));
     const skipped = await mySkippedMovieIds(
@@ -119,14 +148,22 @@ export async function getSwipeDeck(
     }
 
     current += 1;
-    if (current > found.totalPages) {
-      return { cards, nextPage: null };
+    if (current > (surprise ? (total ?? 0) : found.totalPages)) {
+      return {
+        cards,
+        nextPage: null,
+        ...(surprise && total !== undefined && { order: { start, total } }),
+      };
     }
     if (cards.length >= TARGET_CARDS) {
       break;
     }
   }
-  return { cards, nextPage: current };
+  return {
+    cards,
+    nextPage: current,
+    ...(surprise && total !== undefined && { order: { start, total } }),
+  };
 }
 
 /** Of these movies, the ones the member dismissed or already proposed. */

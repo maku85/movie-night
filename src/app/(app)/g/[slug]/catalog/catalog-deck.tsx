@@ -34,6 +34,7 @@ export async function CatalogDeck({ access, query }: { access: GroupAccess; quer
       key={JSON.stringify(filters)}
       initialCards={deck.cards}
       initialNextPage={deck.nextPage}
+      initialOrder={deck.order}
       filters={filters}
       clearFiltersHref={catalogHref({ page: 1, view: "cards" })}
       dismissedHref="/catalog/swipe?view=dismissed"

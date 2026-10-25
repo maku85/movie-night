@@ -14,6 +14,7 @@ import { MoviePoster } from "@/components/movies/movie-poster";
 import { Button } from "@/components/ui/button";
 import { joinNames, releaseYear } from "@/lib/format";
 import { decideSwipe, decisionForKey, type SwipeDecision } from "@/lib/swipe";
+import type { SurpriseOrder } from "@/lib/swipe-order";
 import type { DeckFilters } from "@/lib/validation/catalog";
 import type { SwipeCard } from "@/services/swipe-service";
 
@@ -33,12 +34,15 @@ function prefersReducedMotion() {
 export function SwipeDeck({
   initialCards,
   initialNextPage,
+  initialOrder,
   dismissedHref,
   filters = {},
   clearFiltersHref,
 }: {
   initialCards: SwipeCard[];
   initialNextPage: number | null;
+  /** Where a surprise deck started; sent back with each request for more cards. */
+  initialOrder?: SurpriseOrder;
   dismissedHref: string;
   /** The catalog filters the deck was built with; the next pages are asked with the same. */
   filters?: DeckFilters;
@@ -48,6 +52,7 @@ export function SwipeDeck({
   const { slug } = useGroup();
   const [queue, setQueue] = useState(initialCards);
   const [nextPage, setNextPage] = useState(initialNextPage);
+  const [order, setOrder] = useState(initialOrder);
   const [loadFailed, setLoadFailed] = useState(false);
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState<SwipeDecision | null>(null);
@@ -69,7 +74,7 @@ export function SwipeDeck({
       return;
     }
     loadingRef.current = true;
-    loadDeckAction(slug, nextPage, filters).then((result) => {
+    loadDeckAction(slug, nextPage, filters, order).then((result) => {
       loadingRef.current = false;
       if ("error" in result) {
         setLoadFailed(true);
@@ -82,8 +87,9 @@ export function SwipeDeck({
       }
       setQueue((current) => [...current, ...fresh]);
       setNextPage(result.nextPage);
+      setOrder(result.order);
     });
-  }, [nextPage, loadFailed, queue.length, slug, filters]);
+  }, [nextPage, loadFailed, queue.length, slug, filters, order]);
 
   // After a keyboard choice the next card takes the focus, otherwise it would be lost.
   const topId = top?.movieId;

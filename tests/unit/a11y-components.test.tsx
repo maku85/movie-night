@@ -573,6 +573,11 @@ describe("page designs (D3)", () => {
     expect(markup).not.toContain('name="q"');
     expect(markup).toContain("Applica i filtri");
     expect(markup).toContain("Filtri del mazzo");
+    // "A sorpresa" is the deck's own order: the grid's form does not offer it.
+    expect(markup).toContain("A sorpresa");
+    expect(
+      inGroupMarkup(<CatalogFilters query={{ page: 1 }} genres={[]} action="/g/beta/catalog" />),
+    ).not.toContain("A sorpresa");
     expect(await violationsOf(form)).toEqual([]);
     // The deck's default order is the rating, so only another order counts as a filter.
     const rated = inGroupMarkup(

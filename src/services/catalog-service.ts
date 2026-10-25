@@ -95,7 +95,8 @@ export async function browseCatalog(
     page: number;
     genreId?: number;
     year?: number;
-    sort?: "popular" | "rating" | "newest";
+    /** The deck's "surprise" order means nothing to a list of results and is ignored. */
+    sort?: "popular" | "rating" | "newest" | "surprise";
     minRating?: number;
     maxRuntimeMinutes?: number;
     language?: string;
@@ -129,7 +130,7 @@ export async function browseCatalog(
           genreId: input.genreId,
           year: input.year,
           page: tmdbPage,
-          sort: input.sort,
+          sort: input.sort === "surprise" ? undefined : input.sort,
           minRating: input.minRating,
           maxRuntimeMinutes: input.maxRuntimeMinutes,
           language: input.language,
