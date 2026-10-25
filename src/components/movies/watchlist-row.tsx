@@ -43,7 +43,7 @@ export function WatchlistRow({
   const weight = "weight" in item ? item.weight : null;
 
   return (
-    <li className="bg-card flex gap-3 rounded-xl border p-3">
+    <li className="bg-card relative flex gap-3 rounded-xl border p-3">
       <GroupLink
         href={`/movies/${movie.tmdbId}`}
         prefetch={false}
@@ -59,7 +59,7 @@ export function WatchlistRow({
             <GroupLink
               href={`/movies/${movie.tmdbId}`}
               prefetch={false}
-              className="underline-offset-4 hover:underline"
+              className="underline-offset-4 after:absolute after:inset-0 hover:underline"
             >
               {movie.title}
             </GroupLink>
@@ -96,7 +96,7 @@ export function WatchlistRow({
           tmdbId={movie.tmdbId}
           movieId={movie.id}
           proposedByMe={proposedByMe}
-          className="self-start"
+          className="relative z-10 self-start"
         />
       ) : null}
     </li>

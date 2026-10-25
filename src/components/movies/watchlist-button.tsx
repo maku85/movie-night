@@ -78,8 +78,7 @@ export function WatchlistButton({
         type="button"
         size="icon"
         variant={inList ? "default" : "secondary"}
-        aria-label="Nella mia lista"
-        aria-pressed={inList}
+        aria-label={inList ? "Rimuovi dalla mia lista" : "Aggiungi alla mia lista"}
         className={cn("shadow-raised rounded-full", className)}
         onClick={toggle}
       >

@@ -166,10 +166,10 @@ describe("MovieCard", () => {
     }
   });
 
-  it("offers a bookmark that is not pressed on an eligible movie, and a fixed label", () => {
+  it("offers a bookmark whose label names the action on an eligible movie", () => {
     const out = html(<MovieCard item={item()} directory={directory} viewerProfileId="me" />);
-    expect(out).toContain('aria-label="Nella mia lista"');
-    expect(out).toContain('aria-pressed="false"');
+    expect(out).toContain('aria-label="Aggiungi alla mia lista"');
+    expect(out).not.toContain("aria-pressed");
   });
 
   it("shows who proposed it, and offers removal when the viewer is one of them", () => {
@@ -181,7 +181,7 @@ describe("MovieCard", () => {
       <MovieCard item={item({ proposers })} directory={directory} viewerProfileId="me" />,
     );
     expect(out).toContain("Proposto da te e Marco");
-    expect(out).toContain('aria-pressed="true"');
+    expect(out).toContain('aria-label="Rimuovi dalla mia lista"');
   });
 
   it("counts the proposers an anonymous group does not name", () => {
@@ -214,7 +214,7 @@ describe("MovieCard", () => {
         viewerProfileId="me"
       />,
     );
-    expect(out).toContain('aria-pressed="true"');
+    expect(out).toContain('aria-label="Rimuovi dalla mia lista"');
     expect(out).toContain("Non disponibile sui tuoi servizi");
   });
 

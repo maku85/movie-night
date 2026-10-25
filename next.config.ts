@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The default bottom-left spot covers the "Home" item of the mobile bar.
+  devIndicators: { position: "top-right" },
   // The local environment (tests/local) sets this so its dev server does not collide with a
   // normal `pnpm dev`: Next allows one dev server per build directory.
   distDir: process.env.NEXT_DIST_DIR || ".next",

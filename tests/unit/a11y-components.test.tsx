@@ -626,8 +626,8 @@ describe("page designs (D3)", () => {
     const icon = inGroupMarkup(
       <WatchlistButton variant="icon" tmdbId={1} movieId="m1" proposedByMe />,
     );
-    expect(icon).toContain('aria-label="Nella mia lista"');
-    expect(icon).toContain('aria-pressed="true"');
+    expect(icon).toContain('aria-label="Rimuovi dalla mia lista"');
+    expect(icon).not.toContain("aria-pressed");
   });
 
   it("the theme banner, tag and form have names, and the banner links read on their own", async () => {

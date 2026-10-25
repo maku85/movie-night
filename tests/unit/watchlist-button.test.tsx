@@ -47,11 +47,11 @@ describe("WatchlistButton", () => {
     let finish: (value: undefined) => void = () => undefined;
     actions.add.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const button = mount(false);
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.getAttribute("aria-label")).toBe("Aggiungi alla mia lista");
 
     await act(async () => button.click());
     expect(actions.add).toHaveBeenCalledWith("beta", 7);
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(button.getAttribute("aria-label")).toBe("Rimuovi dalla mia lista");
 
     await act(async () => finish(undefined));
     expect(toasts.success).toHaveBeenCalledWith("Aggiunto alla tua lista");
@@ -63,7 +63,7 @@ describe("WatchlistButton", () => {
     const button = mount(false);
     await act(async () => button.click());
     expect(toasts.error).toHaveBeenCalledWith("Il film non è disponibile.");
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.getAttribute("aria-label")).toBe("Aggiungi alla mia lista");
   });
 
   it("removes with the movie id and ignores a second tap while it works", async () => {
@@ -74,7 +74,7 @@ describe("WatchlistButton", () => {
     await act(async () => button.click());
     expect(actions.remove).toHaveBeenCalledTimes(1);
     expect(actions.remove).toHaveBeenCalledWith("beta", "m7");
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.getAttribute("aria-label")).toBe("Aggiungi alla mia lista");
     await act(async () => finish(undefined));
     expect(toasts.success).toHaveBeenCalledWith("Rimosso dalla tua lista");
   });
