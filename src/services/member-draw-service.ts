@@ -7,24 +7,17 @@ import { isFeatureEnabled } from "./feature-service";
 import { loadEventPayloads } from "./screening-queries";
 
 /**
- * Whether this draw picks a member first. Like the genre wheel it is a choice made per draw,
- * never a default, and it is refused (not silently reduced) together with the other mechanisms.
+ * Whether this draw picks a member first. It is a choice made per draw,
+ * never a default, and it is refused (not silently reduced) together with the anti-repetition.
  * Run it under the group lock.
  */
 export async function shouldUseMemberDraw(
   db: Database,
   groupId: string,
   requested: boolean | undefined,
-  genreWheel: boolean,
 ): Promise<boolean> {
   if (requested !== true) {
     return false;
-  }
-  if (genreWheel) {
-    throw new DomainError(
-      "VALIDATION_ERROR",
-      "The member draw is not available with the genre wheel",
-    );
   }
   if (!(await isFeatureEnabled(db, groupId, "MEMBER_DRAW"))) {
     throw new DomainError("FEATURE_DISABLED", "This feature is not enabled", {

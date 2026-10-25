@@ -409,11 +409,7 @@ describe("the theme and the group lock", () => {
 });
 
 describe("drawing the genre of the evening", () => {
-  async function genreSetup() {
-    const world = await setup();
-    await setFeature(db, world.admin, "GENRE_WHEEL", { enabled: true });
-    return world;
-  }
+  const genreSetup = () => setup();
 
   it("announces a genre drawn at random, one ticket per genre, as the theme", async () => {
     const world = await genreSetup();
@@ -468,11 +464,9 @@ describe("drawing the genre of the evening", () => {
     ]);
   });
 
-  it("needs the theme and the wheel, and an admin", async () => {
+  it("needs the theme feature and an admin", async () => {
     const world = await setup();
     const draw = (actor = world.admin) => drawThemeGenre(db, world.fake.client, actor);
-    expect(await codeOf(draw())).toBe("FEATURE_DISABLED");
-    await setFeature(db, world.admin, "GENRE_WHEEL", { enabled: true });
     expect(await codeOf(draw(world.anna.actor))).toBe("FORBIDDEN");
     await setFeature(db, world.admin, "THEME", { enabled: false });
     expect(await codeOf(draw())).toBe("FEATURE_DISABLED");

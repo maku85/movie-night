@@ -58,7 +58,6 @@ export const featureConfigSchemas = {
   STATS: z.strictObject({}),
   THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
   VARIETY: varietyConfigSchema,
-  GENRE_WHEEL: z.strictObject({}),
   MEMBER_DRAW: z.strictObject({}),
   CATALOG_SWIPE: z.strictObject({}),
   ANONYMOUS_PROPOSALS: z.strictObject({}),

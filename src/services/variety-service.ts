@@ -49,7 +49,7 @@ export async function loadRecentGenres(
 
 /**
  * The refusals that depend on the request, not on the data: asking for anti-repetition with the
- * uniform method, with the genre wheel or the member draw, or with the feature off. Without a request it applies when it can.
+ * uniform method, with the member draw, or with the feature off. Without a request it applies when it can.
  */
 export function shouldAvoidRepeats(
   requested: boolean | undefined,
@@ -60,7 +60,7 @@ export function shouldAvoidRepeats(
   if (requested === true && otherMechanism) {
     throw new DomainError(
       "VALIDATION_ERROR",
-      "Anti-repetition is not available with the genre wheel or the member draw",
+      "Anti-repetition is not available with the member draw",
     );
   }
   if (requested === true && method === "UNIFORM") {

@@ -49,6 +49,7 @@ import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
 import { ThemeForm } from "@/components/admin/theme-form";
+import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { BackButton } from "@/components/layout/back-button";
 import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
@@ -839,11 +840,10 @@ describe("motion (D4)", () => {
         <GenreWheelSpin genres={["Azione", "Commedia"]} winner="Commedia" onFinished={() => {}} />,
       ),
     ).toEqual([]);
+    expect(await violationsOf(<ThemeGenreDraw current={false} />)).toEqual([]);
     expect(await violationsOf(<DrawPanel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
-    expect(await violationsOf(<DrawPanel offerAvoidRepeats offerGenreWheel />)).toEqual([]);
-    expect(await violationsOf(<DrawPanel offerGenreWheel themeIsGenre />)).toEqual([]);
-    expect(await violationsOf(<DrawPanel offerGenreWheel offerMemberDraw />)).toEqual([]);
+    expect(await violationsOf(<DrawPanel offerAvoidRepeats offerMemberDraw />)).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

@@ -12,10 +12,7 @@ export const SECOND_GROUP_SLUG = "cm4t9q8z";
 export const authFile = (username: string) => `tests/local/.auth/${username}.json`;
 
 /** Wipes the local database and loads a scenario, like `pnpm local:seed`. */
-export function reseed(
-  scenario: "empty" | "group" | "full" | "theme" | "wheel" | "multi",
-  now?: Date,
-) {
+export function reseed(scenario: "empty" | "group" | "full" | "theme" | "multi", now?: Date) {
   const at = now ? ` --now=${now.toISOString()}` : "";
   execSync(`node tests/local/with-env.mjs tsx tests/local/seed.ts --scenario=${scenario}${at}`, {
     stdio: "inherit",

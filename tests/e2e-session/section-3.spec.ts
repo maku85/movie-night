@@ -55,12 +55,12 @@ test.describe("3.7 a feature switch saves when it is moved", () => {
     await page.goto(inGroup("/admin/features"));
     await expect(page.getByRole("button", { name: /^Salva: / })).toHaveCount(1);
 
-    const wheel = page.getByRole("switch", { name: "Ruota dei generi" });
-    await expect(wheel).not.toBeChecked();
-    await wheel.click();
+    const anonymous = page.getByRole("switch", { name: "Proposte anonime" });
+    await expect(anonymous).not.toBeChecked();
+    await anonymous.click();
     await expect(page.getByText("Funzione salvata")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("switch", { name: "Ruota dei generi" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Proposte anonime" })).toBeChecked();
 
     // The votes need attendance: turning it off is refused and the switch goes back.
     const attendance = page.getByRole("switch", { name: "Presenze" });

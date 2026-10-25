@@ -4,7 +4,6 @@ export const FEATURES = [
   "STATS",
   "THEME",
   "VARIETY",
-  "GENRE_WHEEL",
   "MEMBER_DRAW",
   "CATALOG_SWIPE",
   "ANONYMOUS_PROPOSALS",
@@ -41,25 +40,19 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
   THEME: {
     label: "Serata a tema",
     description:
-      "L’admin annuncia il tema della prossima serata (generi, decennio, durata massima): i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
+      "L’admin annuncia il tema della prossima serata (generi, decennio, durata massima) o fa estrarre a sorte il genere, escludendo quelli delle ultime serate: i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
     requires: [],
   },
   VARIETY: {
     label: "Anti-ripetizione dei generi",
     description:
-      "L’estrazione rende meno probabili i film dei generi visti nelle ultime serate. Nessun film viene escluso; non vale con l’estrazione uniforme né con la ruota dei generi.",
-    requires: [],
-  },
-  GENRE_WHEEL: {
-    label: "Ruota dei generi",
-    description:
-      "Nel pannello di estrazione l’admin può far girare prima i generi, poi i film del genere uscito. Ogni genere ha la stessa probabilità, quindi un genere raro in lista ha molte più possibilità di uno comune. Non vale con un tema di genere né con l’anti-ripetizione.",
+      "L’estrazione rende meno probabili i film dei generi visti nelle ultime serate. Nessun film viene escluso; non vale con l’estrazione uniforme né con l’estrazione di un partecipante.",
     requires: [],
   },
   MEMBER_DRAW: {
     label: "Estrazione di un partecipante",
     description:
-      "Nel pannello di estrazione l’admin può estrarre prima una persona, poi un film tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con la ruota dei generi né con l’anti-ripetizione.",
+      "Nel pannello di estrazione l’admin può estrarre prima una persona, poi un film tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con l’anti-ripetizione.",
     requires: [],
   },
   CATALOG_SWIPE: {

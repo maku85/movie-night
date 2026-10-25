@@ -40,7 +40,6 @@ describe("optional features", () => {
       STATS: { enabled: false, config: {} },
       THEME: { enabled: false, config: {} },
       VARIETY: { enabled: false, config: {} },
-      GENRE_WHEEL: { enabled: false, config: {} },
       MEMBER_DRAW: { enabled: false, config: {} },
       CATALOG_SWIPE: { enabled: false, config: {} },
       ANONYMOUS_PROPOSALS: { enabled: false, config: {} },

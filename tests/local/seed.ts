@@ -34,7 +34,7 @@ import { updateSettings } from "../../src/services/settings-service";
 import { announceTheme } from "../../src/services/theme-service";
 import { addToWatchlist } from "../../src/services/watchlist-service";
 
-const SCENARIOS = ["empty", "group", "full", "theme", "wheel", "multi"] as const;
+const SCENARIOS = ["empty", "group", "full", "theme", "multi"] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
 const PASSWORD = "password-locale";
@@ -212,11 +212,10 @@ function lastFriday(now: Date): Date {
   return day;
 }
 
-const FEATURES_FOR: Record<"full" | "theme" | "wheel" | "multi", Feature[]> = {
+const FEATURES_FOR: Record<"full" | "theme" | "multi", Feature[]> = {
   multi: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
   full: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
   theme: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
-  wheel: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "GENRE_WHEEL", "VARIETY"],
 };
 
 async function main() {
@@ -418,14 +417,14 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
 
   type Past = {
     date: Date;
-    how: "draw" | "choose" | "member-draw" | "wheel";
+    how: "draw" | "choose" | "member-draw";
     fate: "watched" | "cancelled";
   };
   const past: Past[] = [
     { date: evening(4), how: "draw", fate: "watched" },
     { date: evening(3), how: "choose", fate: "watched" },
     { date: evening(2), how: "draw", fate: "cancelled" },
-    { date: evening(1), how: scenario === "wheel" ? "wheel" : "member-draw", fate: "watched" },
+    { date: evening(1), how: "member-draw", fate: "watched" },
     { date: evening(0), how: "choose", fate: "watched" },
   ];
 
@@ -445,11 +444,7 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
             db,
             tmdb,
             admin,
-            {
-              scheduledFor,
-              memberDraw: how === "member-draw",
-              genreWheel: how === "wheel",
-            },
+            { scheduledFor, memberDraw: how === "member-draw" },
             common,
           );
     if (outcome.outcome !== "SELECTED") {

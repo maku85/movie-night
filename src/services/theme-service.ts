@@ -87,7 +87,7 @@ export type ThemeGenreOutcome = ThemeGenreDraw & { theme: Theme };
  * Draws the genre of the next evening at random and announces it as the theme. Every genre has
  * the same chance except those of the last watched evenings, which sit out (as many evenings as
  * the anti-repetition counts, 2 when it is off). Members then propose what they like; the draw
- * of the movie filters by this genre like any theme. Needs both the theme and the genre wheel.
+ * of the movie filters by this genre like any theme. Needs the theme feature.
  * The genre list comes from TMDB before the transaction, never inside it.
  */
 export async function drawThemeGenre(
@@ -103,7 +103,6 @@ export async function drawThemeGenre(
     await lockGroup(tx, actor.groupId);
     await assertAdmin(tx, actor);
     await assertFeatureEnabled(tx, actor.groupId, "THEME");
-    await assertFeatureEnabled(tx, actor.groupId, "GENRE_WHEEL");
     const variety = await loadVarietyConfig(tx, actor.groupId);
     const recent = await loadRecentGenres(
       tx,

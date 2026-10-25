@@ -56,17 +56,14 @@ export default async function AdminScreeningPage({
   const { slug } = await params;
   const access = await requireGroupAdmin(slug);
   const db = getDb();
-  const [screening, settings, varietyOn, wheelOn, memberDrawOn, themeOn, theme] = await Promise.all(
-    [
-      activeScreening(db, access.groupId),
-      getSettings(db, actorOf(access)),
-      isFeatureEnabled(db, access.groupId, "VARIETY"),
-      isFeatureEnabled(db, access.groupId, "GENRE_WHEEL"),
-      isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
-      isFeatureEnabled(db, access.groupId, "THEME"),
-      loadActiveTheme(db, access.groupId),
-    ],
-  );
+  const [screening, settings, varietyOn, memberDrawOn, themeOn, theme] = await Promise.all([
+    activeScreening(db, access.groupId),
+    getSettings(db, actorOf(access)),
+    isFeatureEnabled(db, access.groupId, "VARIETY"),
+    isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
+    isFeatureEnabled(db, access.groupId, "THEME"),
+    loadActiveTheme(db, access.groupId),
+  ]);
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
@@ -166,16 +163,14 @@ export default async function AdminScreeningPage({
                   ? "Il tema annunciato vale per la prossima estrazione."
                   : "Facoltativo: i film proposti devono rispettarlo per essere estratti."}
               </p>
-              {wheelOn ? (
-                <div className="mb-4">
-                  <ThemeGenreDraw current={theme !== null} />
-                  <p className="text-muted-foreground mt-2 text-sm">
-                    Esce un genere a caso, escluso quello delle ultime serate. Il gruppo lo vede
-                    nella Home e propone i film che vuole: all’estrazione contano solo quelli di
-                    quel genere.
-                  </p>
-                </div>
-              ) : null}
+              <div className="mb-4">
+                <ThemeGenreDraw current={theme !== null} />
+                <p className="text-muted-foreground mt-2 text-sm">
+                  Esce un genere a caso, escluso quello delle ultime serate. Il gruppo lo vede nella
+                  Home e propone i film che vuole: all’estrazione contano solo quelli di quel
+                  genere.
+                </p>
+              </div>
               <ThemeForm genres={await loadGenres()} current={theme} />
             </section>
           ) : null}
@@ -185,9 +180,7 @@ export default async function AdminScreeningPage({
                 <h3 className="mb-3 font-medium">Estrazione</h3>
                 <DrawPanel
                   offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
-                  offerGenreWheel={wheelOn}
                   offerMemberDraw={memberDrawOn}
-                  themeIsGenre={theme?.genres !== undefined}
                   dateHint={emptyDateHint(settings)}
                 />
               </section>

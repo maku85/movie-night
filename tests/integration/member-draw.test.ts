@@ -384,25 +384,6 @@ describe("what the member draw cannot be combined with", () => {
     expect(await db.select().from(screenings)).toEqual([]);
   });
 
-  it("is refused together with the genre wheel, even with a feature off", async () => {
-    const world = await setup({ proposals: ONE_EACH });
-    for (const wheelOn of [true, false]) {
-      await setFeature(db, world.admin, "GENRE_WHEEL", { enabled: wheelOn });
-      expect(
-        await codeOf(
-          drawMovie(
-            db,
-            world.fake.client,
-            world.admin,
-            { memberDraw: true, genreWheel: true },
-            { now: NOW },
-          ),
-        ),
-      ).toBe("VALIDATION_ERROR");
-    }
-    expect(await db.select().from(screenings)).toEqual([]);
-  });
-
   it("is refused together with the anti-repetition, and switches it off when only on by default", async () => {
     const world = await setup({ proposals: ONE_EACH });
     await setFeature(db, world.admin, "VARIETY", { enabled: true });

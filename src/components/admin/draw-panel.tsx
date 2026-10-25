@@ -5,7 +5,6 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { AdminAction, AdminInput, AdminSwitch } from "@/components/admin/admin-controls";
 import { DrawReel } from "@/components/admin/draw-reel";
-import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
 
 const MAX_DECOYS = 11;
 
@@ -13,8 +12,6 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
   z.object({
     outcome: z.literal("SELECTED"),
     screening: z.object({ tmdbId: z.number(), title: z.string() }),
-    genre: z.string().optional(),
-    genres: z.array(z.string()).optional(),
     member: z.string().optional(),
     reel: z.array(z.object({ tmdbId: z.number(), posterPath: z.string() })).default([]),
   }),
@@ -25,13 +22,7 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
   }),
 ]);
 
-type Stage = {
-  title: string;
-  winnerPath: string | null;
-  decoys: string[];
-  /** The genre wheel turns first when the draw used it. */
-  wheel: { genres: string[]; winner: string } | null;
-};
+type Stage = { title: string; winnerPath: string | null; decoys: string[] };
 
 /**
  * The draw form. The server draws; once it has answered, the reel stages the result before the
@@ -39,21 +30,15 @@ type Stage = {
  */
 export function DrawPanel({
   offerAvoidRepeats = false,
-  offerGenreWheel = false,
   offerMemberDraw = false,
-  themeIsGenre = false,
   dateHint,
 }: {
   offerAvoidRepeats?: boolean;
-  offerGenreWheel?: boolean;
   offerMemberDraw?: boolean;
-  /** The announced theme already names a genre, so the wheel has nothing left to decide. */
-  themeIsGenre?: boolean;
   /** What happens to the date when the field is left empty. */
   dateHint?: string;
 }) {
   const [stage, setStage] = useState<Stage | null>(null);
-  const [wheelDone, setWheelDone] = useState(true);
   const done = useRef<(() => void) | null>(null);
 
   async function reveal(result: unknown) {
@@ -64,12 +49,9 @@ export function DrawPanel({
         const others = parsed.data.eligibleWithoutTheme ?? 0;
         return `Nessun film estraibile rispetta il tema. Senza tema ce ne sarebbero ${others}: aspetta altre proposte o togli il tema.`;
       }
-      if (parsed.data.reason === "NO_GENRES_FOR_WHEEL") {
-        return "La ruota non ha generi: i film estraibili non ne hanno nessuno. Estrai senza ruota.";
-      }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
-    const { screening, reel, genre, genres, member } = parsed.data;
+    const { screening, reel, member } = parsed.data;
     const { tmdbId, title } = screening;
     const winnerPath = reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null;
     const decoys = reel
@@ -78,25 +60,14 @@ export function DrawPanel({
       .map((p) => p.posterPath);
     await new Promise<void>((resolve) => {
       done.current = resolve;
-      const wheel = genre && genres?.includes(genre) ? { genres, winner: genre } : null;
-      setWheelDone(wheel === null);
-      setStage({ title, winnerPath, decoys, wheel });
+      setStage({ title, winnerPath, decoys });
     });
-    if (member) {
-      return `Estrazione del partecipante: è uscito «${member}»`;
-    }
-    return genre ? `Ruota dei generi: è uscito «${genre}»` : undefined;
+    return member ? `Estrazione del partecipante: è uscito «${member}»` : undefined;
   }
 
   return (
     <div className="space-y-4">
-      {stage?.wheel && !wheelDone ? (
-        <GenreWheelSpin
-          genres={stage.wheel.genres}
-          winner={stage.wheel.winner}
-          onFinished={() => setWheelDone(true)}
-        />
-      ) : stage ? (
+      {stage ? (
         <DrawReel
           decoys={stage.decoys}
           winner={{ title: stage.title, posterPath: stage.winnerPath }}
@@ -111,12 +82,7 @@ export function DrawPanel({
           payload={{}}
           onSuccess={reveal}
         >
-          <DrawOptions
-            offerAvoidRepeats={offerAvoidRepeats}
-            offerGenreWheel={offerGenreWheel}
-            offerMemberDraw={offerMemberDraw}
-            themeIsGenre={themeIsGenre}
-          />
+          <DrawOptions offerAvoidRepeats={offerAvoidRepeats} offerMemberDraw={offerMemberDraw} />
           <AdminInput
             name="scheduledFor"
             label="Data e ora (facoltative)"
@@ -130,57 +96,33 @@ export function DrawPanel({
 }
 
 /**
- * The options of one draw. The genre wheel, the member draw and the anti-repetition are three
- * ways of drawing that exclude each other: turning one on switches the others off and locks
- * them, and the server refuses the combinations anyway.
+ * The options of one draw. The member draw and the anti-repetition are two ways of drawing that
+ * exclude each other: turning the member draw on switches the anti-repetition off and locks it,
+ * and the server refuses the combination anyway.
  */
 function DrawOptions({
   offerAvoidRepeats,
-  offerGenreWheel,
   offerMemberDraw,
-  themeIsGenre,
 }: {
   offerAvoidRepeats: boolean;
-  offerGenreWheel: boolean;
   offerMemberDraw: boolean;
-  themeIsGenre: boolean;
 }) {
   const { control, setValue } = useFormContext();
-  const wheel = Boolean(useWatch({ control, name: "genreWheel" }));
   const member = Boolean(useWatch({ control, name: "memberDraw" }));
-  const other = wheel || member;
   useEffect(() => {
     if (offerAvoidRepeats) {
-      setValue("avoidRepeats", !other);
+      setValue("avoidRepeats", !member);
     }
-  }, [other, offerAvoidRepeats, setValue]);
+  }, [member, offerAvoidRepeats, setValue]);
 
   return (
     <>
-      {offerGenreWheel ? (
-        <AdminSwitch
-          name="genreWheel"
-          label="Ruota dei generi"
-          hint={
-            themeIsGenre
-              ? "Non disponibile: il tema della serata è già un genere."
-              : "Prima esce un genere, poi un film di quel genere. Ogni genere ha la stessa probabilità."
-          }
-          defaultChecked={false}
-          disabled={themeIsGenre || member}
-        />
-      ) : null}
       {offerMemberDraw ? (
         <AdminSwitch
           name="memberDraw"
           label="Estrazione di un partecipante"
-          hint={
-            wheel
-              ? "Non disponibile con la ruota dei generi."
-              : "Prima esce una persona, poi uno dei film che ha proposto. Chi è già uscito aspetta che escano gli altri."
-          }
+          hint="Prima esce una persona, poi uno dei film che ha proposto. Chi è già uscito aspetta che escano gli altri."
           defaultChecked={false}
-          disabled={wheel}
         />
       ) : null}
       {offerAvoidRepeats ? (
@@ -188,12 +130,12 @@ function DrawOptions({
           name="avoidRepeats"
           label="Evita i generi delle ultime serate"
           hint={
-            other
-              ? "Non disponibile con la ruota dei generi o l’estrazione di un partecipante."
+            member
+              ? "Non disponibile con l’estrazione di un partecipante."
               : "I film di altri generi diventano più probabili. Nessun film viene escluso."
           }
           defaultChecked
-          disabled={other}
+          disabled={member}
         />
       ) : null}
     </>
