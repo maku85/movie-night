@@ -18,7 +18,15 @@ const expectedColumns: Record<string, string[]> = {
     "created_at",
     "updated_at",
   ],
-  groups: ["id", "name", "slug", "created_by_profile_id", "created_at", "updated_at"],
+  groups: [
+    "id",
+    "name",
+    "slug",
+    "previous_slug",
+    "created_by_profile_id",
+    "created_at",
+    "updated_at",
+  ],
   memberships: ["id", "group_id", "profile_id", "role", "joined_at"],
   invitations: [
     "id",

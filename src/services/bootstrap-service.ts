@@ -2,7 +2,7 @@ import { groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
 import { lockBootstrap, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
-import { slugify } from "@/lib/slug";
+import { newGroupCode } from "@/lib/group-code";
 import { type BootstrapInput, bootstrapInputSchema } from "@/lib/validation/bootstrap";
 import { recordAudit } from "./audit-service";
 
@@ -22,6 +22,7 @@ export type BootstrapResult = { groupId: string; profileId: string };
 export async function bootstrapGroup(
   db: Database,
   input: BootstrapInput,
+  { code = newGroupCode }: { code?: () => string } = {},
 ): Promise<BootstrapResult> {
   const { authUserId, displayName, groupName } = bootstrapInputSchema.parse(input);
 
@@ -46,7 +47,7 @@ export async function bootstrapGroup(
 
     const [group] = await tx
       .insert(groups)
-      .values({ name: groupName, slug: slugify(groupName) })
+      .values({ name: groupName, slug: code() })
       .returning({ id: groups.id });
 
     await tx.insert(groupSettings).values({ groupId: group.id, updatedBy: profile.id });

@@ -37,7 +37,7 @@ test.describe("anna: admin of the first group, member of the second", () => {
       .locator("nav[aria-label='Navigazione principale'] a")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
     expect(hrefs).toContain(`${SECOND}/catalog`);
-    expect(hrefs.filter((href) => href?.includes("cinema-del-venerdi"))).toEqual([]);
+    expect(hrefs.filter((href) => href?.includes(GROUP_SLUG))).toEqual([]);
   });
 });
 
@@ -77,9 +77,16 @@ test.describe("ospite: member of the second group only", () => {
 test.describe("addresses from before the group was in the URL", () => {
   test.use({ storageState: authFile("marco") });
 
-  test("lead to the same page of the group `/` opens", async ({ page }) => {
+  test("lead to the same page of the group `/` opens, or to the list when none is chosen", async ({
+    page,
+  }) => {
+    // Marco is in two groups and has opened none yet: he has to choose.
     await page.goto("/watchlist?view=shared");
-    expect(new URL(page.url()).pathname).toMatch(/^\/g\/[^/]+\/watchlist$/);
+    expect(new URL(page.url()).pathname).toBe("/groups");
+
+    await page.goto(inGroup());
+    await page.goto("/watchlist?view=shared");
+    expect(new URL(page.url()).pathname).toBe(`${inGroup()}/watchlist`);
     expect(new URL(page.url()).search).toBe("?view=shared");
     expect((await page.goto("/wp-login.php"))?.status()).toBe(404);
   });
@@ -145,7 +152,7 @@ test.describe("switching and creating groups", () => {
       await page.getByRole("button", { name: "Crea il gruppo" }).click();
       await page.waitForURL((url) => url.pathname.endsWith("/admin/providers"));
       // The same name as an existing group is fine; the address tells them apart.
-      expect(new URL(page.url()).pathname).toMatch(/^\/g\/cineforum-del-martedi-[0-9a-f]{6}\//);
+      expect(new URL(page.url()).pathname).toMatch(/^\/g\/[a-z2-9]{8}\//);
       await expect(page.getByRole("navigation", { name: "Amministrazione" })).toBeVisible();
 
       await page.goto("/groups");

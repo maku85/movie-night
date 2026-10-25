@@ -5,6 +5,7 @@ const auth = vi.hoisted(() => ({
   resolveAccess: vi.fn(),
   resolveIdentity: vi.fn(),
   resolveMembership: vi.fn(),
+  findCurrentSlugOfPrevious: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("not-found");
   }),
@@ -23,6 +24,7 @@ vi.mock("@/services/access-service", () => ({
   resolveAccess: auth.resolveAccess,
   resolveIdentity: auth.resolveIdentity,
   resolveMembership: auth.resolveMembership,
+  findCurrentSlugOfPrevious: auth.findCurrentSlugOfPrevious,
 }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({}) }));
 
@@ -46,6 +48,7 @@ describe("group guards", () => {
     auth.getAuthUser.mockReset().mockResolvedValue({ id: "auth-user" });
     auth.resolveIdentity.mockReset().mockResolvedValue({ id: "profile" });
     auth.resolveMembership.mockReset().mockResolvedValue(membership("MEMBER"));
+    auth.findCurrentSlugOfPrevious.mockReset().mockResolvedValue(null);
     auth.redirect.mockClear();
     auth.notFound.mockClear();
   });
@@ -81,6 +84,13 @@ describe("group guards", () => {
       code: "NOT_FOUND",
       status: 404,
     });
+  });
+
+  it("sends a member who opens a group by its old address to the new one, pages only", async () => {
+    auth.resolveMembership.mockResolvedValue(null);
+    auth.findCurrentSlugOfPrevious.mockResolvedValue("k7m2qx9a");
+    await expect(requireGroupMember("cineforum")).rejects.toThrow("redirect:/g/k7m2qx9a");
+    await expect(requireGroupMemberApi("cineforum")).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("keeps a plain member out of the admin guards", async () => {

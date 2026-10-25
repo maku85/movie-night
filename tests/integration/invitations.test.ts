@@ -302,7 +302,7 @@ describe("previewInvitation", () => {
     const { token, id } = await createInvitation(db, admin);
     expect(await previewInvitation(db, token)).toEqual({
       groupName: "Friends",
-      slug: "friends",
+      slug: expect.stringMatching(/^[a-z2-9]{8}$/),
       recovery: null,
     });
     expect(await rejectionCode(previewInvitation(db, "y".repeat(43)))).toBe("INVITATION_INVALID");
@@ -493,7 +493,7 @@ describe("recovery invitations", () => {
     const { admin, recovery } = await setupRecovery();
     expect(await previewInvitation(db, recovery.token)).toEqual({
       groupName: "Friends",
-      slug: "friends",
+      slug: expect.stringMatching(/^[a-z2-9]{8}$/),
       recovery: { displayName: "Lost" },
     });
     const [item] = await listInvitations(db, admin);

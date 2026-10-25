@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { and, count, eq, inArray } from "drizzle-orm";
 import {
   groupSettings,
@@ -11,7 +10,7 @@ import {
 import { lockGroup, lockProfileGroups, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
-import { slugify } from "@/lib/slug";
+import { newGroupCode } from "@/lib/group-code";
 import { createGroupSchema } from "@/lib/validation/api";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
@@ -62,24 +61,23 @@ export async function renameGroup(
 export const MAX_CREATED_GROUPS = 5;
 
 const SLUG_ATTEMPTS = 8;
-const SLUG_BASE_MAX = 100;
 
 type CreateGroupOptions = {
-  /** For tests: the random part added to a slug that is taken. */
-  suffix?: () => string;
+  /** For tests: the source of the address codes. */
+  code?: () => string;
 };
 
 /**
  * Creates a group for someone who already administers one (MG-1). The name is free, even when it
- * repeats another group's; the slug only has to be unique, and gets a short random tail when the
- * name's own is taken (MG-4). The profile's lock makes the "at most five" count hold when two
+ * repeats another group's. The address is a random code, unique and unrelated to the name (MG-4).
+ * The profile's lock makes the "at most five" count hold when two
  * creations run together.
  */
 export async function createGroup(
   db: Database,
   actor: { profileId: string },
   input: { name: string },
-  { suffix = () => randomBytes(3).toString("hex") }: CreateGroupOptions = {},
+  { code = newGroupCode }: CreateGroupOptions = {},
 ): Promise<{ groupId: string; slug: string; name: string }> {
   const parsed = createGroupSchema.safeParse(input);
   if (!parsed.success) {
@@ -108,10 +106,9 @@ export async function createGroup(
       });
     }
 
-    const base = slugify(name).slice(0, SLUG_BASE_MAX).replace(/-+$/g, "") || "group";
     for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
-      const slug = attempt === 0 ? base : `${base}-${suffix()}`;
-      // A slug that is taken inserts nothing (no error, so the transaction survives).
+      const slug = code();
+      // A code that is taken inserts nothing (no error, so the transaction survives).
       const [group] = await tx
         .insert(groups)
         .values({ name, slug, createdByProfileId: actor.profileId })

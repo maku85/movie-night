@@ -4,7 +4,7 @@ import { auditLogs, groupSettings, groups, memberships } from "@/lib/db/schema";
 import { lockProfileGroups } from "@/lib/db/transaction";
 import { DomainError } from "@/lib/errors";
 import { listMemberships } from "@/services/access-service";
-import { createGroup, MAX_CREATED_GROUPS } from "@/services/group-service";
+import { createGroup, MAX_CREATED_GROUPS, renameGroup } from "@/services/group-service";
 import {
   addMember,
   createProfile,
@@ -41,7 +41,8 @@ describe("createGroup", () => {
     const { profile, actor } = await adminOfOrigin();
     const created = await createGroup(db, actor, { name: "  Cineforum  " });
 
-    expect(created).toMatchObject({ name: "Cineforum", slug: "cineforum" });
+    expect(created).toMatchObject({ name: "Cineforum" });
+    expect(created.slug).toMatch(/^[a-z2-9]{8}$/);
     const [group] = await db.select().from(groups).where(eq(groups.id, created.groupId));
     expect(group.createdByProfileId).toBe(profile.id);
     const [settings] = await db
@@ -49,10 +50,12 @@ describe("createGroup", () => {
       .from(groupSettings)
       .where(eq(groupSettings.groupId, created.groupId));
     expect(settings).toMatchObject({ countryCode: "IT", selectionMethod: "WEIGHTED" });
-    expect((await listMemberships(db, profile.id)).map((m) => [m.slug, m.role])).toEqual([
-      ["cineforum", "ADMIN"],
-      ["origin", "ADMIN"],
-    ]);
+    expect((await listMemberships(db, profile.id)).map((m) => [m.slug, m.role]).sort()).toEqual(
+      [
+        [created.slug, "ADMIN"],
+        ["origin", "ADMIN"],
+      ].sort(),
+    );
     const audit = await db.select().from(auditLogs).where(eq(auditLogs.groupId, created.groupId));
     expect(audit).toMatchObject([
       { action: "group.created", actorProfileId: profile.id, entityId: created.groupId },
@@ -94,31 +97,43 @@ describe("createGroup", () => {
     );
   });
 
-  it("allows the same name twice and gives the second a different slug (MG-4)", async () => {
+  it("allows the same name twice, each group with its own address code (MG-4)", async () => {
     const { actor } = await adminOfOrigin();
     const first = await createGroup(db, actor, { name: "Cineforum" });
-    const second = await createGroup(db, actor, { name: "Cineforum" }, { suffix: () => "ab12cd" });
-    const third = await createGroup(db, actor, { name: "Origin" }, { suffix: () => "ef34gh" });
+    const second = await createGroup(db, actor, { name: "Cineforum" });
 
-    expect(first.slug).toBe("cineforum");
-    expect(second.slug).toBe("cineforum-ab12cd");
-    expect(third.slug).toBe("origin-ef34gh");
+    expect(first.slug).not.toBe(second.slug);
+    expect(first.slug).not.toContain("cineforum");
     const names = (await db.select({ name: groups.name }).from(groups)).map((g) => g.name);
     expect(names.filter((name) => name === "Cineforum")).toHaveLength(2);
   });
 
-  it("tries another tail when the first one is taken too", async () => {
+  it("tries another code when the first one is taken", async () => {
     const { actor } = await adminOfOrigin();
-    await createGroup(db, actor, { name: "Club" });
-    await createGroup(db, actor, { name: "Club" }, { suffix: () => "aaaaaa" });
-    const tails = ["aaaaaa", "bbbbbb"];
-    const third = await createGroup(
+    const taken = await createGroup(db, actor, { name: "Club" });
+    const codes = [taken.slug, "bbbbbbbb"];
+    const next = await createGroup(
       db,
       actor,
       { name: "Club" },
-      { suffix: () => tails.shift() ?? "" },
+      { code: () => codes.shift() ?? "" },
     );
-    expect(third.slug).toBe("club-bbbbbb");
+    expect(next.slug).toBe("bbbbbbbb");
+  });
+
+  it("keeps the address when the group is renamed", async () => {
+    const { actor } = await adminOfOrigin();
+    const created = await createGroup(db, actor, { name: "Old name" });
+    await renameGroup(
+      db,
+      { groupId: created.groupId, profileId: actor.profileId },
+      { name: "New" },
+    );
+    const [row] = await db
+      .select({ slug: groups.slug })
+      .from(groups)
+      .where(eq(groups.id, created.groupId));
+    expect(row.slug).toBe(created.slug);
   });
 
   it("stops at five groups created by the same profile; the first group does not count", async () => {

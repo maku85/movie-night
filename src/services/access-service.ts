@@ -147,6 +147,25 @@ export async function resolveMembership(
   return row ?? null;
 }
 
+/**
+ * The current address of the profile's group that used to be at `slug` (before addresses became
+ * random codes), or null. Members only: an unknown or foreign old address answers nothing, as
+ * `resolveMembership` does. Delete with the legacy redirects (MG-7).
+ */
+export async function findCurrentSlugOfPrevious(
+  db: Database,
+  profileId: string,
+  slug: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ slug: groups.slug })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(and(eq(memberships.profileId, profileId), eq(groups.previousSlug, slug)))
+    .limit(1);
+  return row?.slug ?? null;
+}
+
 /** Whether any group exists: false only before the first setup. */
 export async function hasAnyGroup(db: Database): Promise<boolean> {
   const [group] = await db.select({ id: groups.id }).from(groups).limit(1);

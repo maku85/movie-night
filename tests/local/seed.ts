@@ -7,6 +7,10 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { usernameToEmail } from "../../src/lib/auth/username";
 import { createDb, isLocalDatabaseUrl } from "../../src/lib/db/create-db";
+/** Fixed group addresses, mirrored in tests/e2e-session/support.ts. */
+export const GROUP_CODE = "cv7k3m2x";
+export const SECOND_GROUP_CODE = "cm4t9q8z";
+
 import type { Database } from "../../src/lib/db/types";
 import type { Feature } from "../../src/lib/features";
 import { createTmdbClient } from "../../src/lib/tmdb/client";
@@ -267,7 +271,13 @@ async function seedSecondGroup(
   // Like a real group: anna, who administers the first one, creates it; marco joins, takes over
   // as admin, and anna steps down to a plain member.
   const name = "Cineforum del martedì";
-  const created = await createGroup(db, { profileId: anna.id }, { name });
+  // Fixed addresses keep the end-to-end tests independent of the random codes.
+  const created = await createGroup(
+    db,
+    { profileId: anna.id },
+    { name },
+    { code: () => SECOND_GROUP_CODE },
+  );
   const annaAdmin = { groupId: created.groupId, profileId: anna.id };
   const { token: marcoToken } = await createInvitation(db, annaAdmin, {}, { now });
   const marcoJoined = await acceptInvitation(
@@ -345,11 +355,15 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
 
   const tmdb = createTmdbClient({ token: "local-fake-token", baseUrl: tmdbBase });
   const [anna, marco, giulia, luca, ospite] = profiles;
-  const { groupId } = await bootstrapGroup(db, {
-    authUserId: authUsers[0].authUserId,
-    displayName: "Anna",
-    groupName: "Cinema del venerdì",
-  });
+  const { groupId } = await bootstrapGroup(
+    db,
+    {
+      authUserId: authUsers[0].authUserId,
+      displayName: "Anna",
+      groupName: "Cinema del venerdì",
+    },
+    { code: () => GROUP_CODE },
+  );
   const admin = { groupId, profileId: anna.id };
   const memberActors = [anna, marco, giulia, luca].map((profile) => ({
     groupId,

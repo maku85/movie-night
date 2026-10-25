@@ -18,7 +18,8 @@ describe("bootstrapGroup", () => {
     const result = await bootstrapGroup(db, input);
 
     const [group] = await db.select().from(groups);
-    expect(group).toMatchObject({ id: result.groupId, name: "Cinema Club", slug: "cinema-club" });
+    expect(group).toMatchObject({ id: result.groupId, name: "Cinema Club" });
+    expect(group.slug).toMatch(/^[a-z2-9]{8}$/);
 
     const [settings] = await db.select().from(groupSettings);
     expect(settings).toMatchObject({

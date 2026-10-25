@@ -1,5 +1,12 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { listMemberships, resolveAccess, resolveMembership } from "@/services/access-service";
+import { groups } from "@/lib/db/schema";
+import {
+  findCurrentSlugOfPrevious,
+  listMemberships,
+  resolveAccess,
+  resolveMembership,
+} from "@/services/access-service";
 import { assertAdmin, assertMember } from "@/services/authorization";
 import { removeMember } from "@/services/membership-service";
 import { addMember, createGroup, createProfile, resetDb } from "./helpers";
@@ -95,5 +102,21 @@ describe("resolveAccess with more than one group", () => {
       image: null,
     });
     expect(access).toMatchObject({ status: "member", groupId: w.alpha.id, role: "ADMIN" });
+  });
+});
+
+describe("findCurrentSlugOfPrevious (links shared before addresses were codes)", () => {
+  it("leads a member from the old address to the new one, and only a member", async () => {
+    const w = await setup();
+    await db
+      .update(groups)
+      .set({ previousSlug: "alpha", slug: "k7m2qx9a" })
+      .where(eq(groups.id, w.alpha.id));
+
+    expect(await findCurrentSlugOfPrevious(db, w.anna.id, "alpha")).toBe("k7m2qx9a");
+    expect(await findCurrentSlugOfPrevious(db, w.stranger.id, "alpha")).toBeNull();
+    expect(await findCurrentSlugOfPrevious(db, w.anna.id, "nothing")).toBeNull();
+    // The new address is not an old one.
+    expect(await findCurrentSlugOfPrevious(db, w.anna.id, "k7m2qx9a")).toBeNull();
   });
 });

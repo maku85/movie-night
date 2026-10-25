@@ -10,6 +10,7 @@ import { groupPath } from "@/lib/group-path";
 import {
   type Access,
   type AuthUser,
+  findCurrentSlugOfPrevious,
   hasAnyGroup,
   listMemberships,
   type Profile,
@@ -96,6 +97,11 @@ export async function requireGroupMember(slug: string): Promise<GroupAccess> {
     redirect("/login");
   }
   if (!current.membership) {
+    // A link shared before addresses became codes: same group, new address.
+    const moved = await findCurrentSlugOfPrevious(getDb(), current.profile.id, slug);
+    if (moved) {
+      redirect(groupPath(moved));
+    }
     notFound();
   }
   return { ...current.membership, profile: current.profile };

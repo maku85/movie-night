@@ -261,7 +261,7 @@ describe("deleteGroup", () => {
     expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("NOT_FOUND");
   });
 
-  it("leaves no trace and frees the address: the same name makes the same slug again (option B)", async () => {
+  it("leaves no trace, and the same name gets a new address, not the old one (option B)", async () => {
     const w = await world();
     await deleteGroup(db, w.admin, { confirmName: "Alpha" });
     const tables = (
@@ -273,9 +273,10 @@ describe("deleteGroup", () => {
 
     // Whoever administers another group can make it; the Alpha admins no longer administer any.
     const again = await createGroup(db, { profileId: w.adminBeta.profileId }, { name: "Alpha" });
-    expect(again.slug).toBe("alpha");
-    // The old members are not in the new group just because the address is the same.
+    expect(again.slug).not.toBe("alpha");
+    // An old link does not reach the new group, whoever follows it.
     expect(await resolveMembership(db, w.member.profileId, "alpha")).toBeNull();
+    expect(await resolveMembership(db, w.member.profileId, again.slug)).toBeNull();
   });
 });
 

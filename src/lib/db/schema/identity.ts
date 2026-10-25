@@ -25,7 +25,11 @@ export const profiles = pgTable(
 export const groups = pgTable("groups", {
   id: id(),
   name: varchar("name", { length: 120 }).notNull(),
+  // The address in the URL: a random code (`newGroupCode`), not derived from the name (MG-4).
   slug: varchar("slug", { length: 120 }).notNull().unique(),
+  // The address a group had before codes replaced name-based ones, so links already shared still
+  // lead to it (members only). Null for groups created afterwards. Drop with the legacy redirects.
+  previousSlug: varchar("previous_slug", { length: 120 }),
   // Who created the group (MG-1 caps how many each profile can create). Null for the first group,
   // made by the setup, and once that profile is gone.
   createdByProfileId: uuid("created_by_profile_id").references(() => profiles.id, {

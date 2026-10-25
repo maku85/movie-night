@@ -40,7 +40,7 @@ test.describe("1.2 the name typed in the setup is saved", () => {
     await page.getByLabel("Il tuo nome").fill("Nome dal setup");
     await page.getByLabel("Codice di configurazione").fill(secret);
     await page.getByRole("button", { name: "Crea il gruppo" }).click();
-    await page.waitForURL((url) => url.pathname === "/g/gruppo-di-prova");
+    await page.waitForURL((url) => /^\/g\/[a-z2-9]{8}$/.test(url.pathname));
 
     await page.goto("/profile");
     await expect(page.getByLabel("Nome visibile agli altri")).toHaveValue("Nome dal setup");

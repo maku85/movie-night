@@ -5,9 +5,9 @@ import { join } from "node:path";
 export const PASSWORD = "password-locale";
 
 /** The group every scenario seeds, and the address of one of its pages. */
-export const GROUP_SLUG = "cinema-del-venerdi";
+export const GROUP_SLUG = "cv7k3m2x";
 export const inGroup = (path = "/") => `/g/${GROUP_SLUG}${path === "/" ? "" : path}`;
-export const SECOND_GROUP_SLUG = "cineforum-del-martedi";
+export const SECOND_GROUP_SLUG = "cm4t9q8z";
 
 export const authFile = (username: string) => `tests/local/.auth/${username}.json`;
 
