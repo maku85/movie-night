@@ -36,19 +36,23 @@ type Phase = "ready" | "spinning" | "landed";
  * Only `transform` and `opacity` change. With reduced motion the result shows at once.
  */
 export function GenreWheelSpin({
-  genres,
-  winner,
+  labels,
+  winnerIndex,
+  subject = "genere",
   onFinished,
 }: {
-  /** Names of the genres on the wheel, in a fixed order. */
-  genres: string[];
-  winner: string;
+  /** What is written on the sectors, in a fixed order. */
+  labels: string[];
+  /** The sector the wheel stops on. */
+  winnerIndex: number;
+  /** What the wheel draws, for the screen reader. */
+  subject?: "genere" | "partecipante";
   onFinished: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const finished = useRef(onFinished);
   finished.current = onFinished;
-  const winnerIndex = Math.max(0, genres.indexOf(winner));
+  const winner = labels[winnerIndex] ?? "";
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -70,7 +74,7 @@ export function GenreWheelSpin({
     };
   }, []);
 
-  const count = genres.length;
+  const count = labels.length;
   const step = 360 / count;
   const fontSize = count > 14 ? 9 : 11;
   const moved = phase !== "ready";
@@ -78,7 +82,9 @@ export function GenreWheelSpin({
   return (
     <div className="space-y-3">
       <p role="status" className="sr-only">
-        {phase === "landed" ? `Genere estratto: ${winner}` : "Estrazione del genere in corso"}
+        {phase === "landed"
+          ? `${subject === "genere" ? "Genere estratto" : "Partecipante estratto"}: ${winner}`
+          : `Estrazione del ${subject} in corso`}
       </p>
       <div aria-hidden className="relative mx-auto aspect-square w-full max-w-72">
         <div
@@ -92,7 +98,7 @@ export function GenreWheelSpin({
           }}
         >
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full" role="presentation">
-            {genres.map((name, index) => {
+            {labels.map((name, index) => {
               const fill =
                 phase === "landed" && index === winnerIndex
                   ? "fill-primary/40"
@@ -101,7 +107,8 @@ export function GenreWheelSpin({
                     : "fill-card-elevated";
               const middle = (index + 0.5) * step;
               return (
-                <g key={name}>
+                // biome-ignore lint/suspicious/noArrayIndexKey: a fixed wheel, and two members can share a name
+                <g key={index}>
                   {count === 1 ? (
                     <circle
                       cx={CENTER}

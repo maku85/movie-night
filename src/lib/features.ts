@@ -51,7 +51,7 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
   MEMBER_DRAW: {
     label: "Estrazione di un partecipante",
     description:
-      "Nel pannello di estrazione l’admin può estrarre prima una persona, poi un film tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con l’anti-ripetizione.",
+      "L’admin estrae a sorte una persona (togliendo a mano chi non c’è) e il gruppo la vede nella Home: il film della serata sarà estratto tra quelli che ha proposto. A giro completo: chi è già uscito non torna finché non sono usciti tutti gli altri. Non vale con l’anti-ripetizione.",
     requires: [],
   },
   ANONYMOUS_PROPOSALS: {

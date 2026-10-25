@@ -11,7 +11,7 @@ const resultSchema = z.object({
   excluded: z.array(z.string()).default([]),
 });
 
-type Stage = { genres: string[]; winner: string };
+type Stage = { genres: string[]; winnerIndex: number };
 
 /**
  * Draws the genre of the next themed evening. The server draws and announces it; the wheel only
@@ -25,10 +25,11 @@ export function ThemeGenreDraw({ current }: { current: boolean }) {
     const parsed = resultSchema.safeParse(result);
     if (!parsed.success) return;
     const { genre, genres, excluded } = parsed.data;
-    if (genres.includes(genre)) {
+    const winnerIndex = genres.indexOf(genre);
+    if (winnerIndex >= 0) {
       await new Promise<void>((resolve) => {
         done.current = resolve;
-        setStage({ genres, winner: genre });
+        setStage({ genres, winnerIndex });
       });
     }
     setStage(null);
@@ -41,8 +42,8 @@ export function ThemeGenreDraw({ current }: { current: boolean }) {
     <div className="space-y-4">
       {stage ? (
         <GenreWheelSpin
-          genres={stage.genres}
-          winner={stage.winner}
+          labels={stage.genres}
+          winnerIndex={stage.winnerIndex}
           onFinished={() => done.current?.()}
         />
       ) : null}

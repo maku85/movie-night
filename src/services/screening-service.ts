@@ -18,7 +18,11 @@ import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
 import { readFreshOffers } from "./availability-service";
 import { loadGroupContext } from "./group-context-service";
-import { loadScreeningMemberDraws, type MemberDrawPayload } from "./member-draw-service";
+import {
+  clearMemberOfWatchedScreening,
+  loadScreeningMemberDraws,
+  type MemberDrawPayload,
+} from "./member-draw-service";
 import {
   ACTIVE_STATUSES,
   assertScheduleDate,
@@ -125,6 +129,7 @@ async function transition(
 
     if (action === "WATCH") {
       await clearThemeOfWatchedScreening(tx, actor, screeningId);
+      await clearMemberOfWatchedScreening(tx, actor, screeningId);
     }
 
     await tx.insert(screeningEvents).values({

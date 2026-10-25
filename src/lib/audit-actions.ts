@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = [
   "feature.configured",
   "theme.announced",
   "theme.cleared",
+  "member_draw.announced",
+  "member_draw.cleared",
   "selection.drawn",
   "selection.chosen",
   "screening.postponed",
@@ -50,6 +52,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "feature.configured": "Funzione configurata",
   "theme.announced": "Tema annunciato",
   "theme.cleared": "Tema tolto",
+  "member_draw.announced": "Partecipante estratto",
+  "member_draw.cleared": "Partecipante tolto",
   "selection.drawn": "Film estratto",
   "selection.chosen": "Film scelto a mano",
   "screening.postponed": "Proiezione posticipata",
@@ -203,6 +207,14 @@ export function auditDetails(
       }
       break;
     }
+    case "member_draw.announced":
+      if (typeof details.member === "string") {
+        lines.push({ label: "Partecipante", value: details.member });
+      }
+      if (Array.isArray(details.excludedMembers) && details.excludedMembers.length > 0) {
+        lines.push({ label: "Tolti a mano", value: details.excludedMembers.join(", ") });
+      }
+      break;
     case "settings.updated":
       if (isRecord(details.changes)) {
         for (const [key, change] of Object.entries(details.changes)) {

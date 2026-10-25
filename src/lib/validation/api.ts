@@ -30,8 +30,11 @@ export const drawSchema = z.object({
   scheduledFor: scheduledFor.optional(),
   /** Anti-repetition of genres; left out, it follows the group's settings. */
   avoidRepeats: z.boolean().optional(),
-  /** Draw a member first, then one of their movies; left out, a plain draw. */
-  memberDraw: z.boolean().optional(),
+});
+
+export const memberDrawSchema = z.object({
+  /** Members taken out of this draw by hand. */
+  excludedIds: z.array(z.uuid()).max(50).default([]),
 });
 
 export const chooseSchema = z.object({

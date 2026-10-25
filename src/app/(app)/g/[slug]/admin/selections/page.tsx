@@ -2,6 +2,7 @@ import { CalendarClock, Clapperboard } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
 import { DrawPanel } from "@/components/admin/draw-panel";
+import { MemberDrawControl } from "@/components/admin/member-draw-control";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
@@ -16,6 +17,8 @@ import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
 import { isFeatureEnabled } from "@/services/feature-service";
+import { loadAnnouncedMember } from "@/services/member-draw-service";
+import { listMembers } from "@/services/membership-service";
 import { activeScreening } from "@/services/screening-queries";
 import { defaultWatchedAt } from "@/services/screening-service";
 import { getSettings } from "@/services/settings-service";
@@ -56,14 +59,16 @@ export default async function AdminScreeningPage({
   const { slug } = await params;
   const access = await requireGroupAdmin(slug);
   const db = getDb();
-  const [screening, settings, varietyOn, memberDrawOn, themeOn, theme] = await Promise.all([
-    activeScreening(db, access.groupId),
-    getSettings(db, actorOf(access)),
-    isFeatureEnabled(db, access.groupId, "VARIETY"),
-    isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
-    isFeatureEnabled(db, access.groupId, "THEME"),
-    loadActiveTheme(db, access.groupId),
-  ]);
+  const [screening, settings, varietyOn, memberDrawOn, themeOn, theme, announced] =
+    await Promise.all([
+      activeScreening(db, access.groupId),
+      getSettings(db, actorOf(access)),
+      isFeatureEnabled(db, access.groupId, "VARIETY"),
+      isFeatureEnabled(db, access.groupId, "MEMBER_DRAW"),
+      isFeatureEnabled(db, access.groupId, "THEME"),
+      loadActiveTheme(db, access.groupId),
+      loadAnnouncedMember(db, access.groupId),
+    ]);
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
@@ -174,13 +179,27 @@ export default async function AdminScreeningPage({
               <ThemeForm genres={await loadGenres()} current={theme} />
             </section>
           ) : null}
+          {memberDrawOn ? (
+            <section className="mt-4">
+              <h3 className="mb-1 font-medium">Partecipante della serata</h3>
+              <p className="text-muted-foreground mb-3 text-sm">
+                {announced
+                  ? `Tocca a ${announced.member.name}: il film sarà estratto tra quelli che ha proposto.`
+                  : "Facoltativo: esce una persona a caso, chi è già uscito aspetta il suo turno. Il gruppo lo vede nella Home e il film sarà estratto tra quelli che ha proposto."}
+              </p>
+              <MemberDrawControl
+                members={await listMembers(db, actorOf(access))}
+                announced={announced !== null}
+              />
+            </section>
+          ) : null}
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             {settings.selectionMethod !== "ADMIN_CHOICE" && (
               <section>
                 <h3 className="mb-3 font-medium">Estrazione</h3>
                 <DrawPanel
                   offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
-                  offerMemberDraw={memberDrawOn}
+                  memberAnnounced={announced !== null}
                   dateHint={emptyDateHint(settings)}
                 />
               </section>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListRowsSkeleton } from "@/components/layout/page-skeletons";
+import { MemberBanner } from "@/components/movies/member-banner";
 import { ThemeBanner } from "@/components/movies/theme-banner";
 import { WatchlistTransfer } from "@/components/movies/watchlist-transfer";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -12,6 +13,7 @@ import { DomainError } from "@/lib/errors";
 import { uuidParam } from "@/lib/validation/api";
 import { cleanParams } from "@/lib/validation/catalog";
 import { isFeatureEnabled } from "@/services/feature-service";
+import { getNextMember } from "@/services/member-draw-service";
 import { getNextTheme } from "@/services/theme-service";
 import { getWatchlistCounts } from "@/services/watchlist-service";
 import { type View, WatchlistResults } from "./watchlist-results";
@@ -45,6 +47,7 @@ export default async function WatchlistPage({
   const view: View = anonymous ? { kind: "mine" } : parsed;
   const counts = await getWatchlistCounts(db, actorOf(access));
   const theme = await getNextTheme(db, actorOf(access));
+  const nextMember = await getNextMember(db, actorOf(access));
 
   return (
     <>
@@ -54,6 +57,9 @@ export default async function WatchlistPage({
           anonymous ? "I film che proponi." : "I film che proponi e quelli proposti dal gruppo."
         }
       />
+      {nextMember ? (
+        <MemberBanner announced={nextMember} viewerProfileId={access.profile.id} />
+      ) : null}
       {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
       {anonymous ? null : (
         <SegmentedControl

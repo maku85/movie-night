@@ -4,14 +4,8 @@ import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
-import { buildMemberDraw, memberDrawMovieIds, nextLap } from "@/lib/selection/member-draw";
-import {
-  buildCandidatePool,
-  pickUniform,
-  pickWeighted,
-  pickWinner,
-  totalWeight,
-} from "@/lib/selection/pool";
+import { nextLap } from "@/lib/selection/member-draw";
+import { buildCandidatePool, pickUniform, pickWeighted, totalWeight } from "@/lib/selection/pool";
 import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
 import { matchesTheme } from "@/lib/selection/theme";
 import { applyVariety } from "@/lib/selection/variety";
@@ -21,7 +15,7 @@ import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
 import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
 import { type GroupContext, loadGroupContext } from "./group-context-service";
-import { loadMemberLap, type MemberDrawPayload, shouldUseMemberDraw } from "./member-draw-service";
+import { loadAnnouncedMember, loadMemberLap, type MemberDrawPayload } from "./member-draw-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
 import {
   activeConflict,
@@ -48,10 +42,15 @@ export type SelectionOutcome =
       runId: string;
       /** Posters of the draw's candidates, for the reel animation only; set by `drawMovie`. */
       reel?: { tmdbId: number; posterPath: string }[];
-      /** The member the draw landed on; set by `drawMovie` when the member draw was used. */
-      member?: string;
     }
   | { outcome: "SKIPPED"; reason: "NO_ELIGIBLE_CANDIDATES"; runId: string }
+  | {
+      outcome: "SKIPPED";
+      reason: "NO_CANDIDATES_FOR_MEMBER";
+      runId: string;
+      /** The announced member, who has no movie the draw can pick. */
+      member: string;
+    }
   | {
       outcome: "SKIPPED";
       reason: "NO_CANDIDATES_FOR_THEME";
@@ -84,7 +83,7 @@ type NewScreening = {
   theme: Theme | null;
   /** What the anti-repetition did; null when it was not used and for a choice by hand. */
   variety: VarietyPayload | null;
-  /** The member draw's result; null when it was not used and for a choice by hand. */
+  /** The announced member the movie was drawn from; null without one and for a choice by hand. */
   memberDraw: MemberDrawPayload | null;
   now: Date;
 };
@@ -174,7 +173,6 @@ export async function drawMovie(
   input: {
     scheduledFor?: Date;
     avoidRepeats?: boolean;
-    memberDraw?: boolean;
   } = {},
   { now = new Date(), randomInt = secureRandomInt }: Deps = {},
 ): Promise<SelectionOutcome> {
@@ -187,9 +185,6 @@ export async function drawMovie(
   const before = await loadGroupContext(db, actor.groupId);
   if (before.selectionMethod === "ADMIN_CHOICE") {
     throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
-  }
-  if (input.avoidRepeats === true && input.memberDraw === true) {
-    shouldAvoidRepeats(true, before.selectionMethod, null, true);
   }
   if (input.avoidRepeats === true && before.selectionMethod === "UNIFORM") {
     shouldAvoidRepeats(true, "UNIFORM", null);
@@ -239,21 +234,29 @@ export async function drawMovie(
       })),
       method,
     );
-    // Read after the lock, like the theme: turning the feature off cannot slip in between.
+    // Read after the lock, like the theme: announcing or clearing a member cannot slip in between.
+    const announced = await loadAnnouncedMember(tx, actor.groupId);
+    const proposedByAnnounced = (movieId: string) =>
+      (proposers.get(movieId) ?? []).some((p) => p.profileId === announced?.member.id);
+    // Inside the announced member's list every movie weighs the same, whatever the method.
+    const memberPool = announced
+      ? themedPool
+          .filter((entry) => proposedByAnnounced(entry.movieId))
+          .map((entry) => ({ ...entry, weight: 1 }))
+      : themedPool;
     const varietyConfig = await loadVarietyConfig(tx, actor.groupId);
-    const useMemberDraw = await shouldUseMemberDraw(tx, actor.groupId, input.memberDraw);
     const avoidRepeats = shouldAvoidRepeats(
       input.avoidRepeats,
       method,
       varietyConfig,
-      useMemberDraw,
+      announced !== null,
     );
-    let pool = themedPool;
+    let pool = memberPool;
     let variety: VarietyPayload | null = null;
-    if (avoidRepeats && varietyConfig && themedPool.length > 0) {
+    if (avoidRepeats && varietyConfig && memberPool.length > 0) {
       const recent = await loadRecentGenres(tx, actor.groupId, varietyConfig.recentCount);
       const result = applyVariety(
-        themedPool.map((entry) => ({
+        memberPool.map((entry) => ({
           ...entry,
           genreIds: (proposed.find((m) => m.id === entry.movieId)?.genres ?? []).map((g) => g.id),
         })),
@@ -271,7 +274,7 @@ export async function drawMovie(
         ignoredGenres: namesOf(result.ignoredGenreIds),
         weights: result.pool.map((entry, index) => ({
           movieId: entry.movieId,
-          base: themedPool[index].weight,
+          base: memberPool[index].weight,
           final: entry.weight,
         })),
       };
@@ -281,15 +284,22 @@ export async function drawMovie(
       // A movie that is off theme cannot be drawn whatever its availability, so only the ones
       // that fit decide whether the failure is "could not verify" or "nothing available".
       const unverified = proposed.some(
-        (movie) => fitsTheme(movie.id) && evaluations.get(movie.id)?.availability === "UNKNOWN",
+        (movie) =>
+          fitsTheme(movie.id) &&
+          (announced === null || proposedByAnnounced(movie.id)) &&
+          evaluations.get(movie.id)?.availability === "UNKNOWN",
       );
+      // The theme left movies, but none of them is on the announced member's list.
+      const memberEmptied = announced !== null && themedPool.length > 0;
       const eligibleWithoutTheme = unverified ? 0 : buildCandidatePool(poolInputs, method).length;
       const themeEmptied = eligibleWithoutTheme > 0;
       const reason = unverified
         ? "AVAILABILITY_UNVERIFIED"
-        : themeEmptied
-          ? "NO_CANDIDATES_FOR_THEME"
-          : "NO_ELIGIBLE_CANDIDATES";
+        : memberEmptied
+          ? "NO_CANDIDATES_FOR_MEMBER"
+          : themeEmptied
+            ? "NO_CANDIDATES_FOR_THEME"
+            : "NO_ELIGIBLE_CANDIDATES";
       const [run] = await tx
         .insert(selectionRuns)
         .values({
@@ -302,49 +312,32 @@ export async function drawMovie(
         .returning({ id: selectionRuns.id });
       return unverified
         ? { kind: "UNVERIFIED" as const, runId: run.id }
-        : themeEmptied
-          ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
-          : { kind: "SKIPPED" as const, runId: run.id };
+        : memberEmptied
+          ? { kind: "NO_MEMBER_MATCH" as const, runId: run.id, member: announced.member.name }
+          : themeEmptied
+            ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
+            : { kind: "SKIPPED" as const, runId: run.id };
     }
 
     // The round is read under the same lock, so two draws cannot both advance it from the same state.
-    const lap = useMemberDraw ? await loadMemberLap(tx, actor.groupId) : [];
-    const memberDraw = useMemberDraw
-      ? buildMemberDraw(
-          pool.map((entry) => ({
-            ...entry,
-            proposers: (proposers.get(entry.movieId) ?? []).map((p) => ({
-              id: p.profileId,
-              name: p.displayName,
-            })),
-          })),
-          lap,
-        )
-      : null;
-    const memberCell = memberDraw ? pickWinner(memberDraw.cells, randomInt) : null;
+    const lap = announced ? await loadMemberLap(tx, actor.groupId) : [];
     const drawn =
-      memberCell ??
-      (method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt));
+      method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt);
     const movie = proposed.find((m) => m.id === drawn.movieId);
     if (!movie) {
       throw new Error("The winner is not among the proposed movies");
     }
-    const memberPayload: MemberDrawPayload | null =
-      memberDraw && memberCell
-        ? {
-            member: {
-              id: memberCell.memberId,
-              name: memberDraw.members.find((m) => m.id === memberCell.memberId)?.name ?? "",
-            },
-            movies: memberDraw.members.find((m) => m.id === memberCell.memberId)?.movies ?? 0,
-            round: memberDraw.members,
-            restarted: memberDraw.restarted,
-            lap: nextLap(lap, memberDraw, memberCell.memberId),
-          }
-        : null;
-    const drawnIds = memberDraw
-      ? memberDrawMovieIds(memberDraw)
-      : pool.map((entry) => entry.movieId);
+    const memberPayload: MemberDrawPayload | null = announced
+      ? {
+          member: announced.member,
+          movies: pool.length,
+          round: announced.round,
+          excluded: announced.excluded,
+          restarted: announced.restarted,
+          lap: nextLap(lap, announced.restarted, announced.member.id),
+        }
+      : null;
+    const drawnIds = pool.map((entry) => entry.movieId);
     // The pool is already in memory: no extra query. Fixed order, so the reel is repeatable.
     const reel = drawnIds
       .flatMap((movieId) => {
@@ -357,7 +350,6 @@ export async function drawMovie(
     return {
       kind: "SELECTED" as const,
       reel,
-      member: memberPayload?.member.name,
       selection: await recordSelection(tx, {
         actor,
         movie,
@@ -367,7 +359,7 @@ export async function drawMovie(
         proposers: proposers.get(movie.id) ?? [],
         weight: drawn.weight,
         poolSize: drawnIds.length,
-        totalWeight: memberDraw ? memberDraw.totalTickets : totalWeight(pool),
+        totalWeight: totalWeight(pool),
         theme,
         variety,
         memberDraw: memberPayload,
@@ -377,7 +369,15 @@ export async function drawMovie(
   });
 
   if (result.kind === "SELECTED") {
-    return { ...result.selection, reel: result.reel, member: result.member };
+    return { ...result.selection, reel: result.reel };
+  }
+  if (result.kind === "NO_MEMBER_MATCH") {
+    return {
+      outcome: "SKIPPED",
+      reason: "NO_CANDIDATES_FOR_MEMBER",
+      runId: result.runId,
+      member: result.member,
+    };
   }
   if (result.kind === "UNVERIFIED") {
     throw new DomainError(

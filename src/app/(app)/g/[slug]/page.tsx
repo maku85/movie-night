@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { AttendancePanel } from "@/components/movies/attendance-panel";
+import { MemberBanner } from "@/components/movies/member-banner";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
@@ -23,6 +24,7 @@ import { getTmdbClient } from "@/lib/tmdb/server";
 import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
 import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
+import { getNextMember } from "@/services/member-draw-service";
 import { getVotePrompt } from "@/services/ratings-service";
 import { getNextTheme } from "@/services/theme-service";
 
@@ -39,6 +41,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
       : null;
   const isAdmin = access.role === "ADMIN";
   const theme = home ? null : await getNextTheme(db, actor);
+  const nextMember = home ? null : await getNextMember(db, actor);
   const votePrompt =
     !home && features.RATINGS.enabled && features.ATTENDANCE.enabled
       ? await getVotePrompt(db, actor)
@@ -55,6 +58,9 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
               </h2>
               <RatingForm screeningId={votePrompt.screeningId} initial={null} />
             </Card>
+          ) : null}
+          {nextMember ? (
+            <MemberBanner announced={nextMember} viewerProfileId={access.profile.id} />
           ) : null}
           {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
           <EmptyState

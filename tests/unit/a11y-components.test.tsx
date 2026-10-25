@@ -46,6 +46,7 @@ import { DeleteGroup } from "@/components/admin/delete-group";
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
+import { MemberDrawControl } from "@/components/admin/member-draw-control";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
 import { ThemeForm } from "@/components/admin/theme-form";
@@ -68,6 +69,7 @@ import { AvailabilityStatus } from "@/components/movies/availability-status";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
 import { CatalogViewToggle } from "@/components/movies/catalog-view";
 import { ExpandableText } from "@/components/movies/expandable-text";
+import { MemberBanner } from "@/components/movies/member-banner";
 import { MovieCard } from "@/components/movies/movie-card";
 import { MovieFacts } from "@/components/movies/movie-facts";
 import { MovieHero } from "@/components/movies/movie-hero";
@@ -837,13 +839,37 @@ describe("motion (D4)", () => {
   it("the draw form and the reel have names, and the reel hides its decoration", async () => {
     expect(
       await violationsOf(
-        <GenreWheelSpin genres={["Azione", "Commedia"]} winner="Commedia" onFinished={() => {}} />,
+        <GenreWheelSpin labels={["Azione", "Commedia"]} winnerIndex={1} onFinished={() => {}} />,
       ),
     ).toEqual([]);
     expect(await violationsOf(<ThemeGenreDraw current={false} />)).toEqual([]);
+    expect(
+      await violationsOf(
+        <MemberDrawControl
+          members={[
+            { profileId: "a", displayName: "Anna" },
+            { profileId: "b", displayName: "Bruno" },
+          ]}
+          announced
+        />,
+      ),
+    ).toEqual([]);
+    expect(
+      await violationsOf(
+        <MemberBanner
+          announced={{
+            member: { id: "a", name: "Anna" },
+            round: [],
+            excluded: [],
+            restarted: false,
+          }}
+          viewerProfileId="b"
+        />,
+      ),
+    ).toEqual([]);
     expect(await violationsOf(<DrawPanel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
-    expect(await violationsOf(<DrawPanel offerAvoidRepeats offerMemberDraw />)).toEqual([]);
+    expect(await violationsOf(<DrawPanel offerAvoidRepeats memberAnnounced />)).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

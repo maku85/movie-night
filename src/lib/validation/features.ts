@@ -52,13 +52,24 @@ export type VarietyConfig = z.infer<typeof varietyConfigSchema>;
  * An unknown key is rejected rather than stored. The announced theme is written only by
  * `theme-service`, never through the generic feature route.
  */
+/** The member drawn for the next evening, with the round they came out of. */
+export const announcedMemberSchema = z.strictObject({
+  member: z.strictObject({ id: z.string(), name: z.string() }),
+  /** The members who were on the wheel. */
+  round: z.array(z.strictObject({ id: z.string(), name: z.string() })),
+  /** Names of the members the admin took out of this draw. */
+  excluded: z.array(z.string()),
+  /** True when this draw began a new round. */
+  restarted: z.boolean(),
+});
+
 export const featureConfigSchemas = {
   ATTENDANCE: z.strictObject({}),
   RATINGS: z.strictObject({}),
   STATS: z.strictObject({}),
   THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
   VARIETY: varietyConfigSchema,
-  MEMBER_DRAW: z.strictObject({}),
+  MEMBER_DRAW: z.strictObject({ nextMember: announcedMemberSchema.optional() }),
   ANONYMOUS_PROPOSALS: z.strictObject({}),
 } satisfies Record<Feature, z.ZodType>;
 

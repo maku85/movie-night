@@ -28,12 +28,14 @@ function setReducedMotion(reduce: boolean) {
 
 const GENRES = ["Azione", "Commedia", "Fantascienza", "Horror"];
 
-function mount(onFinished: () => void, genres = GENRES, winner = "Fantascienza") {
+function mount(onFinished: () => void, genres = GENRES, winnerIndex = 2) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   act(() => {
-    root?.render(<GenreWheelSpin genres={genres} winner={winner} onFinished={onFinished} />);
+    root?.render(
+      <GenreWheelSpin labels={genres} winnerIndex={winnerIndex} onFinished={onFinished} />,
+    );
   });
 }
 
@@ -102,7 +104,7 @@ describe("GenreWheelSpin", () => {
     expect(container.querySelectorAll("path")).toHaveLength(4);
     act(() => root?.unmount());
     document.body.innerHTML = "";
-    mount(() => undefined, ["Dramma"], "Dramma");
+    mount(() => undefined, ["Dramma"], 0);
     expect(container.querySelectorAll("path")).toHaveLength(0);
     expect(container.querySelectorAll("circle").length).toBeGreaterThan(0);
   });

@@ -21,6 +21,7 @@ import { bootstrapGroup } from "../../src/services/bootstrap-service";
 import { setFeature } from "../../src/services/feature-service";
 import { createGroup } from "../../src/services/group-service";
 import { acceptInvitation, createInvitation } from "../../src/services/invitation-service";
+import { drawMember } from "../../src/services/member-draw-service";
 import { changeMemberRole } from "../../src/services/membership-service";
 import { setGroupProviders } from "../../src/services/provider-service";
 import { setRating } from "../../src/services/ratings-service";
@@ -440,13 +441,12 @@ async function seed(db: Database, { scenario, now }: Options, tmdbBase: string) 
             { tmdbId: chosen[nextChosen++].id, scheduledFor },
             { now: when },
           )
-        : await drawMovie(
-            db,
-            tmdb,
-            admin,
-            { scheduledFor, memberDraw: how === "member-draw" },
-            common,
-          );
+        : await (async () => {
+            if (how === "member-draw") {
+              await drawMember(db, admin, {}, { randomInt });
+            }
+            return drawMovie(db, tmdb, admin, { scheduledFor }, common);
+          })();
     if (outcome.outcome !== "SELECTED") {
       throw new Error(
         `The ${how} on ${when.toISOString()} selected nothing: ${JSON.stringify(outcome)}`,
