@@ -40,51 +40,51 @@ export default async function WatchlistPage({
   const db = getDb();
   const anonymous = await isFeatureEnabled(db, access.groupId, "ANONYMOUS_PROPOSALS");
   const parsed = parseView(cleanParams(await searchParams));
-  // Anonymous proposals have no per-member view: an old link falls back to the shared list.
-  const view: View = anonymous && parsed.kind === "member" ? { kind: "shared" } : parsed;
+  // Anonymous proposals have neither a shared list nor a per-member view: an old link falls back
+  // to the member's own list.
+  const view: View = anonymous ? { kind: "mine" } : parsed;
   const counts = await getWatchlistCounts(db, actorOf(access));
   const theme = await getNextTheme(db, actorOf(access));
 
   return (
     <>
-      <PageHeader title="Liste" description="I film che proponi e quelli proposti dal gruppo." />
-      {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
-      <SegmentedControl
-        label="Viste delle liste"
-        segments={[
-          {
-            href: "/watchlist",
-            label: "La mia lista",
-            count: counts.mine,
-            active: view.kind === "mine",
-          },
-          {
-            href: "/watchlist?view=shared",
-            label: "Condivisa",
-            count: counts.shared,
-            active: view.kind !== "mine",
-          },
-        ]}
+      <PageHeader
+        title="Liste"
+        description={
+          anonymous ? "I film che proponi." : "I film che proponi e quelli proposti dal gruppo."
+        }
       />
+      {theme ? <ThemeBanner theme={theme} catalogShortcuts /> : null}
+      {anonymous ? null : (
+        <SegmentedControl
+          label="Viste delle liste"
+          segments={[
+            {
+              href: "/watchlist",
+              label: "La mia lista",
+              count: counts.mine,
+              active: view.kind === "mine",
+            },
+            {
+              href: "/watchlist?view=shared",
+              label: "Condivisa",
+              count: counts.shared ?? undefined,
+              active: view.kind !== "mine",
+            },
+          ]}
+        />
+      )}
       {view.kind === "mine" ? <WatchlistTransfer /> : null}
       <Suspense key={JSON.stringify(view)} fallback={<ListRowsSkeleton />}>
-        <ResultsOrNotFound access={access} view={view} anonymous={anonymous} />
+        <ResultsOrNotFound access={access} view={view} />
       </Suspense>
     </>
   );
 }
 
-async function ResultsOrNotFound({
-  access,
-  view,
-  anonymous,
-}: {
-  access: GroupAccess;
-  view: View;
-  anonymous: boolean;
-}) {
+async function ResultsOrNotFound({ access, view }: { access: GroupAccess; view: View }) {
   try {
-    return await WatchlistResults({ access, view, anonymous });
+    return await WatchlistResults({ access, view });
   } catch (error) {
     if (error instanceof DomainError && error.code === "NOT_FOUND") {
       notFound();

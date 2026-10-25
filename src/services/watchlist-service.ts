@@ -308,18 +308,20 @@ export async function listProposedMovies(db: Database, groupId: string): Promise
 export async function getWatchlistCounts(
   db: Database,
   actor: Actor,
-): Promise<{ mine: number; shared: number }> {
+): Promise<{ mine: number; shared: number | null }> {
   await assertMember(db, actor);
   const mine = await proposedMovies(db, actor.groupId, actor.profileId);
-  const shared = await listProposedMovies(db, actor.groupId);
+  // With anonymous proposals there is no shared list to count, and the count would give it away.
+  const anonymous = await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS");
+  const shared = anonymous ? [] : await listProposedMovies(db, actor.groupId);
   const { watched } = await loadMovieStates(
     db,
     actor.groupId,
-    shared.map((movie) => movie.id),
+    [...mine, ...shared].map((movie) => movie.id),
   );
   const unwatched = (rows: readonly MovieRow[]) =>
     rows.filter((movie) => !watched.has(movie.id)).length;
-  return { mine: unwatched(mine), shared: unwatched(shared) };
+  return { mine: unwatched(mine), shared: anonymous ? null : unwatched(shared) };
 }
 
 /**
@@ -334,6 +336,9 @@ export async function getSharedPool(
   { now = new Date() }: Options = {},
 ): Promise<{ candidates: CandidateItem[]; excluded: WatchlistItem[] }> {
   await assertMember(db, actor);
+  if (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS")) {
+    throw new DomainError("FORBIDDEN", "The shared list is not available: proposals are anonymous");
+  }
 
   const rows = await db
     .selectDistinct({ movie: movies })

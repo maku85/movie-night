@@ -444,20 +444,12 @@ describe("anonymous proposals (ANONYMOUS_PROPOSALS)", () => {
     return world;
   }
 
-  it("names only the viewer among the proposers and counts the others, with the same weight", async () => {
+  it("has no shared list: it is refused to everyone, admins included, and not even counted", async () => {
     const { anna, admin, tmdb } = await anonymousSetup();
-
-    const forAnna = await getSharedPool(db, tmdb.client, anna.actor, { now: NOW });
-    expect(
-      forAnna.candidates.map((c) => [c.movie.title, c.proposers, c.hiddenProposers, c.weight]),
-    ).toEqual([
-      ["Dune", [{ profileId: anna.profile.id, displayName: "Anna" }], 1, 2],
-      ["Arrival", [], 1, 1],
-    ]);
-
-    // Admins are not told either.
-    const forAdmin = await getSharedPool(db, tmdb.client, admin, { now: NOW });
-    expect(forAdmin.candidates.flatMap((c) => c.proposers)).toEqual([]);
+    for (const actor of [anna.actor, admin]) {
+      expect(await codeOf(getSharedPool(db, tmdb.client, actor, { now: NOW }))).toBe("FORBIDDEN");
+    }
+    expect(await getWatchlistCounts(db, anna.actor)).toEqual({ mine: 1, shared: null });
   });
 
   it("hides them in the catalog and on the movie page too", async () => {
@@ -500,8 +492,13 @@ describe("anonymous proposals (ANONYMOUS_PROPOSALS)", () => {
     );
     await createScreening(db, { groupId, movieId: dune.id });
 
-    const { excluded } = await getSharedPool(db, tmdb.client, anna.actor, { now: NOW });
-    expect(excluded.find((i) => i.movie.id === dune.id)).toMatchObject({
+    const detail = await getMovieDetail(
+      db,
+      tmdb.client,
+      { groupId, viewerProfileId: anna.profile.id, tmdbId: DUNE },
+      { now: NOW },
+    );
+    expect(detail).toMatchObject({
       proposers: [{ displayName: "Anna" }, { displayName: "Marco" }],
       hiddenProposers: 0,
     });
