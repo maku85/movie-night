@@ -29,41 +29,52 @@ export function CatalogFilters({
   query,
   genres,
   action,
+  cards = false,
 }: {
   query: CatalogQuery;
   genres: Genre[];
   /** The catalog page of the group, where the form is sent. */
   action: string;
+  /** The deck has no text search and ranks by rating unless told otherwise. */
+  cards?: boolean;
 }) {
   const activeFilters = [
     query.genre,
     query.year,
-    query.sort && query.sort !== "popular",
+    query.sort && query.sort !== (cards ? "rating" : "popular"),
     query.minRating,
     query.maxRuntime,
     query.language,
   ].filter(Boolean).length;
   return (
-    <form action={action} method="get" aria-label="Cerca nel catalogo" className="mb-4 space-y-3">
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
-          <label htmlFor="q" className="sr-only">
-            Cerca un film
-          </label>
-          <Input
-            id="q"
-            name="q"
-            type="search"
-            defaultValue={query.q ?? ""}
-            maxLength={100}
-            placeholder="Cerca un titolo"
-          />
+    <form
+      action={action}
+      method="get"
+      aria-label={cards ? "Filtri del mazzo" : "Cerca nel catalogo"}
+      className="mb-4 space-y-3"
+    >
+      {cards ? <input type="hidden" name="view" value="cards" /> : null}
+      {cards ? null : (
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="q" className="sr-only">
+              Cerca un film
+            </label>
+            <Input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={query.q ?? ""}
+              maxLength={100}
+              placeholder="Cerca un titolo"
+            />
+          </div>
+          <Button type="submit">
+            <Search aria-hidden />
+            Cerca
+          </Button>
         </div>
-        <Button type="submit">
-          <Search aria-hidden />
-          Cerca
-        </Button>
-      </div>
+      )}
       <details className="group">
         <summary className="border-border hover:bg-muted focus-visible:ring-ring group-open:bg-muted inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
           <SlidersHorizontal aria-hidden className="size-4" />
@@ -149,7 +160,11 @@ export function CatalogFilters({
             <label htmlFor="sort" className="text-sm font-medium">
               Ordina per
             </label>
-            <NativeSelect id="sort" name="sort" defaultValue={query.sort ?? "popular"}>
+            <NativeSelect
+              id="sort"
+              name="sort"
+              defaultValue={query.sort ?? (cards ? "rating" : "popular")}
+            >
               {Object.entries(SORT_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -157,10 +172,21 @@ export function CatalogFilters({
               ))}
             </NativeSelect>
           </div>
-          <p className="text-muted-foreground w-full text-xs">
-            Cercando per titolo i risultati restano nell'ordine di TMDB, e voto, durata e lingua
-            tolgono solo i film della pagina che non vanno bene.
-          </p>
+          {cards ? (
+            <p className="text-muted-foreground w-full text-xs">
+              Il mazzo mostra i film in ordine di voto, salvo che scegli un altro ordine.
+            </p>
+          ) : (
+            <p className="text-muted-foreground w-full text-xs">
+              Cercando per titolo i risultati restano nell'ordine di TMDB, e voto, durata e lingua
+              tolgono solo i film della pagina che non vanno bene.
+            </p>
+          )}
+          {cards ? (
+            <Button type="submit" className="w-full sm:w-auto">
+              Applica i filtri
+            </Button>
+          ) : null}
         </div>
       </details>
     </form>
@@ -168,7 +194,15 @@ export function CatalogFilters({
 }
 
 /** What is filtering the results, each with a link that removes just that filter. */
-export function ActiveFilters({ query, genres }: { query: CatalogQuery; genres: Genre[] }) {
+export function ActiveFilters({
+  query,
+  genres,
+  cards = false,
+}: {
+  query: CatalogQuery;
+  genres: Genre[];
+  cards?: boolean;
+}) {
   const chips = [
     query.q
       ? { key: "q", label: `“${query.q}”`, href: catalogHref(query, { q: undefined, page: 1 }) }
@@ -187,7 +221,7 @@ export function ActiveFilters({ query, genres }: { query: CatalogQuery; genres: 
           href: catalogHref(query, { year: undefined, page: 1 }),
         }
       : null,
-    query.sort && query.sort !== "popular"
+    query.sort && query.sort !== (cards ? "rating" : "popular")
       ? {
           key: "sort",
           label: SORT_LABELS[query.sort],
@@ -237,7 +271,7 @@ export function ActiveFilters({ query, genres }: { query: CatalogQuery; genres: 
       {chips.length > 1 ? (
         <li>
           <GroupLink
-            href="/catalog"
+            href={cards ? "/catalog?view=cards" : "/catalog"}
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex h-11 items-center rounded-lg px-2 text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
           >
             Azzera tutto

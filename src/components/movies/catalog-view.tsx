@@ -1,7 +1,8 @@
 "use client";
 
-import { LayoutGrid, List } from "lucide-react";
+import { Layers, LayoutGrid, List } from "lucide-react";
 import { useLayoutEffect, useSyncExternalStore } from "react";
+import { GroupLink } from "@/components/layout/group-context";
 import { cn } from "@/lib/utils";
 
 export const CATALOG_VIEW_KEY = "movie-night:catalog-view";
@@ -43,6 +44,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+const segment =
+  "focus-visible:ring-ring flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none";
+const segmentOn = "bg-primary text-primary-foreground shadow-raised";
+const segmentOff = "text-secondary-foreground hover:bg-background/40";
+
 const OPTIONS: { view: View; label: string; icon: typeof List }[] = [
   { view: "grid", label: "Griglia", icon: LayoutGrid },
   { view: "list", label: "Elenco", icon: List },
@@ -53,8 +59,16 @@ const OPTIONS: { view: View; label: string; icon: typeof List }[] = [
  * remembers the choice in the browser. The server cannot know it, so the page is always sent as
  * a grid; the inline script of `CatalogViewScope` fixes that before the first paint, and this
  * component fixes it again whenever it appears on a page reached without a reload.
+ *
+ * With `cards` it also offers the swipe deck, which is a page of its own (the server builds it):
+ * there the grid and the list become links back to the results, and the choice is remembered on
+ * the way.
  */
-export function CatalogViewToggle() {
+export function CatalogViewToggle({
+  cards,
+}: {
+  cards?: { active: boolean; cardsHref: string; resultsHref: string };
+}) {
   const view = useSyncExternalStore(subscribe, readView, () => "grid" as View);
 
   // Reads the storage itself rather than `view`: during hydration `view` is still the server's.
@@ -66,23 +80,46 @@ export function CatalogViewToggle() {
   return (
     <fieldset className="bg-secondary m-0 flex min-w-0 rounded-xl border-0 p-1">
       <legend className="sr-only">Visualizzazione</legend>
-      {OPTIONS.map(({ view: option, label, icon: Icon }) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={view === option}
-          onClick={() => saveView(option)}
-          className={cn(
-            "focus-visible:ring-ring flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-            view === option
-              ? "bg-primary text-primary-foreground shadow-raised"
-              : "text-secondary-foreground hover:bg-background/40",
-          )}
+      {OPTIONS.map(({ view: option, label, icon: Icon }) => {
+        const selected = !cards?.active && view === option;
+        const classes = cn(segment, selected ? segmentOn : segmentOff);
+        const content = (
+          <>
+            <Icon aria-hidden className="size-4" />
+            <span className="sr-only sm:not-sr-only">{label}</span>
+          </>
+        );
+        return cards?.active ? (
+          <GroupLink
+            key={option}
+            href={cards.resultsHref}
+            onClick={() => saveView(option)}
+            className={classes}
+          >
+            {content}
+          </GroupLink>
+        ) : (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => saveView(option)}
+            className={classes}
+          >
+            {content}
+          </button>
+        );
+      })}
+      {cards ? (
+        <GroupLink
+          href={cards.cardsHref}
+          aria-current={cards.active ? "page" : undefined}
+          className={cn(segment, cards.active ? segmentOn : segmentOff)}
         >
-          <Icon aria-hidden className="size-4" />
-          <span className="sr-only sm:not-sr-only">{label}</span>
-        </button>
-      ))}
+          <Layers aria-hidden className="size-4" />
+          <span className="sr-only sm:not-sr-only">Carte</span>
+        </GroupLink>
+      ) : null}
     </fieldset>
   );
 }

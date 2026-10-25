@@ -22,9 +22,34 @@ export const catalogQuerySchema = z.object({
     .string()
     .regex(/^[a-z]{2}$/)
     .optional(),
+  /** `cards` shows the swipe deck instead of the results; anything else is the grid or the list. */
+  view: z.enum(["cards"]).optional(),
 });
 
 export type CatalogQuery = z.infer<typeof catalogQuerySchema>;
+
+/** What the deck takes from a catalog query: the filters TMDB can apply, not the text search or the page. */
+export const deckFiltersSchema = catalogQuerySchema.pick({
+  genre: true,
+  year: true,
+  sort: true,
+  minRating: true,
+  maxRuntime: true,
+  language: true,
+});
+
+export type DeckFilters = z.infer<typeof deckFiltersSchema>;
+
+/** The deck filters of a query, without the empty fields (the shape that crosses to the client). */
+export function deckFiltersOf(query: CatalogQuery): DeckFilters {
+  return deckFiltersSchema.parse(
+    Object.fromEntries(
+      Object.entries(query).filter(
+        ([key, value]) => key in deckFiltersSchema.shape && value !== undefined,
+      ),
+    ),
+  );
+}
 
 type RawParams = Record<string, string | string[] | undefined>;
 

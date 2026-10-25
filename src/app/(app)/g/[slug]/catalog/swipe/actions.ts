@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { userMessage } from "@/lib/errors";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { addToWatchlistSchema, uuidParam } from "@/lib/validation/api";
+import { type DeckFilters, deckFiltersSchema } from "@/lib/validation/catalog";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import {
   dismissMovie,
@@ -77,10 +78,12 @@ export async function restoreAction(slug: string, movieId: string): Promise<Acti
 export async function loadDeckAction(
   slug: string,
   page: number,
+  filters: DeckFilters = {},
 ): Promise<{ error: string } | SwipeDeck> {
   const access = await requireGroupMember(slug);
   const parsed = pageSchema.safeParse(page);
-  if (!parsed.success) {
+  const parsedFilters = deckFiltersSchema.safeParse(filters);
+  if (!parsed.success || !parsedFilters.success) {
     return { error: "Pagina non valida." };
   }
   try {
@@ -91,7 +94,10 @@ export async function loadDeckAction(
       limit: 30,
       windowSeconds: 60,
     });
-    return await getSwipeDeck(db, getTmdbClient(), actorOf(access), { page: parsed.data });
+    return await getSwipeDeck(db, getTmdbClient(), actorOf(access), {
+      page: parsed.data,
+      filters: parsedFilters.data,
+    });
   } catch (error) {
     return { error: userMessage(error) };
   }

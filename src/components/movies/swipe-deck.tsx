@@ -14,6 +14,7 @@ import { MoviePoster } from "@/components/movies/movie-poster";
 import { Button } from "@/components/ui/button";
 import { joinNames, releaseYear } from "@/lib/format";
 import { decideSwipe, decisionForKey, type SwipeDecision } from "@/lib/swipe";
+import type { DeckFilters } from "@/lib/validation/catalog";
 import type { SwipeCard } from "@/services/swipe-service";
 
 const LEAVE_MS = 180;
@@ -33,10 +34,16 @@ export function SwipeDeck({
   initialCards,
   initialNextPage,
   dismissedHref,
+  filters = {},
+  clearFiltersHref,
 }: {
   initialCards: SwipeCard[];
   initialNextPage: number | null;
   dismissedHref: string;
+  /** The catalog filters the deck was built with; the next pages are asked with the same. */
+  filters?: DeckFilters;
+  /** Where "remove the filters" leads, shown when the filters left nothing to swipe. */
+  clearFiltersHref?: string;
 }) {
   const { slug } = useGroup();
   const [queue, setQueue] = useState(initialCards);
@@ -62,7 +69,7 @@ export function SwipeDeck({
       return;
     }
     loadingRef.current = true;
-    loadDeckAction(slug, nextPage).then((result) => {
+    loadDeckAction(slug, nextPage, filters).then((result) => {
       loadingRef.current = false;
       if ("error" in result) {
         setLoadFailed(true);
@@ -76,7 +83,7 @@ export function SwipeDeck({
       setQueue((current) => [...current, ...fresh]);
       setNextPage(result.nextPage);
     });
-  }, [nextPage, loadFailed, queue.length, slug]);
+  }, [nextPage, loadFailed, queue.length, slug, filters]);
 
   // After a keyboard choice the next card takes the focus, otherwise it would be lost.
   const topId = top?.movieId;
@@ -186,12 +193,27 @@ export function SwipeDeck({
         </EmptyState>
       );
     }
+    const filtered = Object.keys(filters).length > 0 && clearFiltersHref;
     return (
       <EmptyState
         icon={Film}
-        title="Hai visto tutto il mazzo"
-        description="Non ci sono altri film disponibili sui servizi del gruppo che non hai già deciso."
+        title={filtered ? "Nessun altro film con questi filtri" : "Hai visto tutto il mazzo"}
+        description={
+          filtered
+            ? "Non ci sono altri film sui servizi del gruppo con questi filtri che non hai già deciso. Prova a toglierne qualcuno."
+            : "Non ci sono altri film disponibili sui servizi del gruppo che non hai già deciso."
+        }
       >
+        {filtered ? (
+          <p className="mb-3">
+            <GroupLink
+              href={clearFiltersHref}
+              className="text-primary text-sm font-medium underline underline-offset-4"
+            >
+              Azzera i filtri
+            </GroupLink>
+          </p>
+        ) : null}
         <GroupLink
           href={dismissedHref}
           className="text-primary text-sm font-medium underline underline-offset-4"

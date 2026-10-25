@@ -9,6 +9,11 @@ import {
   settingsSchema,
   watchedSchema,
 } from "@/lib/validation/api";
+import {
+  deckFiltersOf,
+  deckFiltersSchema,
+  parseCatalogQueryLeniently,
+} from "@/lib/validation/catalog";
 
 describe("drawSchema", () => {
   it("accepts an empty body and turns an ISO date into a Date", () => {
@@ -146,5 +151,47 @@ describe("auditQuerySchema", () => {
   it("defaults and bounds the pagination", () => {
     expect(auditQuerySchema.parse({})).toEqual({ page: 1, pageSize: 30 });
     expect(auditQuerySchema.safeParse({ pageSize: "101" }).success).toBe(false);
+  });
+});
+
+describe("the catalog query and the deck filters", () => {
+  it("accepts view=cards and drops any other view instead of failing the page", () => {
+    expect(parseCatalogQueryLeniently({ view: "cards", genre: "878" })).toMatchObject({
+      view: "cards",
+      genre: 878,
+    });
+    expect(parseCatalogQueryLeniently({ view: "carousel", genre: "878" })).toEqual({
+      page: 1,
+      genre: 878,
+    });
+  });
+
+  it("the deck takes the filters TMDB can apply and leaves out the text search, the page and the view", () => {
+    const query = parseCatalogQueryLeniently({
+      q: "dune",
+      page: "3",
+      view: "cards",
+      genre: "878",
+      year: "2021",
+      sort: "newest",
+      minRating: "7",
+      maxRuntime: "120",
+      language: "en",
+    });
+    expect(deckFiltersOf(query)).toEqual({
+      genre: 878,
+      year: 2021,
+      sort: "newest",
+      minRating: 7,
+      maxRuntime: 120,
+      language: "en",
+    });
+    expect(deckFiltersOf(parseCatalogQueryLeniently({ q: "dune" }))).toEqual({});
+  });
+
+  it("the deck refuses filters the catalog would refuse", () => {
+    for (const bad of [{ genre: 0 }, { minRating: 10 }, { language: "english" }, { sort: "x" }]) {
+      expect(deckFiltersSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
   });
 });

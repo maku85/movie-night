@@ -4,6 +4,7 @@ import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import type { TmdbClient } from "@/lib/tmdb/types";
+import type { DeckFilters } from "@/lib/validation/catalog";
 import { type Actor, assertMember } from "./authorization";
 import { discoverPage } from "./catalog-service";
 import { evaluateMovies } from "./eligibility-service";
@@ -43,15 +44,16 @@ const TARGET_CARDS = 10;
 const MAX_PAGES_PER_REQUEST = 4;
 
 /**
- * The next cards of the member's deck: what the group's services offer, best rated first. TMDB's
- * discover filter is only a shortcut: every movie goes through the eligibility check, and what the
- * member already proposed or dismissed is skipped here, on the server.
+ * The next cards of the member's deck: what the group's services offer, best rated first unless
+ * the filters say otherwise. The filters are the catalog's, so the deck shows what the grid would.
+ * TMDB's discover filter is only a shortcut: every movie goes through the eligibility check, and
+ * what the member already proposed or dismissed is skipped here, on the server.
  */
 export async function getSwipeDeck(
   db: Database,
   client: TmdbClient,
   actor: Actor,
-  { page }: { page: number },
+  { page, filters = {} }: { page: number; filters?: DeckFilters },
   { now = new Date() }: Options = {},
 ): Promise<SwipeDeck> {
   await assertMember(db, actor);
@@ -71,7 +73,12 @@ export async function getSwipeDeck(
       providerIds: context.providers.map((p) => p.id),
       monetizationTypes: context.allowedTypes,
       page: tmdbPage,
-      sort: "rating",
+      genreId: filters.genre,
+      year: filters.year,
+      sort: filters.sort ?? "rating",
+      minRating: filters.minRating,
+      maxRuntimeMinutes: filters.maxRuntime,
+      language: filters.language,
     }));
     const rows = await upsertMovieSummaries(db, found.results, now);
     const voteAverages = new Map(found.results.map((movie) => [movie.tmdbId, movie.voteAverage]));

@@ -537,6 +537,63 @@ describe("page designs (D3)", () => {
     expect(await violationsOf(<CatalogViewToggle />)).toEqual([]);
   });
 
+  it("with the deck on, the view switch adds Carte as a link and marks it when it is the page", async () => {
+    const cards = (active: boolean) => ({
+      active,
+      cardsHref: "/catalog?genre=878&view=cards",
+      resultsHref: "/catalog?genre=878",
+    });
+    const results = inGroupMarkup(<CatalogViewToggle cards={cards(false)} />);
+    expect(results).toContain('href="/g/beta/catalog?genre=878&amp;view=cards"');
+    expect(results).toContain("Carte");
+    expect(results.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(results).not.toContain('aria-current="page"');
+    expect(await violationsOf(<CatalogViewToggle cards={cards(false)} />)).toEqual([]);
+
+    // On the deck, grid and list lead back to the results (with the filters) and none is pressed.
+    const deck = inGroupMarkup(<CatalogViewToggle cards={cards(true)} />);
+    expect(deck).toContain('href="/g/beta/catalog?genre=878"');
+    expect(deck).not.toContain("aria-pressed");
+    expect(deck.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(deck).toMatch(/aria-current="page"[^>]*>.*Carte/);
+    expect(await violationsOf(<CatalogViewToggle cards={cards(true)} />)).toEqual([]);
+  });
+
+  it("the filter form of the deck has no text search, keeps the view, and applies from the panel", async () => {
+    const form = (
+      <CatalogFilters
+        query={{ page: 1, view: "cards", genre: 878 }}
+        genres={[{ id: 878, name: "Fantascienza" }]}
+        action="/g/beta/catalog"
+        cards
+      />
+    );
+    const markup = inGroupMarkup(form);
+    expect(markup).toContain('name="view" value="cards"');
+    expect(markup).not.toContain('name="q"');
+    expect(markup).toContain("Applica i filtri");
+    expect(markup).toContain("Filtri del mazzo");
+    expect(await violationsOf(form)).toEqual([]);
+    // The deck's default order is the rating, so only another order counts as a filter.
+    const rated = inGroupMarkup(
+      <CatalogFilters
+        query={{ page: 1, view: "cards", sort: "rating" }}
+        genres={[]}
+        action="/x"
+        cards
+      />,
+    );
+    expect(rated).not.toContain("attivi");
+  });
+
+  it("the theme shortcuts stay in the deck when the member is in it", () => {
+    const theme = { genres: [{ id: 27, name: "Horror" }] };
+    expect(inGroupMarkup(<ThemeBanner theme={theme} catalogShortcuts view="cards" />)).toContain(
+      "/g/beta/catalog?genre=27&amp;view=cards",
+    );
+    expect(inGroupMarkup(<ThemeBanner theme={theme} catalogShortcuts />)).not.toContain("view=");
+  });
+
   it("the share button has a visible name", async () => {
     expect(await violationsOf(<ShareButton text="Giovedì guardiamo «Dune»" />)).toEqual([]);
     expect(inGroupMarkup(<ShareButton />)).toContain("Condividi");
@@ -971,6 +1028,34 @@ describe("the catalog deck", () => {
     );
     expect(markup.match(/whitespace-normal/g)?.length).toBeGreaterThanOrEqual(2);
     expect(markup).toContain("flex-wrap");
+  });
+
+  it("a deck emptied by the filters says so and offers to remove them", async () => {
+    const empty = (
+      <SwipeDeck
+        initialCards={[]}
+        initialNextPage={null}
+        filters={{ genre: 878 }}
+        clearFiltersHref="/catalog?view=cards"
+        dismissedHref="/catalog/swipe?view=dismissed"
+      />
+    );
+    const markup = inGroupMarkup(empty);
+    expect(markup).toContain("Nessun altro film con questi filtri");
+    expect(markup).toContain('href="/g/beta/catalog?view=cards"');
+    expect(markup).toContain("Rivedi gli scartati");
+    expect(await violationsOf(empty)).toEqual([]);
+    // Without filters it is still the whole deck that ran out.
+    expect(
+      inGroupMarkup(
+        <SwipeDeck
+          initialCards={[]}
+          initialNextPage={null}
+          clearFiltersHref="/catalog?view=cards"
+          dismissedHref="/x"
+        />,
+      ),
+    ).toContain("Hai visto tutto il mazzo");
   });
 
   it("an empty deck says so and points to the dismissed movies", async () => {

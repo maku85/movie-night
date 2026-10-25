@@ -105,6 +105,37 @@ describe("the deck", () => {
     expect(world.fake.calls.discover[0]).toMatchObject({ sort: "rating", providerIds: [NETFLIX] });
   });
 
+  it("asks TMDB with the catalog filters it was given, and the best rated first unless told otherwise", async () => {
+    const world = await setup();
+    await getSwipeDeck(
+      db,
+      world.fake.client,
+      world.anna.actor,
+      {
+        page: 1,
+        filters: { genre: 878, year: 2014, minRating: 7, maxRuntime: 120, language: "en" },
+      },
+      { now: NOW },
+    );
+    expect(world.fake.calls.discover[0]).toMatchObject({
+      genreId: 878,
+      year: 2014,
+      minRating: 7,
+      maxRuntimeMinutes: 120,
+      language: "en",
+      sort: "rating",
+    });
+
+    await getSwipeDeck(
+      db,
+      world.fake.client,
+      world.anna.actor,
+      { page: 1, filters: { sort: "newest" } },
+      { now: NOW },
+    );
+    expect(world.fake.calls.discover.at(-1)).toMatchObject({ sort: "newest" });
+  });
+
   it("does not trust the discover filter: what is not available on the group's services is dropped", async () => {
     const world = await setup();
     world.fake.add({

@@ -12,6 +12,7 @@ export function catalogHref(query: CatalogQuery, changes: Partial<CatalogQuery> 
   if (next.maxRuntime) params.set("maxRuntime", String(next.maxRuntime));
   if (next.language) params.set("language", next.language);
   if (next.page && next.page > 1) params.set("page", String(next.page));
+  if (next.view) params.set("view", next.view);
   const qs = params.toString();
   return qs ? `/catalog?${qs}` : "/catalog";
 }

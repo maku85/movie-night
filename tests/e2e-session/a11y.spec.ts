@@ -10,7 +10,8 @@ const ADMIN_PAGES = [
   "/history",
   "/stats",
   "/catalog",
-  "/catalog/swipe",
+  "/catalog?view=cards",
+  "/catalog/swipe?view=dismissed",
   "/profile",
   "/groups",
   "/groups/new",
@@ -29,7 +30,8 @@ const MEMBER_PAGES = [
   "/watchlist",
   "/history",
   "/stats",
-  "/catalog/swipe",
+  "/catalog?view=cards",
+  "/catalog/swipe?view=dismissed",
   "/profile",
   "/groups",
 ];
@@ -60,7 +62,8 @@ for (const { user, pages } of groups) {
         test("opens, with no accessibility violations", async ({ page }) => {
           const response = await page.goto(path, { waitUntil: "networkidle" });
           expect(response?.status()).toBe(200);
-          expect(new URL(page.url()).pathname, "not redirected").toBe(path);
+          const { pathname, search } = new URL(page.url());
+          expect(pathname + search, "not redirected").toBe(path);
           const results = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
             .analyze();
