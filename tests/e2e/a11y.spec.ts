@@ -1,9 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 // Pages that need no session. The signed-in pages are covered at component level in
 // tests/unit/a11y-components.test.tsx, because the end-to-end server has no way to sign in.
 const PAGES = ["/login", "/register", `/invite/${"y".repeat(43)}`];
+
+// Collects what the Content-Security-Policy blocks. Runs in the page, as a string.
+const WATCH_CSP = `window.__csp = [];
+document.addEventListener("securitypolicyviolation", (e) => {
+  window.__csp.push(e.violatedDirective + " " + e.blockedURI);
+});`;
+const blockedByCsp = (page: Page) => page.evaluate("window.__csp");
 
 // Every check below that looks at colours or widths is meaningless on a page without CSS, so this
 // fails first if the build under test does not apply Tailwind.
@@ -22,8 +29,10 @@ test("the page under test is styled", async ({ page }) => {
 
 for (const path of PAGES) {
   test.describe(path.replace(/\/invite\/.+/, "/invite/…"), () => {
-    test("has no accessibility violations", async ({ page }) => {
+    test("has no accessibility violations and nothing blocked by the CSP", async ({ page }) => {
+      await page.addInitScript(WATCH_CSP);
       await page.goto(path, { waitUntil: "networkidle" });
+      expect(await blockedByCsp(page)).toEqual([]);
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
         .analyze();

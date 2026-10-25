@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
+import { ZodConfig } from "@/components/layout/zod-config";
 
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="flex min-h-full flex-col overflow-x-clip">
+        <ZodConfig />
         {children}
         <ServiceWorkerRegistration />
       </body>

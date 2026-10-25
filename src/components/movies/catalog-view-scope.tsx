@@ -8,7 +8,14 @@ const RESTORE_VIEW = `try{if(localStorage.getItem(${JSON.stringify(CATALOG_VIEW_
  * switches it to a list at once when the browser has that saved, so a reload does not flash.
  * `suppressHydrationWarning` is for that attribute, which the script changes before React looks.
  */
-export function CatalogViewScope({ children }: { children: React.ReactNode }) {
+export function CatalogViewScope({
+  nonce,
+  children,
+}: {
+  /** The CSP allows only scripts that carry the request's nonce (set in src/proxy.ts). */
+  nonce?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div
       id={CATALOG_SCOPE_ID}
@@ -17,7 +24,7 @@ export function CatalogViewScope({ children }: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a constant script, no user input */}
-      <script dangerouslySetInnerHTML={{ __html: RESTORE_VIEW }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: RESTORE_VIEW }} />
       {children}
     </div>
   );

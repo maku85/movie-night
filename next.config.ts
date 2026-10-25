@@ -31,8 +31,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Nobody embeds the app: an admin action inside someone else's frame is clickjacking. A full
-        // Content-Security-Policy (nonces, TMDB images, YouTube trailers) is a separate piece of work.
+        // Nobody embeds the app: an admin action inside someone else's frame is clickjacking. Pages
+        // get the full, nonce-based policy from src/proxy.ts (src/lib/csp.ts); this one also covers
+        // what the proxy does not match (API, static files).
         source: "/:path*",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },

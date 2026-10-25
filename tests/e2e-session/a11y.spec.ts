@@ -1,6 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { authFile, inGroup } from "./support";
+
+// Collects what the Content-Security-Policy blocks. Runs in the page, as a string.
+const WATCH_CSP = `window.__csp = [];
+document.addEventListener("securitypolicyviolation", (e) => {
+  window.__csp.push(e.violatedDirective + " " + e.blockedURI);
+});`;
+const blockedByCsp = (page: Page) => page.evaluate("window.__csp");
 
 // Every page behind the sign-in, as an admin and (for the shared ones) as a member, at 360 px and
 // on desktop. The component-level tests cannot tell whether a page is reachable or fits.
@@ -59,8 +66,12 @@ for (const { user, pages } of groups) {
 
     for (const path of pages) {
       test.describe(path, () => {
-        test("opens, with no accessibility violations", async ({ page }) => {
+        test("opens, with no accessibility violations and nothing blocked by the CSP", async ({
+          page,
+        }) => {
+          await page.addInitScript(WATCH_CSP);
           const response = await page.goto(path, { waitUntil: "networkidle" });
+          expect(await blockedByCsp(page)).toEqual([]);
           expect(response?.status()).toBe(200);
           const { pathname, search } = new URL(page.url());
           expect(pathname + search, "not redirected").toBe(path);

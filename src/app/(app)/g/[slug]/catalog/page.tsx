@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filters";
@@ -39,6 +40,7 @@ export default async function CatalogPage({
   const access = await requireGroupMember(slug);
   const parsed = parseCatalogQueryLeniently(await searchParams);
   const genres = await loadGenres();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const db = getDb();
   const theme = await getNextTheme(db, actorOf(access));
   const swipe = (await getFeatureStates(db, actorOf(access))).CATALOG_SWIPE.enabled;
@@ -76,7 +78,7 @@ export default async function CatalogPage({
           <CatalogDeck access={access} query={query} />
         </Suspense>
       ) : (
-        <CatalogViewScope>
+        <CatalogViewScope nonce={nonce}>
           <Suspense key={JSON.stringify(query)} fallback={<ResultsSkeleton />}>
             <CatalogResults access={access} query={query} />
           </Suspense>
