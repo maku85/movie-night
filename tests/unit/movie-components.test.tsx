@@ -339,7 +339,7 @@ describe("CatalogFilters", () => {
     expect(out).toContain("Fantascienza");
   });
 
-  it("counts the filters in the panel button and keeps the search field outside the panel", () => {
+  it("always shows the search field and the filters, with no button to hide them", () => {
     const out = html(
       <CatalogFilters
         action="/g/beta/catalog"
@@ -347,12 +347,12 @@ describe("CatalogFilters", () => {
         genres={genres}
       />,
     );
-    expect(out).toMatch(/Filtri<span[^>]*>2<span class="sr-only"> attivi<\/span>/);
-    expect(out.indexOf('id="q"')).toBeLessThan(out.indexOf("<details"));
-    const plain = html(
-      <CatalogFilters action="/g/beta/catalog" query={{ page: 1 }} genres={genres} />,
-    );
-    expect(plain).not.toContain("attivi");
+    expect(out).not.toContain("<details");
+    expect(out).not.toContain("<summary");
+    expect(out).not.toContain("attivi");
+    for (const name of ["q", "genre", "year", "sort"]) {
+      expect(out).toContain(`name="${name}"`);
+    }
   });
 
   it("offers sort, minimum vote, maximum runtime and original language", () => {
@@ -366,7 +366,6 @@ describe("CatalogFilters", () => {
     for (const name of ["sort", "minRating", "maxRuntime", "language"]) {
       expect(out).toContain(`name="${name}"`);
     }
-    expect(out).toMatch(/Filtri<span[^>]*>4<span/);
     expect(out).toContain("Meglio valutati");
     expect(out).toContain("Giapponese");
     expect(out).toMatch(/<option value="7" selected="">7 o più/);
