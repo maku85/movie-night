@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { auditDetails, auditEntityLabel, auditLabel } from "@/lib/audit-actions";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
@@ -24,7 +23,6 @@ export default async function AdminAuditPage({ params }: PageProps<"/g/[slug]/ad
         title="Attività amministrativa"
         description="Le modifiche fatte dagli amministratori."
       />
-      <AdminNav />
       {audit.items.length === 0 ? (
         <p className="text-muted-foreground rounded-xl border p-5 text-sm">
           Nessuna attività registrata.

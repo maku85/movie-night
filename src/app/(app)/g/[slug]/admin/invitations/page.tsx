@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AdminAction, AdminSegmented } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
@@ -19,7 +18,6 @@ export default async function AdminInvitationsPage({
   return (
     <>
       <PageHeader title="Inviti" description="Fai entrare nuove persone nel gruppo." />
-      <AdminNav />
       <Card className="mb-5 p-5">
         <h2 className="mb-4 font-semibold">Crea un invito</h2>
         <AdminAction endpoint="/admin/invitations" label="Crea invito" success="Invito creato">

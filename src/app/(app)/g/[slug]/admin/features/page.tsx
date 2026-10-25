@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AdminAction, AdminSegmented, AdminSwitch } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
@@ -23,7 +22,6 @@ export default async function AdminFeaturesPage({ params }: PageProps<"/g/[slug]
         title="Funzioni"
         description="Funzioni facoltative, tutte spente finché non le attivi. Spegnerle non cancella i dati."
       />
-      <AdminNav />
       <div className="grid gap-5">
         {FEATURES.map((feature) => {
           const info = FEATURE_INFO[feature];

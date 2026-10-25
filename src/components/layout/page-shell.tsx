@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 // The Home is wide so its backdrop is centred on the viewport; its content narrows itself.
 const WIDE_PATHS = new Set(["/", "/catalog", "/watchlist", "/history", "/stats"]);
 
-const isWide = (pathname: string) => WIDE_PATHS.has(pathname) || pathname.startsWith("/movies/");
+// The administration has its own columns (section list and page), so it caps the page width itself.
+const isWide = (pathname: string) =>
+  WIDE_PATHS.has(pathname) || pathname.startsWith("/movies/") || /^\/admin(\/|$)/.test(pathname);
 
 export function PageShell({ children }: { children: ReactNode }) {
   const pathname = useGroupPathname();

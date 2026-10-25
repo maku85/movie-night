@@ -1,7 +1,6 @@
 import { CalendarClock, Clapperboard } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ThemeForm } from "@/components/admin/theme-form";
@@ -70,7 +69,6 @@ export default async function AdminScreeningPage({
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
-      <AdminNav />
       {screening ? (
         <>
           <Card className="mb-5 flex gap-4 p-5">

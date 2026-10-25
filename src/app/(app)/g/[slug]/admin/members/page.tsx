@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AdminAction } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { GroupLink } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { MemberAvatar } from "@/components/ui/member-avatar";
@@ -18,7 +17,6 @@ export default async function AdminMembersPage({ params }: PageProps<"/g/[slug]/
   return (
     <>
       <PageHeader title="Membri" description="Chi fa parte del gruppo e con quale ruolo." />
-      <AdminNav />
       {members.length === 1 ? (
         <p className="text-muted-foreground mb-4 text-sm">
           Per ora ci sei solo tu.{" "}
@@ -57,6 +55,7 @@ export default async function AdminMembersPage({ params }: PageProps<"/g/[slug]/
                       : `${member.displayName} potrà gestire proiezioni, membri e inviti.`
                   }
                   success="Ruolo aggiornato"
+                  variant="outline"
                   label={member.role === "ADMIN" ? "Rendi membro" : "Promuovi admin"}
                 />
                 <AdminAction
@@ -66,6 +65,7 @@ export default async function AdminMembersPage({ params }: PageProps<"/g/[slug]/
                     title: "Link di recupero creato",
                     description: `Il link viene mostrato una sola volta e vale ${RECOVERY_INVITATION_HOURS} ore: mandalo solo a ${member.displayName}. Chi lo apre prende il suo posto nel gruppo, con le sue proposte.`,
                   }}
+                  variant="outline"
                   label="Recupera accesso"
                 />
                 <AdminAction

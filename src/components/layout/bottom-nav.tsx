@@ -59,6 +59,7 @@ export function BottomNav({
 }) {
   const pathname = useGroupPathname();
   const { path } = useGroup();
+  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
   return (
     <nav
@@ -88,6 +89,10 @@ export function BottomNav({
                     active
                       ? "text-primary lg:bg-primary/15"
                       : "text-muted-foreground hover:text-foreground",
+                    // From 1024 px the top bar has its own Amministrazione link, which is the one that lights up.
+                    active &&
+                      inAdmin &&
+                      "lg:text-muted-foreground lg:hover:text-foreground lg:bg-transparent",
                   )}
                 >
                   <span className="relative flex h-8 w-14 items-center justify-center lg:h-auto lg:w-auto">
@@ -132,7 +137,7 @@ function AccountLinks({
 }) {
   const link =
     "flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-200 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset";
-  // Profilo already carries aria-current on /admin pages, so this link only changes colour.
+  // Profilo already carries aria-current on /admin pages, so this link only changes its look.
   const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   return (
     <div className="ml-auto hidden items-center gap-1 lg:flex">
@@ -141,7 +146,7 @@ function AccountLinks({
           href={path("/admin")}
           className={cn(
             link,
-            inAdmin ? "text-primary" : "text-muted-foreground hover:text-foreground",
+            inAdmin ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
           )}
         >
           <ShieldCheck aria-hidden className="size-5" />

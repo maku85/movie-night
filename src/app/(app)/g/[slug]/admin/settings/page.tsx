@@ -5,7 +5,6 @@ import {
   AdminSelect,
   AdminSwitch,
 } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { DeleteGroup } from "@/components/admin/delete-group";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -28,7 +27,6 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
         title="Impostazioni"
         description="Il nome del gruppo, come si sceglie il film e quando si guarda."
       />
-      <AdminNav />
       <Card className="mb-5 p-5">
         <h2 className="mb-4 font-semibold">Nome del gruppo</h2>
         <AdminAction

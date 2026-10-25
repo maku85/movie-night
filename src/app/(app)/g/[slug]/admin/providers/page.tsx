@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AdminAction } from "@/components/admin/admin-controls";
-import { AdminNav } from "@/components/admin/admin-nav";
 import { ProviderPicker } from "@/components/admin/provider-picker";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireGroupAdmin } from "@/lib/auth/guards";
@@ -32,7 +31,6 @@ export default async function AdminProvidersPage({
         title="Servizi streaming"
         description="I servizi su cui il gruppo guarda i film."
       />
-      <AdminNav />
       <p className="text-muted-foreground mb-4 text-sm">
         Catalogo TMDB per {context.region}. Seleziona almeno un servizio. I cataloghi “Netflix con
         pubblicità” e “Amazon Video” (noleggio/acquisto) sono distinti dai rispettivi servizi
