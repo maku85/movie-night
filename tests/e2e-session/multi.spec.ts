@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { authFile, inGroup, reseed, SECOND_GROUP_SLUG } from "./support";
+import { authFile, GROUP_SLUG, inGroup, reseed, SECOND_GROUP_SLUG } from "./support";
 
 // Two groups, one account in both (MG-3, MG-4): the group is in the URL, a stranger gets the same
 // 404 as for a group that does not exist, and the role is the one of that group.
@@ -188,6 +188,70 @@ test.describe("switching and creating groups", () => {
       await page.getByRole("button", { name: "Crea il gruppo" }).click();
       await expect(page.locator("#name-error")).toContainText("Inserisci il nome del gruppo");
       expect(new URL(page.url()).pathname).toBe("/groups/new");
+    });
+  });
+});
+
+test.describe("accounts and groups that cross (MG-10, MG-13)", () => {
+  test.beforeAll(() => reseed("multi"));
+
+  test.describe("anna, admin of the first group", () => {
+    test.use({ storageState: authFile("anna") });
+
+    test("can recover a member of her group only, not one who is in a group she does not run", async ({
+      page,
+    }) => {
+      await page.goto(inGroup("/admin/members"));
+      const origin = new URL(page.url()).origin;
+      const response = await page.request.get(`/api/g/${GROUP_SLUG}/admin/members`);
+      const { members } = await response.json();
+      const idOf = (name: string) =>
+        members.find((m: { displayName: string }) => m.displayName === name).membershipId;
+
+      const asAdmin = { headers: { origin } };
+      // Giulia is in this group only.
+      const giulia = await page.request.post(
+        `/api/g/${GROUP_SLUG}/admin/members/${idOf("Giulia")}/recovery`,
+        asAdmin,
+      );
+      expect(giulia.status()).toBe(201);
+      // Marco also runs the second group, where anna is a plain member.
+      const marco = await page.request.post(
+        `/api/g/${GROUP_SLUG}/admin/members/${idOf("Marco")}/recovery`,
+        asAdmin,
+      );
+      expect(marco.status()).toBe(409);
+      expect((await marco.json()).code).toBe("RECOVERY_NOT_ALLOWED");
+    });
+
+    test("leaves the second group from the list and ends up in the first", async ({ page }) => {
+      await page.goto("/groups");
+      const second = page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" });
+      await second.getByRole("button", { name: /Esci dal gruppo/ }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toContainText("Le tue proposte in questo gruppo vengono eliminate");
+      await dialog.getByRole("button", { name: "Esci dal gruppo" }).click();
+
+      await page.waitForURL((url) => url.pathname === inGroup());
+      await page.goto("/groups");
+      await expect(
+        page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" }),
+      ).toHaveCount(0);
+      expect((await page.goto(SECOND))?.status()).toBe(404);
+    });
+  });
+
+  test.describe("marco, the only administrator of the second group", () => {
+    test.use({ storageState: authFile("marco") });
+
+    test("is told to name another administrator first", async ({ page }) => {
+      await page.goto("/groups");
+      const second = page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" });
+      await second.getByRole("button", { name: /Esci dal gruppo/ }).click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.getByRole("button", { name: "Esci dal gruppo" }).click();
+      await expect(dialog).toContainText("Sei l'unico amministratore");
+      expect((await page.goto(SECOND))?.status()).toBe(200);
     });
   });
 });

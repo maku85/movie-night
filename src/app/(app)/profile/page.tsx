@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
+import { requireGroupList, requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
 import { groupPath } from "@/lib/group-path";
 import { ProfileForm } from "./profile-form";
 
@@ -16,6 +16,7 @@ export default async function ProfilePage() {
   const access = await requireLandingGroup();
   const { user } = await requireIdentity();
   const isAdmin = access.role === "ADMIN";
+  const { memberships: groups } = await requireGroupList();
 
   return (
     <>
@@ -28,7 +29,10 @@ export default async function ProfilePage() {
             <p className="text-muted-foreground truncate text-sm">
               {access.profile.username ? `@${access.profile.username}` : user.email}
             </p>
-            <Badge variant="secondary">{isAdmin ? "Amministratore" : "Membro"}</Badge>
+            {/* The role belongs to a group: with several, the list below says it for each. */}
+            {groups.length === 1 ? (
+              <Badge variant="secondary">{isAdmin ? "Amministratore" : "Membro"}</Badge>
+            ) : null}
           </div>
         </section>
 
@@ -37,24 +41,37 @@ export default async function ProfilePage() {
             Il tuo nome
           </h2>
           <ProfileForm displayName={access.profile.displayName} />
+          {/* Name and username belong to the person, not to a group (MG-2). */}
+          <p className="text-muted-foreground text-sm">
+            Il nome è lo stesso in tutti i tuoi gruppi.
+          </p>
         </section>
 
-        <section aria-labelledby="group" className="space-y-1">
-          <h2 id="group" className="text-section">
-            Gruppo
+        <section aria-labelledby="groups" className="space-y-3">
+          <h2 id="groups" className="text-section">
+            {groups.length > 1 ? "Gruppi" : "Gruppo"}
           </h2>
-          <p className="text-muted-foreground text-sm">{access.groupName}</p>
-        </section>
-
-        {access.groupCount > 1 || access.adminGroupCount > 0 ? (
-          <section aria-labelledby="groups" className="space-y-3">
-            <h2 id="groups" className="text-section">
-              Gruppi
-            </h2>
+          <ul className="grid gap-1">
+            {groups.map((group) => (
+              <li key={group.groupId} className="flex flex-wrap items-center gap-2 text-sm">
+                <Link
+                  href={groupPath(group.slug)}
+                  prefetch={false}
+                  className="min-w-0 [overflow-wrap:anywhere] underline underline-offset-4"
+                >
+                  {group.groupName}
+                </Link>
+                <Badge variant="secondary">
+                  {group.role === "ADMIN" ? "Amministratore" : "Membro"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          {groups.length > 1 || access.adminGroupCount > 0 ? (
             <div className="flex flex-wrap gap-3">
-              {access.groupCount > 1 ? (
+              {groups.length > 1 ? (
                 <Link href="/groups" className={buttonVariants({ variant: "outline" })}>
-                  I tuoi gruppi
+                  Gestisci i gruppi
                 </Link>
               ) : null}
               {access.adminGroupCount > 0 ? (
@@ -64,13 +81,13 @@ export default async function ProfilePage() {
                 </Link>
               ) : null}
             </div>
-          </section>
-        ) : null}
+          ) : null}
+        </section>
 
         {isAdmin ? (
           <section aria-labelledby="administration" className="space-y-3">
             <h2 id="administration" className="text-section">
-              Amministrazione
+              Amministrazione{groups.length > 1 ? ` di «${access.groupName}»` : ""}
             </h2>
             <Link
               href={groupPath(access.slug, "/admin")}

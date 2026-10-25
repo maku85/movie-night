@@ -11,6 +11,7 @@ export const AUDIT_ACTIONS = [
   "member.joined",
   "member.role_changed",
   "member.removed",
+  "member.left",
   "member.recovery_created",
   "member.recovered",
   "providers.updated",
@@ -39,6 +40,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "member.joined": "Nuovo membro",
   "member.role_changed": "Ruolo modificato",
   "member.removed": "Membro rimosso",
+  "member.left": "Membro uscito dal gruppo",
   "member.recovery_created": "Link di recupero creato",
   "member.recovered": "Accesso recuperato",
   "providers.updated": "Servizi di streaming modificati",
@@ -134,6 +136,7 @@ export function auditDetails(
       }
       break;
     case "member.removed":
+    case "member.left":
       if (details.role) {
         lines.push({
           label: "Ruolo",

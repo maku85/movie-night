@@ -9,6 +9,8 @@ const STATUS_BY_CODE = {
   LAST_ADMIN: 409,
   GROUP_FULL: 409,
   GROUP_LIMIT_REACHED: 409,
+  RECOVERY_NOT_ALLOWED: 409,
+  RECOVERY_ACCOUNT_IN_USE: 409,
   ALREADY_MEMBER: 409,
   USERNAME_TAKEN: 409,
   INVITATION_INVALID: 404,
@@ -60,6 +62,10 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   LAST_ADMIN: "Deve restare almeno un amministratore.",
   GROUP_FULL: "Il gruppo ha raggiunto il numero massimo di membri.",
   GROUP_LIMIT_REACHED: "Hai raggiunto il numero massimo di gruppi che puoi creare.",
+  RECOVERY_NOT_ALLOWED:
+    "Questa persona fa parte anche di gruppi che non amministri: il recupero va fatto da un admin di tutti i suoi gruppi.",
+  RECOVERY_ACCOUNT_IN_USE:
+    "Questo account fa già parte di un gruppo: per recuperare l'accesso usa un account nuovo.",
   ALREADY_MEMBER: "Fai già parte del gruppo.",
   USERNAME_TAKEN: "Questo nome utente è già in uso. Scegline un altro.",
   INVITATION_INVALID: "L'invito non è valido.",

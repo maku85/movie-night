@@ -14,6 +14,7 @@ vi.mock("@/app/(app)/g/[slug]/catalog/swipe/actions", () => ({
   restoreAction: vi.fn(),
   loadDeckAction: vi.fn(),
 }));
+vi.mock("@/app/(app)/groups/actions", () => ({ leaveGroupAction: vi.fn() }));
 vi.mock("@/app/(app)/groups/new/actions", () => ({ createGroupAction: vi.fn() }));
 vi.mock("@/app/(app)/profile/actions", () => ({ updateDisplayNameAction: vi.fn() }));
 vi.mock("@/app/(app)/g/[slug]/attendance/actions", () => ({ setAttendanceAction: vi.fn() }));
@@ -26,6 +27,7 @@ vi.mock("next/navigation", () => ({
 
 import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
 import { DismissedList } from "@/app/(app)/g/[slug]/catalog/swipe/dismissed-list";
+import { LeaveGroupButton } from "@/app/(app)/groups/leave-group-button";
 import { NewGroupForm } from "@/app/(app)/groups/new/new-group-form";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
@@ -291,6 +293,13 @@ describe("shared building blocks", () => {
     expect(await violationsOf(adminBar)).toEqual([]);
     expect(inGroupMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
     pathname.current = "/g/beta/catalog";
+  });
+
+  it("the leave button names the group it leaves", async () => {
+    const button = <LeaveGroupButton slug="cineforum" groupName="Cineforum" />;
+    expect(await violationsOf(button)).toEqual([]);
+    expect(inGroupMarkup(button)).toContain("Esci dal gruppo");
+    expect(inGroupMarkup(button)).toContain("Cineforum");
   });
 
   it("the new group form and the group switcher have names", async () => {

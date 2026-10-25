@@ -79,9 +79,46 @@ export async function changeMemberRole(
   });
 }
 
+type Membership = typeof memberships.$inferSelect;
+
 /**
- * Removes a member; the proposals go with the membership (database cascade) and so does the
- * answer for the active screening. The last administrator can never be removed.
+ * Deletes a membership inside a transaction that holds the group lock. The proposals go with it
+ * (database cascade) and so does the answer for the active screening; answers on watched
+ * screenings stay, they are history. Nothing outside this group is touched.
+ */
+async function dropMembership(
+  tx: Database,
+  groupId: string,
+  actorProfileId: string,
+  target: Membership,
+  action: "member.removed" | "member.left",
+): Promise<void> {
+  await tx.delete(memberships).where(eq(memberships.id, target.id));
+  // Someone who has left must not count among those coming.
+  await tx.delete(screeningAttendance).where(
+    and(
+      eq(screeningAttendance.profileId, target.profileId),
+      inArray(
+        screeningAttendance.screeningId,
+        tx
+          .select({ id: screenings.id })
+          .from(screenings)
+          .where(and(eq(screenings.groupId, groupId), inArray(screenings.status, ACTIVE_STATUSES))),
+      ),
+    ),
+  );
+  await recordAudit(tx, {
+    groupId,
+    actorProfileId,
+    action,
+    entityType: "membership",
+    entityId: target.id,
+    details: { profileId: target.profileId, role: target.role },
+  });
+}
+
+/**
+ * Removes a member. The last administrator can never be removed.
  */
 export async function removeMember(
   db: Database,
@@ -95,33 +132,33 @@ export async function removeMember(
     if (target.role === "ADMIN" && (await countAdmins(tx, actor.groupId)) <= 1) {
       throw new DomainError("LAST_ADMIN", "The last administrator cannot be removed");
     }
-    await tx.delete(memberships).where(eq(memberships.id, target.id));
-    // Someone who has left must not count among those coming. Answers on watched screenings stay:
-    // they are history.
-    await tx.delete(screeningAttendance).where(
-      and(
-        eq(screeningAttendance.profileId, target.profileId),
-        inArray(
-          screeningAttendance.screeningId,
-          tx
-            .select({ id: screenings.id })
-            .from(screenings)
-            .where(
-              and(
-                eq(screenings.groupId, actor.groupId),
-                inArray(screenings.status, ACTIVE_STATUSES),
-              ),
-            ),
-        ),
-      ),
-    );
-    await recordAudit(tx, {
-      groupId: actor.groupId,
-      actorProfileId: actor.profileId,
-      action: "member.removed",
-      entityType: "membership",
-      entityId: target.id,
-      details: { profileId: target.profileId, role: target.role },
-    });
+    await dropMembership(tx, actor.groupId, actor.profileId, target, "member.removed");
+  });
+}
+
+/**
+ * A member leaves the group (MG-13), with the same consequences as being removed: their proposals
+ * are deleted (D1) and the last administrator cannot go, or the group would have nobody to run it.
+ * Their other groups are not touched.
+ */
+export async function leaveGroup(db: Database, actor: Actor): Promise<void> {
+  await assertMember(db, actor);
+  await withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertMember(tx, actor);
+    const [own] = await tx
+      .select()
+      .from(memberships)
+      .where(
+        and(eq(memberships.groupId, actor.groupId), eq(memberships.profileId, actor.profileId)),
+      )
+      .limit(1);
+    if (!own) {
+      throw new DomainError("NOT_A_MEMBER", "Not a member of the group");
+    }
+    if (own.role === "ADMIN" && (await countAdmins(tx, actor.groupId)) <= 1) {
+      throw new DomainError("LAST_ADMIN", "The last administrator cannot leave the group");
+    }
+    await dropMembership(tx, actor.groupId, actor.profileId, own, "member.left");
   });
 }

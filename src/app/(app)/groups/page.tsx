@@ -11,6 +11,7 @@ import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
 import { groupPath } from "@/lib/group-path";
 import { listGroupOverviews } from "@/services/group-list-service";
+import { LeaveGroupButton } from "./leave-group-button";
 
 export const metadata: Metadata = { title: "I tuoi gruppi" };
 
@@ -68,6 +69,9 @@ export default async function GroupsPage() {
                       }`
                     : "Nessuna serata in programma."}
                 </p>
+                <div className="pt-2">
+                  <LeaveGroupButton slug={group.slug} groupName={group.groupName} />
+                </div>
               </Card>
             </li>
           ))}

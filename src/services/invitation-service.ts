@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   DEFAULT_INVITATION_DAYS,
@@ -6,7 +6,7 @@ import {
   RECOVERY_INVITATION_HOURS,
 } from "@/lib/constants";
 import { groups, invitations, memberships, profiles } from "@/lib/db/schema";
-import { lockGroup, withTransaction } from "@/lib/db/transaction";
+import { lockGroup, lockProfiles, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { generateToken, hashToken } from "@/lib/security/tokens";
@@ -108,6 +108,9 @@ export async function createRecoveryInvitation(
     if (target.profileId === actor.profileId) {
       throw new DomainError("FORBIDDEN", "You cannot recover your own account");
     }
+    // Recovery moves the sign-in of the whole profile, and the profile is the same in every group
+    // it belongs to (MG-10). Checked again when the link is used.
+    await assertAdministersAllGroupsOf(tx, actor.profileId, target.profileId);
 
     await tx
       .update(invitations)
@@ -139,6 +142,43 @@ export async function createRecoveryInvitation(
     });
     return { id: invitation.id, token, expiresAt };
   });
+}
+
+/**
+ * Recovery gives someone's profile to a new sign-in, so it is only for who administers every group
+ * that profile is in. Throws RECOVERY_NOT_ALLOWED otherwise.
+ */
+async function assertAdministersAllGroupsOf(
+  tx: Database,
+  adminProfileId: string,
+  targetProfileId: string,
+): Promise<string[]> {
+  const targetGroups = (
+    await tx
+      .select({ groupId: memberships.groupId })
+      .from(memberships)
+      .where(eq(memberships.profileId, targetProfileId))
+  ).map((row) => row.groupId);
+  if (targetGroups.length === 0) {
+    return targetGroups;
+  }
+  const administered = await tx
+    .select({ groupId: memberships.groupId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.profileId, adminProfileId),
+        eq(memberships.role, "ADMIN"),
+        inArray(memberships.groupId, targetGroups),
+      ),
+    );
+  if (administered.length !== targetGroups.length) {
+    throw new DomainError(
+      "RECOVERY_NOT_ALLOWED",
+      "The member is in groups the admin does not administer",
+    );
+  }
+  return targetGroups;
 }
 
 export type InvitationSummary = {
@@ -312,6 +352,41 @@ async function recoverMembership(
 }
 
 /**
+ * The conditions of a recovery, checked under the locks: whoever made the link still administers
+ * every group of the profile being taken over, and the account using it belongs to no group (its
+ * profile is retired, and would take its memberships with it).
+ */
+async function assertRecoveryStillAllowed(
+  tx: Database,
+  invitation: InvitationRow,
+  acceptingProfileId: string,
+): Promise<void> {
+  const [target] = invitation.recoversMembershipId
+    ? await tx
+        .select({ profileId: memberships.profileId })
+        .from(memberships)
+        .where(eq(memberships.id, invitation.recoversMembershipId))
+        .limit(1)
+    : [];
+  if (!target) {
+    throw new DomainError("INVITATION_INVALID", "Invitation not found");
+  }
+  if (!invitation.createdBy) {
+    throw new DomainError("RECOVERY_NOT_ALLOWED", "The member who made the link is gone");
+  }
+  await assertAdministersAllGroupsOf(tx, invitation.createdBy, target.profileId);
+
+  const [other] = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(eq(memberships.profileId, acceptingProfileId))
+    .limit(1);
+  if (other) {
+    throw new DomainError("RECOVERY_ACCOUNT_IN_USE", "The account already belongs to a group");
+  }
+}
+
+/**
  * Consumes an invitation and creates the membership atomically. The group row is locked, so the
  * member limit and the single use of the token hold under concurrent requests.
  */
@@ -324,7 +399,11 @@ export async function acceptInvitation(
 
   return withTransaction(db, async (tx) => {
     const [found] = await tx
-      .select({ id: invitations.id, groupId: invitations.groupId })
+      .select({
+        id: invitations.id,
+        groupId: invitations.groupId,
+        recoversMembershipId: invitations.recoversMembershipId,
+      })
       .from(invitations)
       .where(eq(invitations.tokenHash, tokenHash))
       .limit(1);
@@ -332,7 +411,32 @@ export async function acceptInvitation(
       throw new DomainError("INVITATION_INVALID", "Invitation not found");
     }
 
-    await lockGroup(tx, found.groupId);
+    // Profile locks first, then group locks in the order of their ids: a recovery needs every
+    // group of the profile it takes over, and nothing may join or leave them meanwhile (MG-10).
+    const groupsToLock = new Set([found.groupId]);
+    if (found.recoversMembershipId) {
+      const [recovered] = await tx
+        .select({ profileId: memberships.profileId })
+        .from(memberships)
+        .where(eq(memberships.id, found.recoversMembershipId))
+        .limit(1);
+      if (!recovered) {
+        throw new DomainError("INVITATION_INVALID", "Invitation not found");
+      }
+      await lockProfiles(tx, [input.profileId, recovered.profileId]);
+      const recoveredGroups = await tx
+        .select({ groupId: memberships.groupId })
+        .from(memberships)
+        .where(eq(memberships.profileId, recovered.profileId));
+      for (const row of recoveredGroups) {
+        groupsToLock.add(row.groupId);
+      }
+    } else {
+      await lockProfiles(tx, [input.profileId]);
+    }
+    for (const groupId of [...groupsToLock].sort()) {
+      await lockGroup(tx, groupId);
+    }
 
     // Read again after the lock: another request may have changed it while we waited.
     const [invitation] = await tx
@@ -358,6 +462,7 @@ export async function acceptInvitation(
     }
 
     if (invitation.recoversMembershipId) {
+      await assertRecoveryStillAllowed(tx, invitation, input.profileId);
       return recoverMembership(
         tx,
         invitation,
