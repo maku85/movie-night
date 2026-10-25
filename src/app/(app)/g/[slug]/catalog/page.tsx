@@ -13,7 +13,6 @@ import { groupPath } from "@/lib/group-path";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { type Genre, TmdbError } from "@/lib/tmdb/types";
 import { parseCatalogQueryLeniently } from "@/lib/validation/catalog";
-import { getFeatureStates } from "@/services/feature-service";
 import { getNextTheme } from "@/services/theme-service";
 import { CatalogDeck } from "./catalog-deck";
 import { CatalogResults } from "./catalog-results";
@@ -43,9 +42,7 @@ export default async function CatalogPage({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const db = getDb();
   const theme = await getNextTheme(db, actorOf(access));
-  const swipe = (await getFeatureStates(db, actorOf(access))).CATALOG_SWIPE.enabled;
-  // The deck is offered only when the group has it; without it `view=cards` is just ignored.
-  const cards = swipe && parsed.view === "cards";
+  const cards = parsed.view === "cards";
   // "A sorpresa" is the deck's own order: the grid and the list ignore it.
   const query = cards || parsed.sort !== "surprise" ? parsed : { ...parsed, sort: undefined };
   // The deck has no text search or paging, so the links into it carry the filters only.
@@ -69,9 +66,7 @@ export default async function CatalogPage({
       />
       <ActiveFilters query={query} genres={genres} cards={cards} />
       <div className="mb-4 flex justify-end">
-        <CatalogViewToggle
-          cards={swipe ? { active: cards, cardsHref: toCards, resultsHref: toResults } : undefined}
-        />
+        <CatalogViewToggle cards={{ active: cards, cardsHref: toCards, resultsHref: toResults }} />
       </div>
       {cards ? (
         <Suspense key={toCards} fallback={<ResultsSkeleton />}>

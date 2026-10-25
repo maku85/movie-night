@@ -10,7 +10,7 @@ import type { DeckFilters } from "@/lib/validation/catalog";
 import { type Actor, assertMember } from "./authorization";
 import { discoverPage } from "./catalog-service";
 import { evaluateMovies } from "./eligibility-service";
-import { assertFeatureEnabled, isFeatureEnabled } from "./feature-service";
+import { isFeatureEnabled } from "./feature-service";
 import { loadGroupContext } from "./group-context-service";
 import { type MovieRow, upsertMovieSummaries } from "./movie-service";
 import { addToWatchlist, loadProposers } from "./watchlist-service";
@@ -64,7 +64,6 @@ export async function getSwipeDeck(
   { now = new Date() }: Options = {},
 ): Promise<SwipeDeck> {
   await assertMember(db, actor);
-  await assertFeatureEnabled(db, actor.groupId, "CATALOG_SWIPE");
 
   const context = await loadGroupContext(db, actor.groupId);
   if (context.providers.length === 0) {
@@ -218,7 +217,6 @@ export async function likeMovie(
   options: Options = {},
 ): Promise<{ movieId: string; created: boolean }> {
   await assertMember(db, actor);
-  await assertFeatureEnabled(db, actor.groupId, "CATALOG_SWIPE");
   return addToWatchlist(db, client, actor, tmdbId, options);
 }
 
@@ -232,8 +230,6 @@ export async function dismissMovie(
   return withTransaction(db, async (tx) => {
     await lockGroup(tx, actor.groupId);
     await assertMember(tx, actor);
-    await assertFeatureEnabled(tx, actor.groupId, "CATALOG_SWIPE");
-
     const [movie] = await tx
       .select({ id: movies.id })
       .from(movies)
@@ -258,7 +254,6 @@ export async function restoreDismissed(
   movieId: string,
 ): Promise<{ restored: boolean }> {
   await assertMember(db, actor);
-  await assertFeatureEnabled(db, actor.groupId, "CATALOG_SWIPE");
   const removed = await db
     .delete(watchlistDismissals)
     .where(
@@ -275,7 +270,6 @@ export async function restoreDismissed(
 /** The member's own dismissed movies, newest first. */
 export async function listDismissed(db: Database, actor: Actor): Promise<MovieRow[]> {
   await assertMember(db, actor);
-  await assertFeatureEnabled(db, actor.groupId, "CATALOG_SWIPE");
   const rows = await db
     .select({ movie: movies })
     .from(watchlistDismissals)

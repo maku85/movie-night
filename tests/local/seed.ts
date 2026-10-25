@@ -213,9 +213,9 @@ function lastFriday(now: Date): Date {
 }
 
 const FEATURES_FOR: Record<"full" | "theme" | "multi", Feature[]> = {
-  multi: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
-  full: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
-  theme: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "CATALOG_SWIPE", "MEMBER_DRAW", "VARIETY"],
+  multi: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "MEMBER_DRAW", "VARIETY"],
+  full: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "MEMBER_DRAW", "VARIETY"],
+  theme: ["ATTENDANCE", "RATINGS", "STATS", "THEME", "MEMBER_DRAW", "VARIETY"],
 };
 
 async function main() {

@@ -27,7 +27,6 @@ export const groupFeature = pgEnum("group_feature", [
   "THEME",
   "VARIETY",
   "MEMBER_DRAW",
-  "CATALOG_SWIPE",
   "ANONYMOUS_PROPOSALS",
 ]);
 

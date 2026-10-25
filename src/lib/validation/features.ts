@@ -59,7 +59,6 @@ export const featureConfigSchemas = {
   THEME: z.strictObject({ nextTheme: themeSchema.optional() }),
   VARIETY: varietyConfigSchema,
   MEMBER_DRAW: z.strictObject({}),
-  CATALOG_SWIPE: z.strictObject({}),
   ANONYMOUS_PROPOSALS: z.strictObject({}),
 } satisfies Record<Feature, z.ZodType>;
 

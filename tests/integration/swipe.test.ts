@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  groupFeatures,
   groupProviders,
   memberships,
   watchlistDismissals,
@@ -51,7 +50,7 @@ async function codeOf(promise: Promise<unknown>) {
 }
 
 /** Ten movies on Netflix, in the order TMDB would rank them. */
-async function setup({ featureOn = true }: { featureOn?: boolean } = {}) {
+async function setup() {
   const { groupId, admin } = await setupGroup(db);
   await db
     .insert(groupProviders)
@@ -65,9 +64,6 @@ async function setup({ featureOn = true }: { featureOn?: boolean } = {}) {
       runtimeMinutes: 100,
     })),
   );
-  if (featureOn) {
-    await setFeature(db, admin, "CATALOG_SWIPE", { enabled: true });
-  }
   return { groupId, admin, anna, marco, fake };
 }
 
@@ -429,19 +425,7 @@ describe("swiping", () => {
   });
 });
 
-describe("the feature switch", () => {
-  it("every operation refuses when the feature is off", async () => {
-    const world = await setup({ featureOn: false });
-    const actor = world.anna.actor;
-    expect(await codeOf(deckOf(world))).toBe("FEATURE_DISABLED");
-    expect(await codeOf(likeMovie(db, world.fake.client, actor, 1, { now: NOW }))).toBe(
-      "FEATURE_DISABLED",
-    );
-    expect(await codeOf(dismissMovie(db, actor, crypto.randomUUID()))).toBe("FEATURE_DISABLED");
-    expect(await codeOf(restoreDismissed(db, actor, crypto.randomUUID()))).toBe("FEATURE_DISABLED");
-    expect(await codeOf(listDismissed(db, actor))).toBe("FEATURE_DISABLED");
-  });
-
+describe("access", () => {
   it("a stranger to the group gets nothing", async () => {
     const world = await setup();
     const outsider = await createProfile(db, "Out");
@@ -455,35 +439,9 @@ describe("the feature switch", () => {
     );
     expect(code).toBe("NOT_A_MEMBER");
   });
-
-  it("turning the feature off keeps the dismissals", async () => {
-    const world = await setup();
-    await dismissMovie(db, world.anna.actor, await movieIdOf(world, "Film 1"));
-    await setFeature(db, world.admin, "CATALOG_SWIPE", { enabled: false });
-    expect(await db.select().from(watchlistDismissals)).toHaveLength(1);
-  });
 });
 
 describe("swiping under the group lock", () => {
-  it("a dismissal waits for the feature being switched off and then refuses it", async () => {
-    const world = await setup();
-    const movieId = await movieIdOf(world, "Film 1");
-    const outcome = await raceAgainstOpenTransaction(
-      db,
-      async (tx) => {
-        await lockGroup(tx, world.groupId);
-        await tx
-          .update(groupFeatures)
-          .set({ enabled: false })
-          .where(eq(groupFeatures.feature, "CATALOG_SWIPE"));
-      },
-      () => dismissMovie(db, world.anna.actor, movieId),
-    );
-    expect(outcome.ok).toBe(false);
-    expect(outcome.ok ? null : (outcome.error as DomainError).code).toBe("FEATURE_DISABLED");
-    expect(await db.select().from(watchlistDismissals)).toHaveLength(0);
-  });
-
   it("a dismissal waits for the member being removed and then refuses it", async () => {
     const world = await setup();
     const movieId = await movieIdOf(world, "Film 1");

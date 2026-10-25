@@ -41,7 +41,6 @@ describe("optional features", () => {
       THEME: { enabled: false, config: {} },
       VARIETY: { enabled: false, config: {} },
       MEMBER_DRAW: { enabled: false, config: {} },
-      CATALOG_SWIPE: { enabled: false, config: {} },
       ANONYMOUS_PROPOSALS: { enabled: false, config: {} },
     });
     expect(await isFeatureEnabled(db, groupId, "ATTENDANCE")).toBe(false);

@@ -1,6 +1,6 @@
 import { Undo2 } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,7 +8,6 @@ import { actorOf, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { groupPath } from "@/lib/group-path";
 import { cleanParams } from "@/lib/validation/catalog";
-import { getFeatureStates } from "@/services/feature-service";
 import { listDismissed } from "@/services/swipe-service";
 import { DismissedList } from "./dismissed-list";
 
@@ -27,10 +26,6 @@ export default async function SwipePage({
   }
   const db = getDb();
   const actor = actorOf(access);
-  const features = await getFeatureStates(db, actor);
-  if (!features.CATALOG_SWIPE.enabled) {
-    notFound();
-  }
 
   const movies = await listDismissed(db, actor);
   return (
