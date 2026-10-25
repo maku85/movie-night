@@ -81,6 +81,7 @@ export function AdminAction({
   success = "Fatto",
   onSuccess,
   label,
+  submitText,
   variant = "default",
   stickySubmit = false,
   autoSubmit = false,
@@ -99,6 +100,8 @@ export function AdminAction({
    */
   onSuccess?: (result: unknown) => Promise<string | undefined>;
   label: string;
+  /** Shorter text for the submit button when the card already names the action; `label` stays its accessible name. */
+  submitText?: string;
   variant?: ComponentProps<typeof Button>["variant"];
   /** Long forms: the submit button sits in a bar above the navigation and shows only after a change. */
   stickySubmit?: boolean;
@@ -203,15 +206,27 @@ export function AdminAction({
           form.formState.isDirty || busy ? (
             <div className="border-border bg-card/95 fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-30 border-t p-3 backdrop-blur lg:bottom-0">
               <div className={cn(APP_CONTAINER, "flex")}>
-                <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
-                  {label}
+                <Button
+                  pending={busy}
+                  type="submit"
+                  variant={variant}
+                  aria-label={submitText ? label : undefined}
+                  className="w-full sm:w-auto"
+                >
+                  {submitText ?? label}
                 </Button>
               </div>
             </div>
           ) : null
         ) : autoSubmit ? null : (
-          <Button pending={busy} type="submit" variant={variant} className="w-full sm:w-auto">
-            {label}
+          <Button
+            pending={busy}
+            type="submit"
+            variant={variant}
+            aria-label={submitText ? label : undefined}
+            className="w-full sm:w-auto"
+          >
+            {submitText ?? label}
           </Button>
         )}
       </form>

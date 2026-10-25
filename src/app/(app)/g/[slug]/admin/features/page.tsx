@@ -32,6 +32,7 @@ export default async function AdminFeaturesPage({ params }: PageProps<"/g/[slug]
                 endpoint={`/admin/features/${feature}`}
                 method="PATCH"
                 label={`Salva: ${info.label}`}
+                submitText="Salva"
                 success="Funzione salvata"
                 // A lone switch saves when moved; the options of VARIETY need the button.
                 autoSubmit={feature !== "VARIETY"}
