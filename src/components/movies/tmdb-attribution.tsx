@@ -6,11 +6,12 @@ const LOGO =
 
 /**
  * TMDB's required credit, plus JustWatch for the streaming availability data. TMDB's wording is
- * kept verbatim in English, as its terms prescribe, and set apart from the Italian line.
+ * kept verbatim in English, as its terms prescribe, in its own `lang="en"` span. Both sentences
+ * run on one line of text, which wraps on a narrow screen.
  */
 export function TmdbAttribution({ className }: { className?: string }) {
   return (
-    <aside className={cn("text-muted-foreground flex items-start gap-3 text-xs", className)}>
+    <aside className={cn("text-muted-foreground flex items-center gap-3 text-xs", className)}>
       <a
         href="https://www.themoviedb.org"
         target="_blank"
@@ -26,10 +27,12 @@ export function TmdbAttribution({ className }: { className?: string }) {
           className="h-4 w-[37px] max-w-none"
         />
       </a>
-      <div className="space-y-1">
-        <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        <p>I dati sulla disponibilità nei servizi di streaming sono forniti da JustWatch.</p>
-      </div>
+      <p>
+        <span lang="en">
+          This product uses the TMDB API but is not endorsed or certified by TMDB.
+        </span>{" "}
+        I dati sulla disponibilità nei servizi di streaming sono forniti da JustWatch.
+      </p>
     </aside>
   );
 }
