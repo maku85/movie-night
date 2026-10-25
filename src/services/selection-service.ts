@@ -52,6 +52,8 @@ export type SelectionOutcome =
       reel?: { tmdbId: number; posterPath: string }[];
       /** The genre the wheel landed on; set by `drawMovie` when the genre wheel was used. */
       genre?: string;
+      /** Every genre on the wheel, in wheel order, for the wheel animation only. */
+      genres?: string[];
       /** The member the draw landed on; set by `drawMovie` when the member draw was used. */
       member?: string;
     }
@@ -410,6 +412,7 @@ export async function drawMovie(
       kind: "SELECTED" as const,
       reel,
       genre: wheelPayload?.genre.name,
+      genres: wheelPayload?.genres.map((genre) => genre.name),
       member: memberPayload?.member.name,
       selection: await recordSelection(tx, {
         actor,
@@ -435,7 +438,13 @@ export async function drawMovie(
   });
 
   if (result.kind === "SELECTED") {
-    return { ...result.selection, reel: result.reel, genre: result.genre, member: result.member };
+    return {
+      ...result.selection,
+      reel: result.reel,
+      genre: result.genre,
+      genres: result.genres,
+      member: result.member,
+    };
   }
   if (result.kind === "NO_WHEEL_GENRES") {
     return { outcome: "SKIPPED", reason: "NO_GENRES_FOR_WHEEL", runId: result.runId };

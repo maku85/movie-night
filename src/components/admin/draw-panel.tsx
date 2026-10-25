@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { AdminAction, AdminInput, AdminSwitch } from "@/components/admin/admin-controls";
 import { DrawReel } from "@/components/admin/draw-reel";
+import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
 
 const MAX_DECOYS = 11;
 
@@ -13,6 +14,7 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
     outcome: z.literal("SELECTED"),
     screening: z.object({ tmdbId: z.number(), title: z.string() }),
     genre: z.string().optional(),
+    genres: z.array(z.string()).optional(),
     member: z.string().optional(),
     reel: z.array(z.object({ tmdbId: z.number(), posterPath: z.string() })).default([]),
   }),
@@ -23,7 +25,13 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
   }),
 ]);
 
-type Stage = { title: string; winnerPath: string | null; decoys: string[] };
+type Stage = {
+  title: string;
+  winnerPath: string | null;
+  decoys: string[];
+  /** The genre wheel turns first when the draw used it. */
+  wheel: { genres: string[]; winner: string } | null;
+};
 
 /**
  * The draw form. The server draws; once it has answered, the reel stages the result before the
@@ -45,6 +53,7 @@ export function DrawPanel({
   dateHint?: string;
 }) {
   const [stage, setStage] = useState<Stage | null>(null);
+  const [wheelDone, setWheelDone] = useState(true);
   const done = useRef<(() => void) | null>(null);
 
   async function reveal(result: unknown) {
@@ -60,7 +69,7 @@ export function DrawPanel({
       }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
-    const { screening, reel, genre, member } = parsed.data;
+    const { screening, reel, genre, genres, member } = parsed.data;
     const { tmdbId, title } = screening;
     const winnerPath = reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null;
     const decoys = reel
@@ -69,7 +78,9 @@ export function DrawPanel({
       .map((p) => p.posterPath);
     await new Promise<void>((resolve) => {
       done.current = resolve;
-      setStage({ title, winnerPath, decoys });
+      const wheel = genre && genres?.includes(genre) ? { genres, winner: genre } : null;
+      setWheelDone(wheel === null);
+      setStage({ title, winnerPath, decoys, wheel });
     });
     if (member) {
       return `Estrazione del partecipante: è uscito «${member}»`;
@@ -79,7 +90,13 @@ export function DrawPanel({
 
   return (
     <div className="space-y-4">
-      {stage ? (
+      {stage?.wheel && !wheelDone ? (
+        <GenreWheelSpin
+          genres={stage.wheel.genres}
+          winner={stage.wheel.winner}
+          onFinished={() => setWheelDone(true)}
+        />
+      ) : stage ? (
         <DrawReel
           decoys={stage.decoys}
           winner={{ title: stage.title, posterPath: stage.winnerPath }}

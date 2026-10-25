@@ -45,6 +45,7 @@ import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-
 import { DeleteGroup } from "@/components/admin/delete-group";
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
+import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
 import { ThemeForm } from "@/components/admin/theme-form";
@@ -833,6 +834,11 @@ describe("page designs (D3)", () => {
 
 describe("motion (D4)", () => {
   it("the draw form and the reel have names, and the reel hides its decoration", async () => {
+    expect(
+      await violationsOf(
+        <GenreWheelSpin genres={["Azione", "Commedia"]} winner="Commedia" onFinished={() => {}} />,
+      ),
+    ).toEqual([]);
     expect(await violationsOf(<DrawPanel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats offerGenreWheel />)).toEqual([]);

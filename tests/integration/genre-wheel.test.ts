@@ -218,6 +218,8 @@ describe("the genre wheel in the draw", () => {
       { now: NOW, randomInt: ticketOf(3) },
     );
     expect(outcome.outcome === "SELECTED" && outcome.genre).toBe("Fantascienza");
+    // The animation gets every genre of the wheel, in wheel order, and the winner is one of them.
+    expect(outcome.outcome === "SELECTED" && outcome.genres).toEqual(["Commedia", "Fantascienza"]);
     expect(outcome.outcome === "SELECTED" && outcome.screening.title).toBe("Scifi A");
 
     const payload = await selectedPayload(world.groupId);
