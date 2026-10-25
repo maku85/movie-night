@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { authFile, inGroup, reseed } from "./support";
 
-// Two pieces of docs/ANALISI-APP-2026-10-24.md, section 3, that only show up with a session: the
-// Home page asking for a vote after the evening (3.1) and the feature switches that save when
-// they are moved (3.7). Both change data, so the "full" scenario is put back at the end.
+// Two UX fixes from the 24 Oct 2026 review that only show up with a session: the Home page asking
+// for a vote after the evening and the feature switches that save when they are moved. Both change data, so the "full" scenario is put back at the end.
 
 test.skip(({ isMobile }) => isMobile, "one run is enough");
 

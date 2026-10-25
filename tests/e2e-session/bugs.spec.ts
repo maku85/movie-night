@@ -3,8 +3,8 @@ import { parseEnv } from "node:util";
 import { expect, test } from "@playwright/test";
 import { authFile, inGroup, PASSWORD, reseed } from "./support";
 
-// Bugs found by opening the pages with a session (docs/ANALISI-APP-2026-10-24.md, section 1), now
-// fixed. Bug 1.3 (buttons that overflow at 360 px) is checked on every page in a11y.spec.ts.
+// Bugs found by opening the pages with a session (24 Oct 2026 review), now fixed. Buttons that
+// overflow at 360 px are checked on every page in a11y.spec.ts.
 
 test.afterAll(() => reseed("full"));
 

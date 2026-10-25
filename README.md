@@ -6,7 +6,7 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Neon PostgreSQ
 
 ## Status
 
-Built in phases (see `docs/PLAN.md`); all screens are in. Several groups per account is change M3 of the plan (`docs/PLAN-MULTI-GRUPPO.md`, decisions MG-1…MG-18 in `docs/decisions.md`).
+All screens are in; not yet deployed. Decisions are in `docs/decisions.md` (several groups per account: change M3, MG-1…MG-18), what is left in `docs/DA-FARE.md`.
 
 ## Requirements
 

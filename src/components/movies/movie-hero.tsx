@@ -6,7 +6,7 @@ import { MoviePoster } from "./movie-poster";
 
 /**
  * The backdrop spans the viewport, so it has no side edges, and fades out at the top and bottom with a mask instead of a blur filter: a filter on a large
- * image is costly on cheap phones (risk 3 in docs/PLAN-DESIGN.md).
+ * image is costly on cheap phones.
  */
 function Backdrop({ path }: { path: string | null }) {
   const src = imageUrl(path, "w780");

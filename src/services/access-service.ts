@@ -189,8 +189,8 @@ export async function listMemberships(db: Database, profileId: string): Promise<
 }
 
 /**
- * What the user may access in the one group of today's app. The pages still work without a slug;
- * phase 3 of PLAN-MULTI-GRUPPO.md replaces this with `resolveMembership` and the slug in the URL.
+ * Access relative to the first group in the database. Only `/setup` should use it, to know whether
+ * any group exists yet (MG-9); group pages use `resolveMembership` with the slug from the URL.
  */
 export async function resolveAccess(db: Database, user: AuthUser): Promise<Access> {
   const profile = await resolveIdentity(db, user);
