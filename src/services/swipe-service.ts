@@ -3,13 +3,14 @@ import { movies, watchlistDismissals, watchlistEntries } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import { visibleProposers } from "@/lib/proposers";
 import { type SurpriseOrder, surprisePage, surpriseStart } from "@/lib/swipe-order";
 import type { TmdbClient } from "@/lib/tmdb/types";
 import type { DeckFilters } from "@/lib/validation/catalog";
 import { type Actor, assertMember } from "./authorization";
 import { discoverPage } from "./catalog-service";
 import { evaluateMovies } from "./eligibility-service";
-import { assertFeatureEnabled } from "./feature-service";
+import { assertFeatureEnabled, isFeatureEnabled } from "./feature-service";
 import { loadGroupContext } from "./group-context-service";
 import { type MovieRow, upsertMovieSummaries } from "./movie-service";
 import { addToWatchlist, loadProposers } from "./watchlist-service";
@@ -26,8 +27,10 @@ export type SwipeCard = {
   voteAverage: number | null;
   /** Names of the group's services that make the movie eligible. */
   providers: string[];
-  /** Other members who already proposed it. */
+  /** Other members who already proposed it; empty when proposals are anonymous. */
   proposedBy: string[];
+  /** Other proposers not named because proposals are anonymous. */
+  hiddenProposers: number;
   /** True when adding it too would raise its odds: only a weighted draw counts proposers. */
   raisesOdds: boolean;
 };
@@ -67,6 +70,7 @@ export async function getSwipeDeck(
   if (context.providers.length === 0) {
     return { cards: [], nextPage: null };
   }
+  const anonymous = await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS");
 
   const surprise = filters.sort === "surprise";
   // The start is chosen once, on the first request, and then travels with the cursor: a deck that
@@ -132,7 +136,11 @@ export async function getSwipeDeck(
       seen.add(row.id);
       const providerIds = new Set(evaluation.matchingOffers.map((offer) => offer.providerId));
       // The member's own proposals are skipped above, so everyone listed here is someone else.
-      const proposedBy = (proposers.get(row.id) ?? []).map((proposer) => proposer.displayName);
+      const visible = visibleProposers(proposers.get(row.id) ?? [], {
+        anonymous,
+        viewerProfileId: actor.profileId,
+      });
+      const proposedBy = visible.proposers.map((proposer) => proposer.displayName);
       cards.push({
         movieId: row.id,
         tmdbId: row.tmdbId,
@@ -143,7 +151,9 @@ export async function getSwipeDeck(
         voteAverage: voteAverages.get(row.tmdbId) ?? null,
         providers: context.providers.filter((p) => providerIds.has(p.id)).map((p) => p.name),
         proposedBy,
-        raisesOdds: proposedBy.length > 0 && context.selectionMethod === "WEIGHTED",
+        hiddenProposers: visible.hiddenProposers,
+        raisesOdds:
+          proposedBy.length + visible.hiddenProposers > 0 && context.selectionMethod === "WEIGHTED",
       });
     }
 

@@ -45,7 +45,7 @@ export function MovieCard({
   const vote = formatVote(item.voteAverage);
   const plot = plotOf(item.overview, item.fallbackOverview);
   const proposedByMe = item.proposers.some((p) => p.profileId === viewerProfileId);
-  const proposedBy = proposersLabel(item.proposers, viewerProfileId);
+  const proposedBy = proposersLabel(item.proposers, viewerProfileId, item.hiddenProposers);
   // Only eligible movies can be proposed; a proposal that is no longer eligible can still be removed.
   const showButton = item.availability === "ELIGIBLE" || proposedByMe;
 
@@ -124,12 +124,12 @@ export function MovieCard({
             <AvailabilityStatus availability={item.availability} />
           )}
         </div>
-        {item.proposers.length > 0 ? (
+        {proposedBy ? (
           <div className="flex min-w-0 items-center gap-2 px-0.5">
             <AvatarStack names={item.proposers.map((p) => p.displayName)} />
-            {proposedBy ? <span className="sr-only">{proposedBy}</span> : null}
+            <span className="sr-only">{proposedBy}</span>
             <span aria-hidden className="text-muted-foreground text-meta min-w-0 truncate">
-              {proposersSummary(item.proposers, viewerProfileId)}
+              {proposersSummary(item.proposers, viewerProfileId, item.hiddenProposers)}
             </span>
           </div>
         ) : null}

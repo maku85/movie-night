@@ -7,6 +7,7 @@ export const FEATURES = [
   "GENRE_WHEEL",
   "MEMBER_DRAW",
   "CATALOG_SWIPE",
+  "ANONYMOUS_PROPOSALS",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -65,6 +66,12 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
     label: "Catalogo a carte",
     description:
       "I membri scorrono un mazzo di film disponibili sui servizi del gruppo, dal voto più alto: a destra lo aggiungono alla propria lista, a sinistra lo scartano e non lo rivedono più (salvo dalla lista degli scartati). Funziona anche con pulsanti e tastiera.",
+    requires: [],
+  },
+  ANONYMOUS_PROPOSALS: {
+    label: "Proposte anonime",
+    description:
+      "Finché un film è solo una proposta nessuno vede chi l’ha proposto, admin compresi: si vede solo quante persone. I nomi compaiono quando il film viene scelto per la serata (Home, Storico, Statistiche).",
     requires: [],
   },
 };

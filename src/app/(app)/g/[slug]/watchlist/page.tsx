@@ -10,6 +10,7 @@ import { getDb } from "@/lib/db/client";
 import { DomainError } from "@/lib/errors";
 import { uuidParam } from "@/lib/validation/api";
 import { cleanParams } from "@/lib/validation/catalog";
+import { isFeatureEnabled } from "@/services/feature-service";
 import { getNextTheme } from "@/services/theme-service";
 import { getWatchlistCounts } from "@/services/watchlist-service";
 import { type View, WatchlistResults } from "./watchlist-results";
@@ -35,8 +36,11 @@ export default async function WatchlistPage({
 }: PageProps<"/g/[slug]/watchlist">) {
   const { slug } = await params;
   const access = await requireGroupMember(slug);
-  const view = parseView(cleanParams(await searchParams));
   const db = getDb();
+  const anonymous = await isFeatureEnabled(db, access.groupId, "ANONYMOUS_PROPOSALS");
+  const parsed = parseView(cleanParams(await searchParams));
+  // Anonymous proposals have no per-member view: an old link falls back to the shared list.
+  const view: View = anonymous && parsed.kind === "member" ? { kind: "shared" } : parsed;
   const counts = await getWatchlistCounts(db, actorOf(access));
   const theme = await getNextTheme(db, actorOf(access));
 
@@ -62,15 +66,23 @@ export default async function WatchlistPage({
         ]}
       />
       <Suspense key={JSON.stringify(view)} fallback={<ListRowsSkeleton />}>
-        <ResultsOrNotFound access={access} view={view} />
+        <ResultsOrNotFound access={access} view={view} anonymous={anonymous} />
       </Suspense>
     </>
   );
 }
 
-async function ResultsOrNotFound({ access, view }: { access: GroupAccess; view: View }) {
+async function ResultsOrNotFound({
+  access,
+  view,
+  anonymous,
+}: {
+  access: GroupAccess;
+  view: View;
+  anonymous: boolean;
+}) {
   try {
-    return await WatchlistResults({ access, view });
+    return await WatchlistResults({ access, view, anonymous });
   } catch (error) {
     if (error instanceof DomainError && error.code === "NOT_FOUND") {
       notFound();

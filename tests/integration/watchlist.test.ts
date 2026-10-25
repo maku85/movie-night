@@ -2,6 +2,8 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { groupProviders, memberships, watchlistEntries } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
+import { browseCatalog, getMovieDetail } from "@/services/catalog-service";
+import { setFeature } from "@/services/feature-service";
 import { removeMember } from "@/services/membership-service";
 import { ensureMovieDetails } from "@/services/movie-service";
 import {
@@ -369,6 +371,90 @@ describe("getMyWatchlist and getMemberWatchlist", () => {
     expect(await codeOf(getMemberWatchlist(db, tmdb.client, outsider, anna.profile.id))).toBe(
       "NOT_A_MEMBER",
     );
+  });
+});
+
+describe("anonymous proposals (ANONYMOUS_PROPOSALS)", () => {
+  async function anonymousSetup() {
+    const world = await setup();
+    await addToWatchlist(db, world.tmdb.client, world.anna.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, world.tmdb.client, world.marco.actor, DUNE, { now: NOW });
+    await addToWatchlist(db, world.tmdb.client, world.marco.actor, ARRIVAL, { now: NOW });
+    await setFeature(db, world.admin, "ANONYMOUS_PROPOSALS", { enabled: true });
+    return world;
+  }
+
+  it("names only the viewer among the proposers and counts the others, with the same weight", async () => {
+    const { anna, admin, tmdb } = await anonymousSetup();
+
+    const forAnna = await getSharedPool(db, tmdb.client, anna.actor, { now: NOW });
+    expect(
+      forAnna.candidates.map((c) => [c.movie.title, c.proposers, c.hiddenProposers, c.weight]),
+    ).toEqual([
+      ["Dune", [{ profileId: anna.profile.id, displayName: "Anna" }], 1, 2],
+      ["Arrival", [], 1, 1],
+    ]);
+
+    // Admins are not told either.
+    const forAdmin = await getSharedPool(db, tmdb.client, admin, { now: NOW });
+    expect(forAdmin.candidates.flatMap((c) => c.proposers)).toEqual([]);
+  });
+
+  it("hides them in the catalog and on the movie page too", async () => {
+    const { groupId, anna, tmdb } = await anonymousSetup();
+    const page = await browseCatalog(
+      db,
+      tmdb.client,
+      { groupId, viewerProfileId: anna.profile.id, query: "dune", page: 1 },
+      { now: NOW },
+    );
+    expect(page.items.find((i) => i.tmdbId === DUNE)).toMatchObject({
+      proposers: [{ displayName: "Anna" }],
+      hiddenProposers: 1,
+    });
+
+    const detail = await getMovieDetail(
+      db,
+      tmdb.client,
+      { groupId, tmdbId: ARRIVAL },
+      { now: NOW },
+    );
+    expect(detail).toMatchObject({ proposers: [], hiddenProposers: 1 });
+  });
+
+  it("refuses to show another member's proposals, but not the viewer's own", async () => {
+    const { anna, marco, tmdb } = await anonymousSetup();
+    expect(await codeOf(getMemberWatchlist(db, tmdb.client, anna.actor, marco.profile.id))).toBe(
+      "FORBIDDEN",
+    );
+    const own = await getMemberWatchlist(db, tmdb.client, anna.actor, anna.profile.id, {
+      now: NOW,
+    });
+    expect(own.items.map((i) => i.movie.title)).toEqual(["Dune"]);
+  });
+
+  it("names the proposers once the movie is the current screening's", async () => {
+    const { groupId, anna, tmdb } = await anonymousSetup();
+    const [dune] = (await getMyWatchlist(db, tmdb.client, anna.actor, { now: NOW })).map(
+      (i) => i.movie,
+    );
+    await createScreening(db, { groupId, movieId: dune.id });
+
+    const { excluded } = await getSharedPool(db, tmdb.client, anna.actor, { now: NOW });
+    expect(excluded.find((i) => i.movie.id === dune.id)).toMatchObject({
+      proposers: [{ displayName: "Anna" }, { displayName: "Marco" }],
+      hiddenProposers: 0,
+    });
+  });
+
+  it("names everyone again when the feature is turned off", async () => {
+    const { admin, anna, tmdb } = await anonymousSetup();
+    await setFeature(db, admin, "ANONYMOUS_PROPOSALS", { enabled: false });
+    const { candidates } = await getSharedPool(db, tmdb.client, anna.actor, { now: NOW });
+    expect(candidates[0]).toMatchObject({
+      proposers: [{ displayName: "Anna" }, { displayName: "Marco" }],
+      hiddenProposers: 0,
+    });
   });
 });
 

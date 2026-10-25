@@ -109,7 +109,16 @@ function MemberChips({
   );
 }
 
-export async function WatchlistResults({ access, view }: { access: GroupAccess; view: View }) {
+export async function WatchlistResults({
+  access,
+  view,
+  anonymous,
+}: {
+  access: GroupAccess;
+  view: View;
+  /** Anonymous proposals: no way to look at one member's proposals. */
+  anonymous: boolean;
+}) {
   const db = getDb();
   const client = getTmdbClient();
   const actor = { groupId: access.groupId, profileId: access.profile.id };
@@ -183,7 +192,9 @@ export async function WatchlistResults({ access, view }: { access: GroupAccess; 
 
   return (
     <>
-      <MemberChips members={members} viewerProfileId={viewerProfileId} activeProfileId={null} />
+      {anonymous ? null : (
+        <MemberChips members={members} viewerProfileId={viewerProfileId} activeProfileId={null} />
+      )}
       <div className="space-y-8">
         {candidates.length === 0 ? (
           <EmptyState

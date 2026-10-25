@@ -39,7 +39,7 @@ export function WatchlistRow({
   const { movie } = item;
   const year = releaseYear(movie.releaseDate);
   const proposedByMe = item.proposers.some((p) => p.profileId === viewerProfileId);
-  const proposedBy = proposersSummary(item.proposers, viewerProfileId);
+  const proposedBy = proposersSummary(item.proposers, viewerProfileId, item.hiddenProposers);
   const weight = "weight" in item ? item.weight : null;
 
   return (

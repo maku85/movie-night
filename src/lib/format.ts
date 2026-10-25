@@ -18,37 +18,59 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 }
 
+/** The names, then the proposers an anonymous group does not name: "te", "altri 2 membri". */
+export function withHiddenProposers(names: readonly string[], hidden: number): string[] {
+  if (hidden === 0) {
+    return [...names];
+  }
+  const rest =
+    names.length === 0
+      ? hidden === 1
+        ? "un membro"
+        : `${hidden} membri`
+      : hidden === 1
+        ? "un altro membro"
+        : `altri ${hidden} membri`;
+  return [...names, rest];
+}
+
 /** "Proposto da te e Anna": the viewer first, as "te", then everyone else. */
 export function proposersLabel(
   proposers: readonly { profileId: string; displayName: string }[],
   viewerProfileId: string,
+  hidden = 0,
 ): string | null {
-  if (proposers.length === 0) {
+  if (proposers.length + hidden === 0) {
     return null;
   }
   const mine = proposers.some((p) => p.profileId === viewerProfileId);
   const others = proposers.filter((p) => p.profileId !== viewerProfileId).map((p) => p.displayName);
-  return `Proposto da ${joinNames(mine ? ["te", ...others] : others)}`;
+  return `Proposto da ${joinNames(withHiddenProposers(mine ? ["te", ...others] : others, hidden))}`;
 }
 
-/** Compact proposers for a dense row: "Tu", "Tu e Marco", "Tu e altri 2", "Anna e altri 2". */
+/** Compact proposers for a dense row: "Tu", "Tu e Marco", "Tu e altri 2", "Anna e altri 2", "2 membri". */
 export function proposersSummary(
   proposers: readonly { profileId: string; displayName: string }[],
   viewerProfileId: string,
+  hidden = 0,
 ): string | null {
-  if (proposers.length === 0) {
+  if (proposers.length + hidden === 0) {
     return null;
   }
   const mine = proposers.some((p) => p.profileId === viewerProfileId);
   const names = proposers.filter((p) => p.profileId !== viewerProfileId).map((p) => p.displayName);
   const head = mine ? "Tu" : names.shift();
-  if (names.length === 0) {
-    return head ?? null;
+  if (head === undefined) {
+    return hidden === 1 ? "1 membro" : `${hidden} membri`;
   }
-  if (names.length === 1) {
-    return `${head} e ${names[0]}`;
+  const others = names.length + hidden;
+  if (others === 0) {
+    return head;
   }
-  return `${head} e altri ${names.length}`;
+  if (others === 1) {
+    return `${head} e ${names[0] ?? "un altro"}`;
+  }
+  return `${head} e altri ${others}`;
 }
 
 /** `YYYY-MM-DD` to `YYYY`; null when there is no date. */

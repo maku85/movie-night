@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink, useGroup } from "@/components/layout/group-context";
 import { MoviePoster } from "@/components/movies/movie-poster";
 import { Button } from "@/components/ui/button";
-import { joinNames, releaseYear } from "@/lib/format";
+import { joinNames, releaseYear, withHiddenProposers } from "@/lib/format";
 import { decideSwipe, decisionForKey, type SwipeDecision } from "@/lib/swipe";
 import type { SurpriseOrder } from "@/lib/swipe-order";
 import type { DeckFilters } from "@/lib/validation/catalog";
@@ -282,9 +282,9 @@ export function SwipeDeck({
               {top.providers.join(", ")}
             </p>
           ) : null}
-          {top.proposedBy.length > 0 ? (
+          {top.proposedBy.length + top.hiddenProposers > 0 ? (
             <p className="text-sm">
-              Già proposto da {joinNames(top.proposedBy)}
+              Già proposto da {joinNames(withHiddenProposers(top.proposedBy, top.hiddenProposers))}
               {top.raisesOdds ? (
                 <span className="text-muted-foreground block text-xs">
                   Aggiungendolo aumenti le sue probabilità.

@@ -29,6 +29,7 @@ export const groupFeature = pgEnum("group_feature", [
   "GENRE_WHEEL",
   "MEMBER_DRAW",
   "CATALOG_SWIPE",
+  "ANONYMOUS_PROPOSALS",
 ]);
 
 export const attendanceStatus = pgEnum("attendance_status", ["YES", "NO", "MAYBE"]);

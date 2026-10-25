@@ -32,6 +32,7 @@ export async function CatalogResults({
     });
     page = await browseCatalog(db, client, {
       groupId: access.groupId,
+      viewerProfileId: access.profile.id,
       query: query.q,
       page: query.page,
       genreId: query.genre,

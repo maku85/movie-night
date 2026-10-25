@@ -37,6 +37,7 @@ export default async function MoviePage({ params }: PageProps<"/g/[slug]/movies/
   try {
     detail = await getMovieDetail(getDb(), client, {
       groupId: access.groupId,
+      viewerProfileId: access.profile.id,
       tmdbId: parsed.data,
     });
   } catch (error) {
@@ -56,9 +57,9 @@ export default async function MoviePage({ params }: PageProps<"/g/[slug]/movies/
     throw error;
   }
 
-  const { movie, availability, offers, allOffers, proposers } = detail;
+  const { movie, availability, offers, allOffers, proposers, hiddenProposers } = detail;
   const proposedByMe = proposers.some((p) => p.profileId === access.profile.id);
-  const proposedBy = proposersLabel(proposers, access.profile.id);
+  const proposedBy = proposersLabel(proposers, access.profile.id, hiddenProposers);
   const directory = await loadProviderDirectory(client, detail.region, detail.groupProviders);
   const year = releaseYear(movie.releaseDate);
   const runtime = formatRuntime(movie.runtimeMinutes);

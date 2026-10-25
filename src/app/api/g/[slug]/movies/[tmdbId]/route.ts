@@ -25,6 +25,7 @@ export function GET(request: Request, ctx: RouteContext<"/api/g/[slug]/movies/[t
     });
     const detail = await getMovieDetail(db, getTmdbClient(), {
       groupId: access.groupId,
+      viewerProfileId: access.profile.id,
       tmdbId: parsed.data,
     });
     return json(detail);
