@@ -17,7 +17,7 @@ import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireGroupMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
-import { groupApiPath } from "@/lib/group-path";
+import { groupApiPath, groupPath } from "@/lib/group-path";
 import { mainProviderId, screeningShareText } from "@/lib/share";
 import { getTmdbClient } from "@/lib/tmdb/server";
 import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
@@ -192,7 +192,7 @@ function ScreeningMovie({
               movie.posterPath ? groupApiPath(slug, "/screenings/current/poster") : undefined
             }
           />
-          <WhatsAppLink text={shareText} />
+          <WhatsAppLink text={shareText} path={groupPath(slug)} />
           {isAdmin ? (
             <GroupLink href="/admin/selections" className={buttonVariants({ size: "lg" })}>
               Gestisci proiezione

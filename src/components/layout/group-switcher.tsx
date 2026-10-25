@@ -14,10 +14,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { memberCountLabel } from "@/lib/format";
 import { groupPath } from "@/lib/group-path";
 import { cn } from "@/lib/utils";
 
-type Entry = { slug: string; groupName: string; role: "ADMIN" | "MEMBER" };
+type Entry = { slug: string; groupName: string; role: "ADMIN" | "MEMBER"; members: number };
 
 /**
  * Shows the group the page is in and opens the list of the others. The list is asked for when the
@@ -100,9 +101,15 @@ export function GroupSwitcher({
                   )}
                 >
                   <span className="min-w-0 [overflow-wrap:anywhere]">{entry.groupName}</span>
-                  <Badge variant="secondary" className="shrink-0">
-                    {entry.role === "ADMIN" ? "Amministratore" : "Membro"}
-                  </Badge>
+                  {/* Role and size tell apart two groups that share a name. */}
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <Badge variant="secondary">
+                      {entry.role === "ADMIN" ? "Amministratore" : "Membro"}
+                    </Badge>
+                    <span className="text-muted-foreground text-xs">
+                      {memberCountLabel(entry.members)}
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}

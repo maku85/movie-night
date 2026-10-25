@@ -63,10 +63,15 @@ export async function shareOrCopy({
   }
 }
 
-/** `url` defaults to the address of the app, so no server setting reaches the client. */
+/**
+ * `url` defaults to the address of the app plus `path`, so no server setting reaches the client.
+ * Pass the page of the group (`groupPath(slug)`): the bare address of the app opens the group the
+ * *reader* used last, which may not be the one the message is about.
+ */
 export function ShareButton({
   text,
   url,
+  path,
   posterUrl,
   label = "Condividi",
   variant = "outline",
@@ -74,6 +79,7 @@ export function ShareButton({
 }: {
   text?: string;
   url?: string;
+  path?: string;
   /** Same-origin address of an image to attach to the share. */
   posterUrl?: string;
   label?: string;
@@ -89,7 +95,11 @@ export function ShareButton({
       disabled={busy}
       onClick={async () => {
         setBusy(true);
-        await shareOrCopy({ text, url: url ?? window.location.origin, posterUrl });
+        await shareOrCopy({
+          text,
+          url: url ?? `${window.location.origin}${path ?? ""}`,
+          posterUrl,
+        });
         setBusy(false);
       }}
     >
@@ -100,10 +110,13 @@ export function ShareButton({
 }
 
 /** A plain link to WhatsApp with the message ready: works on desktop too, where there is no share sheet. */
-export function WhatsAppLink({ text, url }: { text: string; url?: string }) {
+export function WhatsAppLink({ text, url, path }: { text: string; url?: string; path?: string }) {
   const [href, setHref] = useState<string | null>(null);
   // The app address is only known in the browser (see ShareButton).
-  useEffect(() => setHref(whatsappShareUrl(text, url ?? window.location.origin)), [text, url]);
+  useEffect(
+    () => setHref(whatsappShareUrl(text, url ?? `${window.location.origin}${path ?? ""}`)),
+    [text, url, path],
+  );
   return (
     <a
       href={href ?? undefined}

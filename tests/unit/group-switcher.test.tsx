@@ -18,9 +18,9 @@ afterEach(() => {
 });
 
 const groups = [
-  { slug: "cinema-del-venerdi", groupName: "Cinema del venerdì", role: "ADMIN" },
-  { slug: "cineforum", groupName: "Cineforum", role: "MEMBER" },
-  { slug: "cineforum-2", groupName: "Cineforum", role: "ADMIN" },
+  { slug: "cinema-del-venerdi", groupName: "Cinema del venerdì", role: "ADMIN", members: 4 },
+  { slug: "cineforum", groupName: "Cineforum", role: "MEMBER", members: 1 },
+  { slug: "cineforum-2", groupName: "Cineforum", role: "ADMIN", members: 6 },
 ];
 
 function mount(canCreate: boolean) {
@@ -65,9 +65,11 @@ describe("GroupSwitcher", () => {
       "/g/cineforum",
       "/g/cineforum-2",
     ]);
-    // Two groups with the same name stay apart by their role.
+    // Two groups with the same name stay apart by their role and size.
     expect(links[1].textContent).toContain("Membro");
+    expect(links[1].textContent).toContain("1 membro");
     expect(links[2].textContent).toContain("Amministratore");
+    expect(links[2].textContent).toContain("6 membri");
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "true", null]);
     expect(dialog().textContent).toContain("Tutti i gruppi");
   });

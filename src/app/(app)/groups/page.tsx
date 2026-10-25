@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireGroupList } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, memberCountLabel } from "@/lib/format";
 import { groupPath } from "@/lib/group-path";
 import { listGroupOverviews } from "@/services/group-list-service";
 import { LeaveGroupButton } from "./leave-group-button";
@@ -61,6 +61,7 @@ export default async function GroupsPage() {
                   </Badge>
                 </div>
                 <p className="text-muted-foreground text-sm">
+                  {memberCountLabel(group.members)} ·{" "}
                   {group.next
                     ? `${group.next.postponed ? "Posticipata" : "Prossima serata"}: ${group.next.title}${
                         group.next.scheduledFor

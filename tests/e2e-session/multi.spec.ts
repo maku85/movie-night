@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { authFile, GROUP_SLUG, inGroup, reseed, SECOND_GROUP_SLUG } from "./support";
+import { authFile, GROUP_SLUG, groupFilms, inGroup, reseed, SECOND_GROUP_SLUG } from "./support";
 
 // Two groups, one account in both (MG-3, MG-4): the group is in the URL, a stranger gets the same
 // 404 as for a group that does not exist, and the role is the one of that group.
@@ -149,9 +149,23 @@ test.describe("switching and creating groups", () => {
       await expect(page.getByRole("navigation", { name: "Amministrazione" })).toBeVisible();
 
       await page.goto("/groups");
-      await expect(
-        page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" }),
-      ).toHaveCount(2);
+      const same = page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" });
+      await expect(same).toHaveCount(2);
+      // Same name, but each says its role and size, and the link goes to its own address.
+      const texts = await same.allTextContents();
+      expect(texts[0]).not.toBe(texts[1]);
+      const hrefs = await same
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(new Set(hrefs).size).toBe(2);
+      // The switcher tells them apart too.
+      await page.goto(SECOND);
+      await page.getByRole("button", { name: /Cambia gruppo/ }).click();
+      await expect(page.getByRole("dialog").locator("li a").first()).toBeVisible();
+      const entries = await page.getByRole("dialog").locator("li a").allTextContents();
+      const named = entries.filter((text) => text.includes("Cineforum del martedì"));
+      expect(named).toHaveLength(2);
+      expect(named[0]).not.toBe(named[1]);
     });
 
     test("a very long name wraps at 360 px instead of overflowing, in the bar and in the lists", async ({
@@ -314,6 +328,119 @@ test.describe("deleting a group (MG-15, MG-18)", () => {
         await page.waitForURL((url) => url.pathname === "/join");
         await expect(page.getByRole("heading", { name: "Serve un invito" })).toBeVisible();
       });
+    });
+  });
+});
+
+test.describe("the two groups stay apart (phase 6)", () => {
+  test.describe.configure({ mode: "serial" });
+  test.beforeAll(() => reseed("multi"));
+  test.afterAll(() => reseed("full"));
+
+  const api = (slug: string, path: string) => `/api/g/${slug}${path}`;
+  const tmdbIds = (body: { candidates: { movie: { tmdbId: number } }[] }) =>
+    body.candidates.map((item) => item.movie.tmdbId);
+  let onlyInFirst = 0;
+  let onlyInSecond = 0;
+  let firstScreening = "";
+
+  test.describe("anna proposes a different film in each group", () => {
+    test.use({ storageState: authFile("anna") });
+
+    test("each list holds its own proposals", async ({ page }) => {
+      await page.goto(inGroup());
+      const origin = new URL(page.url()).origin;
+      const asApp = { headers: { origin } };
+      const candidatesOf = async (slug: string) =>
+        tmdbIds(await (await page.request.get(api(slug, "/candidates"))).json());
+
+      const firstBefore = await candidatesOf(GROUP_SLUG);
+      const secondBefore = await candidatesOf(SECOND_GROUP_SLUG);
+      const taken = new Set([...firstBefore, ...secondBefore]);
+      const free = groupFilms(80).filter((film) => !taken.has(film.id));
+      // A film already watched in a group cannot be proposed there: take the first that can.
+      const propose = async (slug: string, skip: ReadonlySet<number>) => {
+        for (const film of free) {
+          if (skip.has(film.id)) continue;
+          const added = await page.request.post(api(slug, "/watchlist"), {
+            ...asApp,
+            data: { tmdbId: film.id },
+          });
+          if (added.status() === 201) return film.id;
+        }
+        throw new Error(`No film could be proposed in ${slug}`);
+      };
+      onlyInFirst = await propose(GROUP_SLUG, new Set());
+      onlyInSecond = await propose(SECOND_GROUP_SLUG, new Set([onlyInFirst]));
+
+      const first = await candidatesOf(GROUP_SLUG);
+      const second = await candidatesOf(SECOND_GROUP_SLUG);
+      expect(first).toContain(onlyInFirst);
+      expect(first).not.toContain(onlyInSecond);
+      expect(second).toContain(onlyInSecond);
+      expect(second).not.toContain(onlyInFirst);
+
+      const mine = async (slug: string) =>
+        (
+          (await (await page.request.get(api(slug, "/watchlist"))).json()).items as {
+            movie: { tmdbId: number };
+          }[]
+        ).map((item) => item.movie.tmdbId);
+      // Her own list in each group: the film proposed there, and not the one proposed in the other.
+      const inFirst = await mine(GROUP_SLUG);
+      const inSecond = await mine(SECOND_GROUP_SLUG);
+      expect(inFirst).toContain(onlyInFirst);
+      expect(inFirst).not.toContain(onlyInSecond);
+      expect(inSecond).toContain(onlyInSecond);
+      expect(inSecond).not.toContain(onlyInFirst);
+
+      const current = await page.request.get(api(GROUP_SLUG, "/screenings/current"));
+      firstScreening = (await current.json()).screening.id;
+    });
+  });
+
+  test.describe("marco draws in the second group, where he is the admin", () => {
+    test.use({ storageState: authFile("marco") });
+
+    test("the film comes from that group's pool and the first group is not touched", async ({
+      page,
+    }) => {
+      await page.goto(SECOND);
+      const origin = new URL(page.url()).origin;
+      const pool = tmdbIds(
+        await (await page.request.get(api(SECOND_GROUP_SLUG, "/candidates"))).json(),
+      );
+      const drawn = await page.request.post(api(SECOND_GROUP_SLUG, "/admin/selections/draw"), {
+        headers: { origin },
+        data: {},
+      });
+      expect(drawn.status()).toBe(201);
+      const { screening } = await drawn.json();
+      expect(pool).toContain(screening.tmdbId);
+      expect(screening.tmdbId).not.toBe(onlyInFirst);
+
+      // The first group still has its own current screening, and nothing of the draw.
+      const current = await (await page.request.get(api(GROUP_SLUG, "/screenings/current"))).json();
+      expect(current.screening.id).toBe(firstScreening);
+      expect(current.screening.id).not.toBe(screening.id);
+    });
+
+    test("a shared link opens the group it is about, whatever group was open last", async ({
+      page,
+    }) => {
+      await page.goto(SECOND);
+      await page.goto(inGroup());
+      const whatsapp = page.getByRole("link", { name: "Invia su WhatsApp" });
+      await expect(whatsapp).toBeVisible();
+      await expect.poll(async () => (await whatsapp.getAttribute("href")) ?? "").toContain("wa.me");
+      const message = decodeURIComponent((await whatsapp.getAttribute("href")) ?? "");
+      const shared = message.split("\n").pop() ?? "";
+      expect(new URL(shared).pathname).toBe(inGroup());
+
+      // Whoever opens it later, with the other group as their last one, lands in this one.
+      await page.goto(SECOND);
+      await page.goto(new URL(shared).pathname);
+      expect(new URL(page.url()).pathname).toBe(inGroup());
     });
   });
 });
