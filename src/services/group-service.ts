@@ -1,6 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { and, count, eq } from "drizzle-orm";
-import { groupSettings, groups, memberships } from "@/lib/db/schema";
+import { and, count, eq, inArray } from "drizzle-orm";
+import {
+  groupSettings,
+  groups,
+  memberships,
+  screeningRatings,
+  screenings,
+  watchlistEntries,
+} from "@/lib/db/schema";
 import { lockGroup, lockProfileGroups, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
@@ -127,5 +134,91 @@ export async function createGroup(
       return { groupId: group.id, slug, name };
     }
     throw new DomainError("INTERNAL", "Could not find a free address for the group");
+  });
+}
+
+export type GroupDeletionSummary = {
+  name: string;
+  members: number;
+  screenings: number;
+  ratings: number;
+  proposals: number;
+};
+
+/** What deleting the group would take with it, for the confirmation. Admins only. */
+export async function getGroupDeletionSummary(
+  db: Database,
+  actor: Actor,
+): Promise<GroupDeletionSummary> {
+  await assertAdmin(db, actor);
+  const [group] = await db
+    .select({ name: groups.name })
+    .from(groups)
+    .where(eq(groups.id, actor.groupId))
+    .limit(1);
+  if (!group) {
+    throw new DomainError("NOT_FOUND", "Group not found");
+  }
+  const [members] = await db
+    .select({ total: count() })
+    .from(memberships)
+    .where(eq(memberships.groupId, actor.groupId));
+  const [screeningCount] = await db
+    .select({ total: count() })
+    .from(screenings)
+    .where(eq(screenings.groupId, actor.groupId));
+  const [ratings] = await db
+    .select({ total: count() })
+    .from(screeningRatings)
+    .where(
+      inArray(
+        screeningRatings.screeningId,
+        db
+          .select({ id: screenings.id })
+          .from(screenings)
+          .where(eq(screenings.groupId, actor.groupId)),
+      ),
+    );
+  const [proposals] = await db
+    .select({ total: count() })
+    .from(watchlistEntries)
+    .where(eq(watchlistEntries.groupId, actor.groupId));
+  return {
+    name: group.name,
+    members: members.total,
+    screenings: screeningCount.total,
+    ratings: ratings.total,
+    proposals: proposals.total,
+  };
+}
+
+/**
+ * Deletes the group for good (MG-15, MG-16 option B): the database cascades to everything that
+ * belongs to it (members, invitations, lists, screenings and their events, attendance, votes,
+ * settings, services, features, audit). Profiles, movies and the availability cache are shared and
+ * stay. Nothing is kept about the group, not even a trace of the deletion. The name has to be
+ * typed as it is now, so a stale page or a mis-click cannot delete the wrong group.
+ */
+export async function deleteGroup(
+  db: Database,
+  actor: Actor,
+  input: { confirmName: string },
+): Promise<void> {
+  await assertAdmin(db, actor);
+  await withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertAdmin(tx, actor);
+    const [group] = await tx
+      .select({ name: groups.name })
+      .from(groups)
+      .where(eq(groups.id, actor.groupId))
+      .limit(1);
+    if (!group) {
+      throw new DomainError("NOT_FOUND", "Group not found");
+    }
+    if (typeof input.confirmName !== "string" || input.confirmName.trim() !== group.name) {
+      throw new DomainError("VALIDATION_ERROR", "The name typed is not the name of the group");
+    }
+    await tx.delete(groups).where(eq(groups.id, actor.groupId));
   });
 }

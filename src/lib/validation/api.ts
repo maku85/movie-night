@@ -80,6 +80,10 @@ export const createGroupSchema = z.object({
     .max(120, "Massimo 120 caratteri."),
 });
 
+export const deleteGroupSchema = z.object({
+  confirmName: z.string().max(200),
+});
+
 export const renameGroupSchema = z.object({
   name: z
     .string()

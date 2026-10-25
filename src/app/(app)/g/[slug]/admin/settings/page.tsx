@@ -6,11 +6,13 @@ import {
   AdminSwitch,
 } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { DeleteGroup } from "@/components/admin/delete-group";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { WEEKDAYS } from "@/lib/format";
+import { getGroupDeletionSummary } from "@/services/group-service";
 import { getSettings } from "@/services/settings-service";
 
 export const metadata: Metadata = { title: "Impostazioni · Amministrazione" };
@@ -19,6 +21,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
   const { slug } = await params;
   const access = await requireGroupAdmin(slug);
   const settings = await getSettings(getDb(), actorOf(access));
+  const deletion = await getGroupDeletionSummary(getDb(), actorOf(access));
   return (
     <>
       <PageHeader
@@ -86,6 +89,13 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
             </p>
           </fieldset>
         </AdminAction>
+      </Card>
+      <Card className="border-destructive/40 mt-5 p-5">
+        <h2 className="mb-1 font-semibold">Cancella il gruppo</h2>
+        <p className="text-muted-foreground mb-4 text-sm">
+          Cancella il gruppo e tutto ciò che contiene. Non si può annullare.
+        </p>
+        <DeleteGroup summary={deletion} />
       </Card>
     </>
   );

@@ -255,3 +255,65 @@ test.describe("accounts and groups that cross (MG-10, MG-13)", () => {
     });
   });
 });
+
+test.describe("deleting a group (MG-15, MG-18)", () => {
+  test.beforeAll(() => reseed("multi"));
+
+  test.describe("marco, administrator of the second group", () => {
+    test.use({ storageState: authFile("marco") });
+
+    test("needs the name typed, then removes the group and moves on to the other one", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto(`${SECOND}/admin/settings`);
+      await page.getByRole("button", { name: "Cancella il gruppo" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toContainText("Cancellare «Cineforum del martedì»?");
+      await expect(dialog).toContainText("verranno cancellati per sempre");
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+      const confirm = dialog.getByRole("button", { name: "Cancella il gruppo" });
+      await expect(confirm).toBeDisabled();
+      await dialog.getByLabel("Per confermare, scrivi il nome del gruppo").fill("Cineforum");
+      await expect(confirm).toBeDisabled();
+      await dialog
+        .getByLabel("Per confermare, scrivi il nome del gruppo")
+        .fill("Cineforum del martedì");
+      await expect(confirm).toBeEnabled();
+      await confirm.click();
+
+      // The group is gone, and he lands in the one he still has.
+      await page.waitForURL((url) => url.pathname === inGroup());
+      await expect(page.getByText("Gruppo cancellato")).toBeVisible();
+      expect((await page.goto(SECOND))?.status()).toBe(404);
+      expect((await page.request.get(`/api${SECOND}/screenings/current`)).status()).toBe(404);
+    });
+  });
+
+  test.describe("the other members of that group", () => {
+    test.describe("anna", () => {
+      test.use({ storageState: authFile("anna") });
+
+      test("no longer see it, and `/` follows the memberships that are left", async ({ page }) => {
+        expect((await page.goto(SECOND))?.status()).toBe(404);
+        await page.goto("/groups");
+        await expect(
+          page.getByRole("listitem").filter({ hasText: "Cineforum del martedì" }),
+        ).toHaveCount(0);
+        await page.goto("/");
+        expect(new URL(page.url()).pathname).toBe(inGroup());
+      });
+    });
+
+    test.describe("ospite, who had no other group", () => {
+      test.use({ storageState: authFile("ospite") });
+
+      test("is asked for an invitation", async ({ page }) => {
+        await page.goto("/");
+        await page.waitForURL((url) => url.pathname === "/join");
+        await expect(page.getByRole("heading", { name: "Serve un invito" })).toBeVisible();
+      });
+    });
+  });
+});

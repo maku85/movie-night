@@ -42,6 +42,7 @@ import {
 } from "@/components/admin/admin-controls";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { ActiveScreeningCard, AdminSectionList } from "@/components/admin/admin-overview";
+import { DeleteGroup } from "@/components/admin/delete-group";
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { DrawReel } from "@/components/admin/draw-reel";
 import { MovieChooser } from "@/components/admin/movie-chooser";
@@ -293,6 +294,16 @@ describe("shared building blocks", () => {
     expect(await violationsOf(adminBar)).toEqual([]);
     expect(inGroupMarkup(adminBar).match(/aria-current="page"/g)).toHaveLength(1);
     pathname.current = "/g/beta/catalog";
+  });
+
+  it("the delete group button has a name", async () => {
+    const section = (
+      <DeleteGroup
+        summary={{ name: "Cineforum", members: 3, screenings: 5, ratings: 9, proposals: 4 }}
+      />
+    );
+    expect(await violationsOf(section)).toEqual([]);
+    expect(inGroupMarkup(section)).toContain("Cancella il gruppo");
   });
 
   it("the leave button names the group it leaves", async () => {

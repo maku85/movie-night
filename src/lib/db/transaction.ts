@@ -1,4 +1,5 @@
 import { eq, sql } from "drizzle-orm";
+import { DomainError } from "@/lib/errors";
 import { groups } from "./schema";
 import type { Database } from "./types";
 
@@ -6,9 +7,20 @@ export function withTransaction<T>(db: Database, fn: (tx: Database) => Promise<T
   return db.transaction((tx) => fn(tx));
 }
 
-/** Serializes concurrent operations on a group (invitations, role changes, selections). */
+/**
+ * Serializes concurrent operations on a group (invitations, role changes, selections). Fails with
+ * NOT_FOUND when the group is gone: an operation that waited for the lock while the group was
+ * being deleted (MG-17) ends in a clean 404, not in a foreign key error.
+ */
 export async function lockGroup(tx: Database, groupId: string): Promise<void> {
-  await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
+  const rows = await tx
+    .select({ id: groups.id })
+    .from(groups)
+    .where(eq(groups.id, groupId))
+    .for("update");
+  if (rows.length === 0) {
+    throw new DomainError("NOT_FOUND", "Group not found");
+  }
 }
 
 /**
