@@ -293,6 +293,21 @@ export async function previewInvitation(
 }
 
 /**
+ * The group an invitation belongs to whatever its status, so a member who reopens a link that was
+ * already used can be sent to the group instead of being told to ask for a new one. Only to be
+ * used for redirecting people who are members of that group already.
+ */
+export async function invitationGroupSlug(db: Database, token: string): Promise<string | null> {
+  const [row] = await db
+    .select({ slug: groups.slug })
+    .from(invitations)
+    .innerJoin(groups, eq(groups.id, invitations.groupId))
+    .where(eq(invitations.tokenHash, hashToken(token)))
+    .limit(1);
+  return row?.slug ?? null;
+}
+
+/**
  * Gives the member's profile to the profile that accepted the recovery link by swapping their
  * sign-in identities. Everything that points at the member (proposals, audit, screenings) keeps
  * pointing at the same profile; the old sign-in no longer reaches it. The accepting profile is

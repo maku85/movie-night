@@ -7,6 +7,7 @@ import {
   acceptInvitation,
   createInvitation,
   createRecoveryInvitation,
+  invitationGroupSlug,
   listInvitations,
   previewInvitation,
   revokeInvitation,
@@ -309,6 +310,18 @@ describe("previewInvitation", () => {
 
     await revokeInvitation(db, admin, id);
     expect(await rejectionCode(previewInvitation(db, token))).toBe("INVITATION_REVOKED");
+  });
+});
+
+describe("invitationGroupSlug", () => {
+  it("finds the group of an invitation in any status, and nothing for an unknown token", async () => {
+    const { admin } = await setupGroup(db);
+    const { token, id } = await createInvitation(db, admin);
+    const { slug } = await previewInvitation(db, token);
+    expect(await invitationGroupSlug(db, token)).toBe(slug);
+    await revokeInvitation(db, admin, id);
+    expect(await invitationGroupSlug(db, token)).toBe(slug);
+    expect(await invitationGroupSlug(db, "y".repeat(43))).toBeNull();
   });
 });
 

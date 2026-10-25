@@ -11,7 +11,7 @@ import { getDb } from "@/lib/db/client";
 import { DomainError, userMessage } from "@/lib/errors";
 import { groupPath } from "@/lib/group-path";
 import { resolveMembership } from "@/services/access-service";
-import { previewInvitation } from "@/services/invitation-service";
+import { invitationGroupSlug, previewInvitation } from "@/services/invitation-service";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import { AcceptButton } from "./accept-button";
 
@@ -48,6 +48,14 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   const { preview, error, invitationProblem } = await checkInvitation(token);
 
   if (!preview) {
+    // A member who reopens a link that has been used (their own, usually) belongs in the group.
+    if (invitationProblem && TOKEN_SHAPE.test(token)) {
+      const current = await getCurrentIdentity();
+      const slug = current ? await invitationGroupSlug(getDb(), token) : null;
+      if (current && slug && (await resolveMembership(getDb(), current.profile.id, slug))) {
+        redirect(groupPath(slug));
+      }
+    }
     return (
       <Card>
         <CardHeader>
