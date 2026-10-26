@@ -44,6 +44,8 @@ describe("drawSchema absentIds", () => {
     const id = "6f1c0f0e-8a52-4a53-9d0e-0a4b1b7b2c11";
     expect(drawSchema.parse({ absentIds: [id] }).absentIds).toEqual([id]);
     expect(drawSchema.safeParse({ absentIds: ["x"] }).success).toBe(false);
+    expect(drawSchema.parse({ excludedGenreIds: [27] }).excludedGenreIds).toEqual([27]);
+    expect(drawSchema.safeParse({ excludedGenreIds: ["horror"] }).success).toBe(false);
   });
 });
 

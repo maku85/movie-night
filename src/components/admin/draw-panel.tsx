@@ -33,6 +33,7 @@ export function DrawPanel({
   memberAnnounced = false,
   dateHint,
   members = [],
+  genres = [],
 }: {
   offerAvoidRepeats?: boolean;
   /** A member is announced: the movie comes from their list, so the anti-repetition is off. */
@@ -41,7 +42,10 @@ export function DrawPanel({
   dateHint?: string;
   /** Offered only when no member can be announced: the admin unticks who is away tonight. */
   members?: readonly { profileId: string; displayName: string }[];
+  /** Offered only while "Serata a tema" is off: the admin picks genres to leave out tonight. */
+  genres?: readonly { id: number; name: string }[];
 }) {
+  const [skippedGenres, setSkippedGenres] = useState<ReadonlySet<number>>(new Set());
   const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
@@ -51,6 +55,15 @@ export function DrawPanel({
       const next = new Set(current);
       if (away) next.add(profileId);
       else next.delete(profileId);
+      return next;
+    });
+  }
+
+  function toggleGenre(id: number, skipped: boolean) {
+    setSkippedGenres((current) => {
+      const next = new Set(current);
+      if (skipped) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -68,6 +81,9 @@ export function DrawPanel({
       }
       if (parsed.data.reason === "NO_CANDIDATES_FOR_PRESENT") {
         return "Nessun film estraibile è stato proposto da chi c’è. Rimetti qualcuno tra i presenti.";
+      }
+      if (parsed.data.reason === "NO_CANDIDATES_FOR_GENRES") {
+        return "Nessun film estraibile resta fuori dai generi esclusi. Togline qualcuno.";
       }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
@@ -98,7 +114,10 @@ export function DrawPanel({
           endpoint="/admin/selections/draw"
           label="Estrai un film"
           success="Film estratto"
-          payload={absent.size > 0 ? { absentIds: [...absent] } : {}}
+          payload={{
+            ...(absent.size > 0 ? { absentIds: [...absent] } : {}),
+            ...(skippedGenres.size > 0 ? { excludedGenreIds: [...skippedGenres] } : {}),
+          }}
           onSuccess={reveal}
         >
           {members.length > 1 ? (
@@ -122,6 +141,30 @@ export function DrawPanel({
               </div>
               <p className="text-muted-foreground text-xs">
                 Togli chi non c’è: i film proposti solo da loro restano fuori da questa estrazione.
+              </p>
+            </fieldset>
+          ) : null}
+          {genres.length > 0 ? (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1.5 text-sm">Generi da escludere stasera</legend>
+              <div className="flex flex-wrap gap-2">
+                {genres.map((genre) => (
+                  <label
+                    key={genre.id}
+                    className="has-focus-visible:ring-ring has-checked:border-destructive has-checked:bg-destructive/10 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm has-focus-visible:ring-2"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={skippedGenres.has(genre.id)}
+                      onChange={(event) => toggleGenre(genre.id, event.target.checked)}
+                      className="sr-only"
+                    />
+                    {genre.name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-muted-foreground text-xs">
+                I film con uno di questi generi restano fuori da questa estrazione.
               </p>
             </fieldset>
           ) : null}

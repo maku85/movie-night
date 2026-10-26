@@ -187,6 +187,7 @@ export default async function AdminScreeningPage({
                 <DrawPanel
                   offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
                   memberAnnounced={announced !== null}
+                  genres={themeOn ? [] : await loadGenresOrEmpty()}
                   members={memberDrawOn ? [] : await listMembers(db, actorOf(access))}
                   dateHint={emptyDateHint(settings)}
                 />

@@ -4,6 +4,7 @@ import { DomainError } from "@/lib/errors";
 import { setFeature } from "@/services/feature-service";
 import { drawMember } from "@/services/member-draw-service";
 import { drawMovie } from "@/services/selection-service";
+import { announceTheme } from "@/services/theme-service";
 import { addToWatchlist } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, summary } from "./fake-tmdb";
 import { addMemberProfile, resetDb, setupGroup } from "./helpers";
@@ -18,6 +19,8 @@ const NOW = new Date("2026-03-01T10:00:00Z");
 const BOTH = 1;
 const ONLY_ANNA = 2;
 const ONLY_MARCO = 3;
+const COMEDY = 35;
+const HORROR = 878;
 
 const ticketOf = (ticket: number) => (max: number) => ticket % max;
 
@@ -34,7 +37,7 @@ async function setup() {
       [ONLY_ANNA, "Only Anna"],
       [ONLY_MARCO, "Only Marco"],
     ].map(([id, title]) => ({
-      summary: summary(id as number, title as string, [35]),
+      summary: summary(id as number, title as string, [id === ONLY_MARCO ? HORROR : COMEDY]),
       offers: [flatrate(NETFLIX)],
       runtimeMinutes: 100,
     })),
@@ -48,14 +51,18 @@ async function setup() {
   return { groupId, admin, anna, marco, fake };
 }
 
-async function everyWinner(world: Awaited<ReturnType<typeof setup>>, absentIds: string[]) {
+async function everyWinner(
+  world: Awaited<ReturnType<typeof setup>>,
+  absentIds: string[],
+  excludedGenreIds: number[] = [],
+) {
   const winners = new Set<string>();
   for (let ticket = 0; ticket < 6; ticket++) {
     const outcome = await drawMovie(
       db,
       world.fake.client,
       world.admin,
-      { absentIds },
+      { absentIds, excludedGenreIds },
       { now: NOW, randomInt: ticketOf(ticket) },
     );
     if (outcome.outcome !== "SELECTED") throw new Error("expected a selection");
@@ -100,6 +107,50 @@ describe("drawMovie with absent members", () => {
       world.fake.client,
       world.admin,
       { absentIds: [world.anna.actor.profileId] },
+      { now: NOW },
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("drawMovie with excluded genres", () => {
+  it("leaves out the movies with an excluded genre", async () => {
+    const world = await setup();
+    expect(await everyWinner(world, [], [HORROR])).toEqual(["Both", "Only Anna"]);
+  });
+
+  it("combines with absent members", async () => {
+    const world = await setup();
+    expect(await everyWinner(world, [world.anna.actor.profileId], [COMEDY])).toEqual([
+      "Only Marco",
+    ]);
+  });
+
+  it("skips with its own reason when every movie has an excluded genre", async () => {
+    const world = await setup();
+    const outcome = await drawMovie(
+      db,
+      world.fake.client,
+      world.admin,
+      { excludedGenreIds: [COMEDY, HORROR] },
+      { now: NOW },
+    );
+    expect(outcome).toMatchObject({ outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_GENRES" });
+    expect(await db.select().from(screenings)).toHaveLength(0);
+    const [run] = await db.select().from(selectionRuns);
+    expect(run).toMatchObject({ status: "SKIPPED", reason: "NO_CANDIDATES_FOR_GENRES" });
+  });
+
+  it("refuses excluded genres while a theme is announced", async () => {
+    const world = await setup();
+    await setFeature(db, world.admin, "THEME", { enabled: true });
+    await announceTheme(db, world.admin, { genres: [{ id: COMEDY, name: "Commedia" }] });
+    const error = await drawMovie(
+      db,
+      world.fake.client,
+      world.admin,
+      { excludedGenreIds: [HORROR] },
       { now: NOW },
     ).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DomainError);

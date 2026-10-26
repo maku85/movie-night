@@ -32,6 +32,8 @@ export const drawSchema = z.object({
   avoidRepeats: z.boolean().optional(),
   /** Members who are away tonight: the movies only they proposed stay out of this draw. */
   absentIds: z.array(z.uuid()).max(50).optional(),
+  /** TMDB genres left out of this draw by hand; movies with any of them cannot be drawn. */
+  excludedGenreIds: z.array(z.int().positive()).max(30).optional(),
 });
 
 export const memberDrawSchema = z.object({
