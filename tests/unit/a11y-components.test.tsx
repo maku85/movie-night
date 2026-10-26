@@ -50,6 +50,7 @@ import { GenreWheelSpin } from "@/components/admin/genre-wheel-spin";
 import { MemberDrawControl } from "@/components/admin/member-draw-control";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
+import { RedrawPanel } from "@/components/admin/redraw-panel";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
@@ -898,6 +899,7 @@ describe("motion (D4)", () => {
     expect(await violationsOf(<DrawPanel />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats memberAnnounced />)).toEqual([]);
+    expect(await violationsOf(<RedrawPanel screeningId="s1" />)).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

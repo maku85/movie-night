@@ -1,4 +1,5 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { movies, profiles, screeningEvents, screenings, selectionRuns } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
@@ -22,8 +23,10 @@ import {
   activeScreening,
   assertScheduleDate,
   getScreeningSummary,
+  loadEventPayloads,
   type ScreeningSummary,
 } from "./screening-queries";
+import { cancelScreening } from "./screening-service";
 import { loadActiveTheme } from "./theme-service";
 import {
   loadRecentGenres,
@@ -95,6 +98,8 @@ type NewScreening = {
   variety: VarietyPayload | null;
   /** The announced member the movie was drawn from; null without one and for a choice by hand. */
   memberDraw: MemberDrawPayload | null;
+  /** The cancelled screening this one replaces (a redraw); null for an ordinary selection. */
+  redrawOf?: string | null;
   now: Date;
 };
 
@@ -150,6 +155,7 @@ async function recordSelection(
       theme: input.theme,
       variety: input.variety,
       memberDraw: input.memberDraw,
+      redrawOf: input.redrawOf ?? null,
     },
     createdAt: now,
   });
@@ -210,234 +216,263 @@ export async function drawMovie(
 
   await evaluateMovies(db, client, before, await listProposedMovies(db, actor.groupId), now);
 
-  const result = await withTransaction(db, async (tx) => {
-    await lockGroup(tx, actor.groupId);
-    await assertAdmin(tx, actor);
+  const result = await withTransaction(db, (tx) =>
+    drawInTransaction(tx, actor, input, { now, randomInt }),
+  );
+  return outcomeOf(result);
+}
 
-    const context = await loadGroupContext(tx, actor.groupId);
-    const method = context.selectionMethod;
-    if (method === "ADMIN_CHOICE") {
-      throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
-    }
-    const active = await activeScreening(tx, actor.groupId);
-    if (active) {
-      throw activeConflict(active);
-    }
+type DrawInput = {
+  scheduledFor?: Date;
+  avoidRepeats?: boolean;
+  absentIds?: readonly string[];
+  excludedGenreIds?: readonly number[];
+  /** Movies that cannot come out of this draw (the ones just turned down). */
+  excludedMovieIds?: readonly string[];
+  /** The screening this draw replaces, written on the new one so a chain of redraws can be followed. */
+  redrawOf?: string;
+};
 
-    const theme = await loadActiveTheme(tx, actor.groupId);
-    const proposed = await listProposedMovies(tx, actor.groupId);
-    const evaluations = await evaluateFromCache(tx, context, proposed, now);
-    const proposers = await loadProposers(
-      tx,
-      actor.groupId,
-      proposed.map((movie) => movie.id),
+/**
+ * One draw, from lock to record. The caller owns the transaction, so a redraw can cancel the
+ * screening it replaces and draw the next one in the same transaction.
+ */
+async function drawInTransaction(
+  tx: Database,
+  actor: Actor,
+  input: DrawInput,
+  { now, randomInt }: { now: Date; randomInt: RandomInt },
+) {
+  await lockGroup(tx, actor.groupId);
+  await assertAdmin(tx, actor);
+
+  const context = await loadGroupContext(tx, actor.groupId);
+  const method = context.selectionMethod;
+  if (method === "ADMIN_CHOICE") {
+    throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
+  }
+  const active = await activeScreening(tx, actor.groupId);
+  if (active) {
+    throw activeConflict(active);
+  }
+
+  const theme = await loadActiveTheme(tx, actor.groupId);
+  const proposed = await listProposedMovies(tx, actor.groupId);
+  const evaluations = await evaluateFromCache(tx, context, proposed, now);
+  const proposers = await loadProposers(
+    tx,
+    actor.groupId,
+    proposed.map((movie) => movie.id),
+  );
+  // Read after the lock, like the theme: announcing or clearing a member cannot slip in between.
+  const announced = await loadAnnouncedMember(tx, actor.groupId);
+  const absent = new Set(input.absentIds ?? []);
+  if (announced !== null && absent.size > 0) {
+    throw new DomainError(
+      "VALIDATION_ERROR",
+      "Absent members cannot be set while a member is announced",
     );
-    // Read after the lock, like the theme: announcing or clearing a member cannot slip in between.
-    const announced = await loadAnnouncedMember(tx, actor.groupId);
-    const absent = new Set(input.absentIds ?? []);
-    if (announced !== null && absent.size > 0) {
-      throw new DomainError(
-        "VALIDATION_ERROR",
-        "Absent members cannot be set while a member is announced",
-      );
-    }
-    const excludedGenres = new Set(input.excludedGenreIds ?? []);
-    if (theme !== null && excludedGenres.size > 0) {
-      throw new DomainError(
-        "VALIDATION_ERROR",
-        "Excluded genres cannot be set while a theme is announced",
-      );
-    }
-    const hasExcludedGenre = (movieId: string) =>
-      proposed.find((m) => m.id === movieId)?.genres.some((g) => excludedGenres.has(g.id)) ?? false;
-    const allInputs = proposed.map((movie) => ({
-      movieId: movie.id,
-      proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
-      eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE",
-    }));
-    // A movie only absent members proposed has no proposer left; the weight counts those present.
-    const presentInputs = allInputs.map((input) => ({
+  }
+  const excludedGenres = new Set(input.excludedGenreIds ?? []);
+  if (theme !== null && excludedGenres.size > 0) {
+    throw new DomainError(
+      "VALIDATION_ERROR",
+      "Excluded genres cannot be set while a theme is announced",
+    );
+  }
+  const turnedDown = new Set(input.excludedMovieIds ?? []);
+  const hasExcludedGenre = (movieId: string) =>
+    proposed.find((m) => m.id === movieId)?.genres.some((g) => excludedGenres.has(g.id)) ?? false;
+  const allInputs = proposed.map((movie) => ({
+    movieId: movie.id,
+    proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
+    eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE" && !turnedDown.has(movie.id),
+  }));
+  // A movie only absent members proposed has no proposer left; the weight counts those present.
+  const presentInputs = allInputs.map((input) => ({
+    ...input,
+    proposerIds: input.proposerIds.filter((id) => !absent.has(id)),
+  }));
+  const poolInputs = presentInputs.map((input) => ({
+    ...input,
+    eligible: input.eligible && !hasExcludedGenre(input.movieId),
+  }));
+  const fitsTheme = (movieId: string) => {
+    const movie = proposed.find((m) => m.id === movieId);
+    return theme === null || (movie !== undefined && matchesTheme(movie, theme));
+  };
+  const themedPool = buildCandidatePool(
+    poolInputs.map((input) => ({
       ...input,
-      proposerIds: input.proposerIds.filter((id) => !absent.has(id)),
-    }));
-    const poolInputs = presentInputs.map((input) => ({
-      ...input,
-      eligible: input.eligible && !hasExcludedGenre(input.movieId),
-    }));
-    const fitsTheme = (movieId: string) => {
-      const movie = proposed.find((m) => m.id === movieId);
-      return theme === null || (movie !== undefined && matchesTheme(movie, theme));
-    };
-    const themedPool = buildCandidatePool(
-      poolInputs.map((input) => ({
-        ...input,
-        eligible: input.eligible && fitsTheme(input.movieId),
+      eligible: input.eligible && fitsTheme(input.movieId),
+    })),
+    method,
+  );
+  const proposedByAnnounced = (movieId: string) =>
+    (proposers.get(movieId) ?? []).some((p) => p.profileId === announced?.member.id);
+  // Inside the announced member's list every movie weighs the same, whatever the method.
+  const memberPool = announced
+    ? themedPool
+        .filter((entry) => proposedByAnnounced(entry.movieId))
+        .map((entry) => ({ ...entry, weight: 1 }))
+    : themedPool;
+  const varietyConfig = await loadVarietyConfig(tx, actor.groupId);
+  const avoidRepeats = shouldAvoidRepeats(
+    input.avoidRepeats,
+    method,
+    varietyConfig,
+    announced !== null,
+  );
+  let pool = memberPool;
+  let variety: VarietyPayload | null = null;
+  if (avoidRepeats && varietyConfig && memberPool.length > 0) {
+    const recent = await loadRecentGenres(tx, actor.groupId, varietyConfig.recentCount);
+    const result = applyVariety(
+      memberPool.map((entry) => ({
+        ...entry,
+        genreIds: (proposed.find((m) => m.id === entry.movieId)?.genres ?? []).map((g) => g.id),
       })),
-      method,
+      recent.map((genre) => genre.id),
+      varietyConfig.factor,
     );
-    const proposedByAnnounced = (movieId: string) =>
-      (proposers.get(movieId) ?? []).some((p) => p.profileId === announced?.member.id);
-    // Inside the announced member's list every movie weighs the same, whatever the method.
-    const memberPool = announced
-      ? themedPool
-          .filter((entry) => proposedByAnnounced(entry.movieId))
-          .map((entry) => ({ ...entry, weight: 1 }))
-      : themedPool;
-    const varietyConfig = await loadVarietyConfig(tx, actor.groupId);
-    const avoidRepeats = shouldAvoidRepeats(
-      input.avoidRepeats,
-      method,
-      varietyConfig,
-      announced !== null,
-    );
-    let pool = memberPool;
-    let variety: VarietyPayload | null = null;
-    if (avoidRepeats && varietyConfig && memberPool.length > 0) {
-      const recent = await loadRecentGenres(tx, actor.groupId, varietyConfig.recentCount);
-      const result = applyVariety(
-        memberPool.map((entry) => ({
-          ...entry,
-          genreIds: (proposed.find((m) => m.id === entry.movieId)?.genres ?? []).map((g) => g.id),
-        })),
-        recent.map((genre) => genre.id),
-        varietyConfig.factor,
-      );
-      const namesOf = (ids: readonly number[]) =>
-        recent.filter((genre) => ids.includes(genre.id)).map((genre) => genre.name);
-      pool = result.pool;
-      variety = {
-        applied: result.applied,
-        recentCount: varietyConfig.recentCount,
-        factor: varietyConfig.factor,
-        recentGenres: recent.map((genre) => genre.name),
-        ignoredGenres: namesOf(result.ignoredGenreIds),
-        weights: result.pool.map((entry, index) => ({
-          movieId: entry.movieId,
-          base: memberPool[index].weight,
-          final: entry.weight,
-        })),
-      };
-    }
-
-    if (pool.length === 0) {
-      // A movie that is off theme cannot be drawn whatever its availability, so only the ones
-      // that fit decide whether the failure is "could not verify" or "nothing available".
-      const unverified = proposed.some(
-        (movie) =>
-          fitsTheme(movie.id) &&
-          !hasExcludedGenre(movie.id) &&
-          (announced === null || proposedByAnnounced(movie.id)) &&
-          poolInputs.find((input) => input.movieId === movie.id)?.proposerIds.length !== 0 &&
-          evaluations.get(movie.id)?.availability === "UNKNOWN",
-      );
-      // The theme left movies, but none of them is on the announced member's list.
-      const memberEmptied = announced !== null && themedPool.length > 0;
-      const eligibleWithoutTheme = unverified ? 0 : buildCandidatePool(poolInputs, method).length;
-      const themeEmptied = eligibleWithoutTheme > 0;
-      const presentEmptied =
-        !unverified &&
-        absent.size > 0 &&
-        buildCandidatePool(
-          allInputs.map((input) => ({
-            ...input,
-            eligible:
-              input.eligible && !hasExcludedGenre(input.movieId) && fitsTheme(input.movieId),
-          })),
-          method,
-        ).length > 0;
-      const genresEmptied =
-        !unverified &&
-        excludedGenres.size > 0 &&
-        buildCandidatePool(
-          presentInputs.map((input) => ({
-            ...input,
-            eligible: input.eligible && fitsTheme(input.movieId),
-          })),
-          method,
-        ).length > 0;
-      const reason = unverified
-        ? "AVAILABILITY_UNVERIFIED"
-        : memberEmptied
-          ? "NO_CANDIDATES_FOR_MEMBER"
-          : presentEmptied
-            ? "NO_CANDIDATES_FOR_PRESENT"
-            : genresEmptied
-              ? "NO_CANDIDATES_FOR_GENRES"
-              : themeEmptied
-                ? "NO_CANDIDATES_FOR_THEME"
-                : "NO_ELIGIBLE_CANDIDATES";
-      const [run] = await tx
-        .insert(selectionRuns)
-        .values({
-          groupId: actor.groupId,
-          triggeredBy: actor.profileId,
-          status: unverified ? "FAILED" : "SKIPPED",
-          reason,
-          finishedAt: now,
-        })
-        .returning({ id: selectionRuns.id });
-      return unverified
-        ? { kind: "UNVERIFIED" as const, runId: run.id }
-        : memberEmptied
-          ? { kind: "NO_MEMBER_MATCH" as const, runId: run.id, member: announced.member.name }
-          : presentEmptied
-            ? { kind: "NO_PRESENT_MATCH" as const, runId: run.id }
-            : genresEmptied
-              ? { kind: "NO_GENRE_MATCH" as const, runId: run.id }
-              : themeEmptied
-                ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
-                : { kind: "SKIPPED" as const, runId: run.id };
-    }
-
-    // The round is read under the same lock, so two draws cannot both advance it from the same state.
-    const lap = announced ? await loadMemberLap(tx, actor.groupId) : [];
-    const drawn =
-      method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt);
-    const movie = proposed.find((m) => m.id === drawn.movieId);
-    if (!movie) {
-      throw new Error("The winner is not among the proposed movies");
-    }
-    const memberPayload: MemberDrawPayload | null = announced
-      ? {
-          member: announced.member,
-          movies: pool.length,
-          round: announced.round,
-          excluded: announced.excluded,
-          restarted: announced.restarted,
-          lap: nextLap(lap, announced.restarted, announced.member.id),
-        }
-      : null;
-    const drawnIds = pool.map((entry) => entry.movieId);
-    // The pool is already in memory: no extra query. Fixed order, so the reel is repeatable.
-    const reel = drawnIds
-      .flatMap((movieId) => {
-        const candidate = proposed.find((m) => m.id === movieId);
-        return candidate?.posterPath
-          ? [{ tmdbId: candidate.tmdbId, posterPath: candidate.posterPath }]
-          : [];
-      })
-      .sort((a, b) => a.tmdbId - b.tmdbId);
-    return {
-      kind: "SELECTED" as const,
-      reel,
-      selection: await recordSelection(tx, {
-        actor,
-        movie,
-        method,
-        source: "MANUAL",
-        scheduledFor: screeningDate(context, input.scheduledFor, now),
-        proposers: proposers.get(movie.id) ?? [],
-        weight: drawn.weight,
-        poolSize: drawnIds.length,
-        totalWeight: totalWeight(pool),
-        theme,
-        variety,
-        memberDraw: memberPayload,
-        now,
-      }),
+    const namesOf = (ids: readonly number[]) =>
+      recent.filter((genre) => ids.includes(genre.id)).map((genre) => genre.name);
+    pool = result.pool;
+    variety = {
+      applied: result.applied,
+      recentCount: varietyConfig.recentCount,
+      factor: varietyConfig.factor,
+      recentGenres: recent.map((genre) => genre.name),
+      ignoredGenres: namesOf(result.ignoredGenreIds),
+      weights: result.pool.map((entry, index) => ({
+        movieId: entry.movieId,
+        base: memberPool[index].weight,
+        final: entry.weight,
+      })),
     };
-  });
+  }
 
+  if (pool.length === 0) {
+    // A movie that is off theme cannot be drawn whatever its availability, so only the ones
+    // that fit decide whether the failure is "could not verify" or "nothing available".
+    const unverified = proposed.some(
+      (movie) =>
+        fitsTheme(movie.id) &&
+        !hasExcludedGenre(movie.id) &&
+        (announced === null || proposedByAnnounced(movie.id)) &&
+        poolInputs.find((input) => input.movieId === movie.id)?.proposerIds.length !== 0 &&
+        evaluations.get(movie.id)?.availability === "UNKNOWN",
+    );
+    // The theme left movies, but none of them is on the announced member's list.
+    const memberEmptied = announced !== null && themedPool.length > 0;
+    const eligibleWithoutTheme = unverified ? 0 : buildCandidatePool(poolInputs, method).length;
+    const themeEmptied = eligibleWithoutTheme > 0;
+    const presentEmptied =
+      !unverified &&
+      absent.size > 0 &&
+      buildCandidatePool(
+        allInputs.map((input) => ({
+          ...input,
+          eligible: input.eligible && !hasExcludedGenre(input.movieId) && fitsTheme(input.movieId),
+        })),
+        method,
+      ).length > 0;
+    const genresEmptied =
+      !unverified &&
+      excludedGenres.size > 0 &&
+      buildCandidatePool(
+        presentInputs.map((input) => ({
+          ...input,
+          eligible: input.eligible && fitsTheme(input.movieId),
+        })),
+        method,
+      ).length > 0;
+    const reason = unverified
+      ? "AVAILABILITY_UNVERIFIED"
+      : memberEmptied
+        ? "NO_CANDIDATES_FOR_MEMBER"
+        : presentEmptied
+          ? "NO_CANDIDATES_FOR_PRESENT"
+          : genresEmptied
+            ? "NO_CANDIDATES_FOR_GENRES"
+            : themeEmptied
+              ? "NO_CANDIDATES_FOR_THEME"
+              : "NO_ELIGIBLE_CANDIDATES";
+    const [run] = await tx
+      .insert(selectionRuns)
+      .values({
+        groupId: actor.groupId,
+        triggeredBy: actor.profileId,
+        status: unverified ? "FAILED" : "SKIPPED",
+        reason,
+        finishedAt: now,
+      })
+      .returning({ id: selectionRuns.id });
+    return unverified
+      ? { kind: "UNVERIFIED" as const, runId: run.id }
+      : memberEmptied
+        ? { kind: "NO_MEMBER_MATCH" as const, runId: run.id, member: announced.member.name }
+        : presentEmptied
+          ? { kind: "NO_PRESENT_MATCH" as const, runId: run.id }
+          : genresEmptied
+            ? { kind: "NO_GENRE_MATCH" as const, runId: run.id }
+            : themeEmptied
+              ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
+              : { kind: "SKIPPED" as const, runId: run.id };
+  }
+
+  // The round is read under the same lock, so two draws cannot both advance it from the same state.
+  const lap = announced ? await loadMemberLap(tx, actor.groupId) : [];
+  const drawn =
+    method === "WEIGHTED" ? pickWeighted(pool, randomInt) : pickUniform(pool, randomInt);
+  const movie = proposed.find((m) => m.id === drawn.movieId);
+  if (!movie) {
+    throw new Error("The winner is not among the proposed movies");
+  }
+  const memberPayload: MemberDrawPayload | null = announced
+    ? {
+        member: announced.member,
+        movies: pool.length,
+        round: announced.round,
+        excluded: announced.excluded,
+        restarted: announced.restarted,
+        lap: nextLap(lap, announced.restarted, announced.member.id),
+      }
+    : null;
+  const drawnIds = pool.map((entry) => entry.movieId);
+  // The pool is already in memory: no extra query. Fixed order, so the reel is repeatable.
+  const reel = drawnIds
+    .flatMap((movieId) => {
+      const candidate = proposed.find((m) => m.id === movieId);
+      return candidate?.posterPath
+        ? [{ tmdbId: candidate.tmdbId, posterPath: candidate.posterPath }]
+        : [];
+    })
+    .sort((a, b) => a.tmdbId - b.tmdbId);
+  return {
+    kind: "SELECTED" as const,
+    reel,
+    selection: await recordSelection(tx, {
+      actor,
+      movie,
+      method,
+      source: "MANUAL",
+      scheduledFor: screeningDate(context, input.scheduledFor, now),
+      proposers: proposers.get(movie.id) ?? [],
+      weight: drawn.weight,
+      poolSize: drawnIds.length,
+      totalWeight: totalWeight(pool),
+      theme,
+      variety,
+      memberDraw: memberPayload,
+      redrawOf: input.redrawOf,
+      now,
+    }),
+  };
+}
+
+/** What the caller is told about a draw: the movie, or why nothing was drawn. */
+function outcomeOf(result: Awaited<ReturnType<typeof drawInTransaction>>): SelectionOutcome {
   if (result.kind === "SELECTED") {
     return { ...result.selection, reel: result.reel };
   }
@@ -470,6 +505,104 @@ export async function drawMovie(
     };
   }
   return { outcome: "SKIPPED", reason: "NO_ELIGIBLE_CANDIDATES", runId: result.runId };
+}
+
+/** What the cancelled screening says in its history when a redraw replaces it. */
+const REDRAW_REASON = "Film non gradito: estratto un altro";
+
+/** A chain of redraws is followed at most this far back, to stay bounded. */
+const MAX_REDRAWS = 20;
+
+/**
+ * The movies already turned down this evening: the one on screen and the ones it replaced, found
+ * by following `redrawOf` through the SELECTED events. All of them stay out of the next draw.
+ */
+async function turnedDownMovieIds(
+  tx: Database,
+  groupId: string,
+  active: { id: string; movieId: string },
+): Promise<string[]> {
+  const ids = [active.movieId];
+  let screeningId = active.id;
+  for (let step = 0; step < MAX_REDRAWS; step++) {
+    const [event] = await loadEventPayloads(tx, groupId, [screeningId], "SELECTED");
+    const previous = z
+      .uuid()
+      .safeParse((event?.payload as { redrawOf?: unknown } | null)?.redrawOf);
+    if (!previous.success) {
+      break;
+    }
+    const [row] = await tx
+      .select({ id: screenings.id, movieId: screenings.movieId })
+      .from(screenings)
+      .where(and(eq(screenings.id, previous.data), eq(screenings.groupId, groupId)))
+      .limit(1);
+    if (!row) {
+      break;
+    }
+    ids.push(row.movieId);
+    screeningId = row.id;
+  }
+  return ids;
+}
+
+/**
+ * The movie that came out is not liked: the admin has another one drawn. The screening on screen
+ * is cancelled (its movie goes back to the pool, as for any cancellation) and a new one is drawn
+ * with the same method, theme and date, leaving out that movie and the ones turned down before it.
+ * All in one transaction: if there is nothing else to draw, nothing changes and the movie stays.
+ */
+export async function redrawMovie(
+  db: Database,
+  client: TmdbClient,
+  actor: Actor,
+  screeningId: string,
+  { now = new Date(), randomInt = secureRandomInt }: Deps = {},
+): Promise<Extract<SelectionOutcome, { outcome: "SELECTED" }>> {
+  await assertAdmin(db, actor);
+  const before = await loadGroupContext(db, actor.groupId);
+  if (before.selectionMethod === "ADMIN_CHOICE") {
+    throw new DomainError("DRAW_NOT_ALLOWED", "This group's selection method is admin choice");
+  }
+  await evaluateMovies(db, client, before, await listProposedMovies(db, actor.groupId), now);
+
+  const result = await withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertAdmin(tx, actor);
+    const [current] = await tx
+      .select({
+        id: screenings.id,
+        movieId: screenings.movieId,
+        status: screenings.status,
+        scheduledFor: screenings.scheduledFor,
+      })
+      .from(screenings)
+      .where(and(eq(screenings.id, screeningId), eq(screenings.groupId, actor.groupId)))
+      .limit(1);
+    if (!current) {
+      throw new DomainError("NOT_FOUND", "Screening not found");
+    }
+    const turnedDown = await turnedDownMovieIds(tx, actor.groupId, current);
+    // Goes through the one place that changes a status; it refuses a screening that is closed.
+    await cancelScreening(tx, actor, current.id, { reason: REDRAW_REASON }, { now });
+    const drawn = await drawInTransaction(
+      tx,
+      actor,
+      {
+        scheduledFor: current.scheduledFor ?? undefined,
+        excludedMovieIds: turnedDown,
+        redrawOf: current.id,
+      },
+      { now, randomInt },
+    );
+    if (drawn.kind !== "SELECTED") {
+      throw new DomainError("NO_OTHER_MOVIE", "There is no other movie to draw", {
+        reason: drawn.kind,
+      });
+    }
+    return drawn;
+  });
+  return { ...result.selection, reel: result.reel };
 }
 
 /**

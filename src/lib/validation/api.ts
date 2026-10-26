@@ -72,6 +72,9 @@ export const postponeSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+/** Another draw takes nothing: the movie, method, theme and date come from the screening. */
+export const redrawSchema = z.object({});
+
 export const watchedSchema = z.object({ watchedAt: scheduledFor.optional() });
 
 /** Cancelling must be confirmed explicitly; the reason is optional. */

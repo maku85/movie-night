@@ -4,6 +4,7 @@ import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin
 import { DrawPanel } from "@/components/admin/draw-panel";
 import { MemberDrawControl } from "@/components/admin/member-draw-control";
 import { MovieChooser } from "@/components/admin/movie-chooser";
+import { RedrawPanel } from "@/components/admin/redraw-panel";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { PageHeader } from "@/components/layout/page-header";
@@ -122,6 +123,16 @@ export default async function AdminScreeningPage({
                 />
               </AdminAction>
             </Card>
+            {settings.selectionMethod !== "ADMIN_CHOICE" ? (
+              <Card className="p-5">
+                <h2 className="text-section mb-1">Il film non piace?</h2>
+                <p className="text-muted-foreground mb-3 text-sm">
+                  Ne esce un altro a sorte, con la stessa data e lo stesso tema. Questo e quelli già
+                  scartati non possono uscire di nuovo.
+                </p>
+                <RedrawPanel screeningId={screening.id} />
+              </Card>
+            ) : null}
             {/* Apart from the routine actions: this one undoes the selection. */}
             <Card className="border-destructive/40 mt-8 p-5">
               <h2 className="text-section mb-1">Annulla selezione</h2>

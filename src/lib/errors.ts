@@ -25,6 +25,7 @@ const STATUS_BY_CODE = {
   MOVIE_ALREADY_WATCHED: 409,
   MOVIE_ALREADY_SELECTED: 409,
   MOVIE_NOT_AVAILABLE: 409,
+  NO_OTHER_MOVIE: 409,
   FEATURE_DISABLED: 409,
   SCREENING_NOT_WATCHED: 409,
   NOT_ATTENDED: 409,
@@ -82,6 +83,8 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   MOVIE_ALREADY_WATCHED: "Questo film è già stato visto dal gruppo.",
   MOVIE_ALREADY_SELECTED: "Questo è il film della settimana: non si può più proporre.",
   MOVIE_NOT_AVAILABLE: "Questo film non è disponibile sui servizi del gruppo.",
+  NO_OTHER_MOVIE:
+    "Non c’è un altro film estraibile: resta quello attuale. Aspetta altre proposte o scegli a mano.",
   FEATURE_DISABLED: "Questa funzione non è attiva per il gruppo.",
   SCREENING_NOT_WATCHED: "Si può votare solo un film già visto.",
   NOT_ATTENDED: "Puoi votare solo se eri presente alla serata.",

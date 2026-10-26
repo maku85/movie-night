@@ -8,7 +8,7 @@ import { DrawReel } from "@/components/admin/draw-reel";
 
 const MAX_DECOYS = 11;
 
-const drawResultSchema = z.discriminatedUnion("outcome", [
+export const drawResultSchema = z.discriminatedUnion("outcome", [
   z.object({
     outcome: z.literal("SELECTED"),
     screening: z.object({ tmdbId: z.number(), title: z.string() }),
@@ -22,7 +22,23 @@ const drawResultSchema = z.discriminatedUnion("outcome", [
   }),
 ]);
 
-type Stage = { title: string; winnerPath: string | null; decoys: string[] };
+export type Stage = { title: string; winnerPath: string | null; decoys: string[] };
+
+/** What the reel needs from a drawn screening. */
+export function stageOf(
+  selected: Extract<z.infer<typeof drawResultSchema>, { outcome: "SELECTED" }>,
+): Stage {
+  const { screening, reel } = selected;
+  const { tmdbId, title } = screening;
+  return {
+    title,
+    winnerPath: reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null,
+    decoys: reel
+      .filter((p) => p.tmdbId !== tmdbId)
+      .slice(0, MAX_DECOYS)
+      .map((p) => p.posterPath),
+  };
+}
 
 /**
  * The draw form. The server draws; once it has answered, the reel stages the result before the
@@ -87,16 +103,10 @@ export function DrawPanel({
       }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
-    const { screening, reel } = parsed.data;
-    const { tmdbId, title } = screening;
-    const winnerPath = reel.find((p) => p.tmdbId === tmdbId)?.posterPath ?? null;
-    const decoys = reel
-      .filter((p) => p.tmdbId !== tmdbId)
-      .slice(0, MAX_DECOYS)
-      .map((p) => p.posterPath);
+    const next = stageOf(parsed.data);
     await new Promise<void>((resolve) => {
       done.current = resolve;
-      setStage({ title, winnerPath, decoys });
+      setStage(next);
     });
   }
 
