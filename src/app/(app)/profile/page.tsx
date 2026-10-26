@@ -2,6 +2,7 @@ import { ChevronRight, History, Plus, ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
+import { InstallApp } from "@/components/layout/install-app";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListStats } from "@/components/movies/list-stats";
 import { Badge } from "@/components/ui/badge";
@@ -152,6 +153,8 @@ export default async function ProfilePage() {
             </Link>
           </section>
         ) : null}
+
+        <InstallApp />
 
         <div className="pt-2">
           <SignOutButton />

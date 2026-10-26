@@ -58,6 +58,7 @@ import { BottomNav, BrandMark } from "@/components/layout/bottom-nav";
 import { EmptyState } from "@/components/layout/empty-state";
 import { GroupProvider } from "@/components/layout/group-context";
 import { GroupSwitcher } from "@/components/layout/group-switcher";
+import { InstallApp, InstallBanner } from "@/components/layout/install-app";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   HeaderSkeleton,
@@ -1049,6 +1050,11 @@ describe("pages behind a session", () => {
     ];
     expect(await violationsOf(<GroupShortcuts members={members} />)).toEqual([]);
     expect(inGroupMarkup(<GroupShortcuts members={members} />)).toContain("2 persone nel gruppo");
+  });
+
+  it("the install section shows nothing before the browser says what applies", () => {
+    expect(inGroupMarkup(<InstallApp />)).toBe("");
+    expect(inGroupMarkup(<InstallBanner />)).toBe("");
   });
 
   it("the avatar form groups its options and names each one", async () => {

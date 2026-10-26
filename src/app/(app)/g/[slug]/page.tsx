@@ -2,6 +2,7 @@ import { Clapperboard } from "lucide-react";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { GroupLink } from "@/components/layout/group-context";
+import { InstallBanner } from "@/components/layout/install-app";
 import { PageHeader } from "@/components/layout/page-header";
 import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MemberBanner } from "@/components/movies/member-banner";
@@ -52,6 +53,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
   return (
     <>
       <PageHeader title="Film della settimana" description="La prossima serata del gruppo." />
+      <InstallBanner />
       {!home ? (
         <div className="max-w-3xl">
           {votePrompt ? (
