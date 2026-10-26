@@ -126,7 +126,7 @@ export default async function MoviePage({ params }: PageProps<"/g/[slug]/movies/
 
         {proposedBy ? (
           <div className="flex items-center gap-2">
-            <AvatarStack names={proposers.map((p) => p.displayName)} max={5} />
+            <AvatarStack names={proposers.map((p) => p.displayName)} looks={proposers} max={5} />
             <p className="text-muted-foreground text-sm">{proposedBy}</p>
           </div>
         ) : null}

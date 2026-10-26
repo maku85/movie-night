@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { requireGroupList, requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
 import { groupPath } from "@/lib/group-path";
+import { AvatarForm } from "./avatar-form";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Profilo" };
@@ -28,7 +29,12 @@ export default async function ProfilePage() {
           aria-label="Il tuo account"
           className={`${CARD} flex items-center gap-4 space-y-0`}
         >
-          <MemberAvatar name={access.profile.displayName} size="lg" />
+          <MemberAvatar
+            name={access.profile.displayName}
+            color={access.profile.avatarColor}
+            creature={access.profile.avatarCreature}
+            size="lg"
+          />
           <div className="min-w-0 space-y-1">
             <p className="text-section truncate">{access.profile.displayName}</p>
             <p className="text-muted-foreground truncate text-sm">
@@ -50,6 +56,17 @@ export default async function ProfilePage() {
           <p className="text-muted-foreground text-sm">
             Il nome è lo stesso in tutti i tuoi gruppi.
           </p>
+        </section>
+
+        <section aria-labelledby="avatar" className={CARD}>
+          <h2 id="avatar" className="text-section">
+            Il tuo avatar
+          </h2>
+          <AvatarForm
+            name={access.profile.displayName}
+            color={access.profile.avatarColor}
+            creature={access.profile.avatarCreature}
+          />
         </section>
 
         <section aria-labelledby="groups" className={CARD}>

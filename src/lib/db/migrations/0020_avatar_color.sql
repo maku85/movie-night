@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "avatar_color" varchar(16);

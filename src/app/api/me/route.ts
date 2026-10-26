@@ -1,10 +1,10 @@
 import { handleApi, json, readJson } from "@/lib/api/respond";
 import { requireIdentityApi } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
-import { profileUpdateSchema } from "@/lib/validation/api";
+import { profilePatchSchema } from "@/lib/validation/api";
 import { type GroupMembership, listMemberships } from "@/services/access-service";
 import { countMembers } from "@/services/group-list-service";
-import { updateDisplayName } from "@/services/profile-service";
+import { updateAvatar, updateDisplayName } from "@/services/profile-service";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,8 @@ function body(
       id: profile.id,
       displayName: profile.displayName,
       avatarUrl: profile.avatarUrl,
+      avatarColor: profile.avatarColor,
+      avatarCreature: profile.avatarCreature,
       username: profile.username,
     },
     memberships: memberships.map(({ slug, groupName, role, groupId }) => ({
@@ -50,9 +52,17 @@ export function GET(request: Request) {
 export function PATCH(request: Request) {
   return handleApi(request, { mutating: true }, async () => {
     const current = await requireIdentityApi();
-    const { displayName } = await readJson(request, profileUpdateSchema);
-    await updateDisplayName(getDb(), current.profile.id, displayName);
-    current.profile.displayName = displayName;
+    const { displayName, avatarColor, avatarCreature } = await readJson(
+      request,
+      profilePatchSchema,
+    );
+    if (displayName !== undefined) {
+      await updateDisplayName(getDb(), current.profile.id, displayName);
+      current.profile.displayName = displayName;
+    }
+    await updateAvatar(getDb(), current.profile.id, { avatarColor, avatarCreature });
+    if (avatarColor !== undefined) current.profile.avatarColor = avatarColor;
+    if (avatarCreature !== undefined) current.profile.avatarCreature = avatarCreature;
     return json(await bodyFor(current));
   });
 }

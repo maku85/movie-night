@@ -16,6 +16,10 @@ export const profiles = pgTable(
     authEmail: text("auth_email"),
     displayName: varchar("display_name", { length: 80 }).notNull(),
     avatarUrl: text("avatar_url"),
+    // One of `AVATAR_COLORS`; null is the group colour.
+    avatarColor: varchar("avatar_color", { length: 16 }),
+    // A creature seed (`creatureTraits`) shown instead of the initials; null keeps the initials.
+    avatarCreature: varchar("avatar_creature", { length: 12 }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

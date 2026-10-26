@@ -29,6 +29,7 @@ import { CalendarClock, Clapperboard, ShieldCheck, Users } from "lucide-react";
 import { DismissedList } from "@/app/(app)/g/[slug]/catalog/swipe/dismissed-list";
 import { LeaveGroupButton } from "@/app/(app)/groups/leave-group-button";
 import { NewGroupForm } from "@/app/(app)/groups/new/new-group-form";
+import { AvatarForm } from "@/app/(app)/profile/avatar-form";
 import { ProfileForm } from "@/app/(app)/profile/profile-form";
 import AuthError from "@/app/(auth)/error";
 import {
@@ -1020,6 +1021,12 @@ describe("pages behind a session", () => {
 
   it("the profile form has a label on its field", async () => {
     expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
+  });
+
+  it("the avatar form groups its options and names each one", async () => {
+    expect(await violationsOf(<AvatarForm name="Mauro" color="blue" creature={null} />)).toEqual(
+      [],
+    );
   });
 });
 

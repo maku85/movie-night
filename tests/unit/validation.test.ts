@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   auditQuerySchema,
+  avatarSchema,
   cancelSchema,
   chooseSchema,
   drawSchema,
   historyQuerySchema,
   postponeSchema,
+  profilePatchSchema,
   settingsSchema,
   watchedSchema,
 } from "@/lib/validation/api";
@@ -218,5 +220,40 @@ describe("the catalog query and the deck filters", () => {
     for (const bad of [{ genre: 0 }, { minRating: 10 }, { language: "english" }, { sort: "x" }]) {
       expect(deckFiltersSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
+  });
+});
+
+describe("avatar", () => {
+  it("takes a known colour and a well-formed creature seed, each or null", () => {
+    expect(avatarSchema.parse({ avatarColor: "blue", avatarCreature: "k3f9a2zq" })).toEqual({
+      avatarColor: "blue",
+      avatarCreature: "k3f9a2zq",
+    });
+    expect(avatarSchema.parse({ avatarColor: null, avatarCreature: null })).toEqual({
+      avatarColor: null,
+      avatarCreature: null,
+    });
+    for (const avatarColor of ["#ff0000", "Blue", "", 3]) {
+      expect(
+        avatarSchema.safeParse({ avatarColor, avatarCreature: null }).success,
+        String(avatarColor),
+      ).toBe(false);
+    }
+    for (const avatarCreature of ["abc", "UPPERCASE1", "<svg/>", "x".repeat(13), ""]) {
+      expect(
+        avatarSchema.safeParse({ avatarColor: null, avatarCreature }).success,
+        avatarCreature,
+      ).toBe(false);
+    }
+    expect(avatarSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("the profile PATCH takes any of the fields but not none", () => {
+    expect(profilePatchSchema.safeParse({ avatarColor: "red" }).success).toBe(true);
+    expect(profilePatchSchema.safeParse({ avatarCreature: "k3f9a2zq" }).success).toBe(true);
+    expect(profilePatchSchema.safeParse({ avatarCreature: null }).success).toBe(true);
+    expect(profilePatchSchema.safeParse({ displayName: "Anna" }).success).toBe(true);
+    expect(profilePatchSchema.safeParse({}).success).toBe(false);
+    expect(profilePatchSchema.safeParse({ displayName: "  " }).success).toBe(false);
   });
 });

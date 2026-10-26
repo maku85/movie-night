@@ -19,7 +19,12 @@ import { ensureMovieDetails, type MovieRow } from "./movie-service";
 
 type Options = { now?: Date };
 
-export type Proposer = { profileId: string; displayName: string };
+export type Proposer = {
+  profileId: string;
+  displayName: string;
+  avatarColor?: string | null;
+  avatarCreature?: string | null;
+};
 
 export type WatchlistItem = {
   movie: MovieRow;
@@ -52,6 +57,8 @@ export async function loadProposers(
       movieId: watchlistEntries.movieId,
       profileId: profiles.id,
       displayName: profiles.displayName,
+      avatarColor: profiles.avatarColor,
+      avatarCreature: profiles.avatarCreature,
     })
     .from(watchlistEntries)
     .innerJoin(profiles, eq(profiles.id, watchlistEntries.profileId))
@@ -61,7 +68,12 @@ export async function loadProposers(
     .orderBy(profiles.displayName, profiles.id);
   for (const row of rows) {
     const list = byMovie.get(row.movieId) ?? [];
-    list.push({ profileId: row.profileId, displayName: row.displayName });
+    list.push({
+      profileId: row.profileId,
+      displayName: row.displayName,
+      avatarColor: row.avatarColor,
+      avatarCreature: row.avatarCreature,
+    });
     byMovie.set(row.movieId, list);
   }
   return byMovie;

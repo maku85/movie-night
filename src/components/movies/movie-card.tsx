@@ -126,7 +126,7 @@ export function MovieCard({
         </div>
         {proposedBy ? (
           <div className="flex min-w-0 items-center gap-2 px-0.5">
-            <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+            <AvatarStack names={item.proposers.map((p) => p.displayName)} looks={item.proposers} />
             <span className="sr-only">{proposedBy}</span>
             <span aria-hidden className="text-muted-foreground text-meta min-w-0 truncate">
               {proposersSummary(item.proposers, viewerProfileId, item.hiddenProposers)}

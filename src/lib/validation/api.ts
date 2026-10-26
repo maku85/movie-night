@@ -1,9 +1,30 @@
 import { z } from "zod";
+import { AVATAR_COLOR_IDS } from "@/lib/avatar-colors";
+import { CREATURE_SEED_PATTERN } from "@/lib/avatar-creature";
 import { MAX_INVITATION_DAYS } from "@/lib/constants";
 
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(1, "Inserisci un nome.").max(80, "Massimo 80 caratteri."),
 });
+
+export const avatarSchema = z.object({
+  avatarColor: z.enum(AVATAR_COLOR_IDS).nullable(),
+  avatarCreature: z.string().regex(CREATURE_SEED_PATTERN).nullable(),
+});
+
+/** The API takes either or both: at least one field must be present. */
+export const profilePatchSchema = profileUpdateSchema
+  .partial()
+  .extend(avatarSchema.partial().shape)
+  .refine(
+    (value) =>
+      value.displayName !== undefined ||
+      value.avatarColor !== undefined ||
+      value.avatarCreature !== undefined,
+    {
+      message: "Nothing to update.",
+    },
+  );
 
 export const createInvitationSchema = z.object({
   expiresInDays: z.int().min(1).max(MAX_INVITATION_DAYS).optional(),

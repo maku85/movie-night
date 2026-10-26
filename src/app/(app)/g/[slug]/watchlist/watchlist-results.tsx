@@ -99,7 +99,11 @@ function MemberChips({
                 aria-current={active ? "page" : undefined}
                 className={chip(active)}
               >
-                <MemberAvatar name={member.displayName} />
+                <MemberAvatar
+                  name={member.displayName}
+                  color={member.avatarColor}
+                  creature={member.avatarCreature}
+                />
                 {isViewer ? "Te" : member.displayName}
               </GroupLink>
             </li>

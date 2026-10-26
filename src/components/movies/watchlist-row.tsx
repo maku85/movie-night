@@ -84,7 +84,7 @@ export function WatchlistRow({
         )}
         {showProposers && proposedBy ? (
           <div className="flex items-center gap-2">
-            <AvatarStack names={item.proposers.map((p) => p.displayName)} />
+            <AvatarStack names={item.proposers.map((p) => p.displayName)} looks={item.proposers} />
             <p className="text-muted-foreground text-meta">{proposedBy}</p>
             {weight !== null ? <WeightDots weight={weight} total={memberCount} /> : null}
           </div>

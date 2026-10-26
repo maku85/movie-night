@@ -11,6 +11,8 @@ export type MemberSummary = {
   membershipId: string;
   profileId: string;
   displayName: string;
+  avatarColor: string | null;
+  avatarCreature: string | null;
   role: "ADMIN" | "MEMBER";
   joinedAt: Date;
 };
@@ -22,6 +24,8 @@ export async function listMembers(db: Database, actor: Actor): Promise<MemberSum
       membershipId: memberships.id,
       profileId: profiles.id,
       displayName: profiles.displayName,
+      avatarColor: profiles.avatarColor,
+      avatarCreature: profiles.avatarCreature,
       role: memberships.role,
       joinedAt: memberships.joinedAt,
     })

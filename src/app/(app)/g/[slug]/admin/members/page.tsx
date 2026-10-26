@@ -32,7 +32,11 @@ export default async function AdminMembersPage({ params }: PageProps<"/g/[slug]/
       <ul className="divide-y rounded-xl border">
         {members.map((member) => (
           <li key={member.membershipId} className="flex flex-wrap items-center gap-3 p-4">
-            <MemberAvatar name={member.displayName} />
+            <MemberAvatar
+              name={member.displayName}
+              color={member.avatarColor}
+              creature={member.avatarCreature}
+            />
             <div className="min-w-40 flex-1">
               <strong>
                 {member.displayName}

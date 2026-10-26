@@ -15,6 +15,8 @@ const expectedColumns: Record<string, string[]> = {
     "auth_email",
     "display_name",
     "avatar_url",
+    "avatar_color",
+    "avatar_creature",
     "created_at",
     "updated_at",
   ],
