@@ -32,15 +32,28 @@ export function DrawPanel({
   offerAvoidRepeats = false,
   memberAnnounced = false,
   dateHint,
+  members = [],
 }: {
   offerAvoidRepeats?: boolean;
   /** A member is announced: the movie comes from their list, so the anti-repetition is off. */
   memberAnnounced?: boolean;
   /** What happens to the date when the field is left empty. */
   dateHint?: string;
+  /** Offered only when no member can be announced: the admin unticks who is away tonight. */
+  members?: readonly { profileId: string; displayName: string }[];
 }) {
+  const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
+
+  function toggle(profileId: string, away: boolean) {
+    setAbsent((current) => {
+      const next = new Set(current);
+      if (away) next.add(profileId);
+      else next.delete(profileId);
+      return next;
+    });
+  }
 
   async function reveal(result: unknown) {
     const parsed = drawResultSchema.safeParse(result);
@@ -52,6 +65,9 @@ export function DrawPanel({
       if (parsed.data.reason === "NO_CANDIDATES_FOR_THEME") {
         const others = parsed.data.eligibleWithoutTheme ?? 0;
         return `Nessun film estraibile rispetta il tema. Senza tema ce ne sarebbero ${others}: aspetta altre proposte o togli il tema.`;
+      }
+      if (parsed.data.reason === "NO_CANDIDATES_FOR_PRESENT") {
+        return "Nessun film estraibile è stato proposto da chi c’è. Rimetti qualcuno tra i presenti.";
       }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
@@ -82,9 +98,33 @@ export function DrawPanel({
           endpoint="/admin/selections/draw"
           label="Estrai un film"
           success="Film estratto"
-          payload={{}}
+          payload={absent.size > 0 ? { absentIds: [...absent] } : {}}
           onSuccess={reveal}
         >
+          {members.length > 1 ? (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1.5 text-sm">Chi c’è stasera</legend>
+              <div className="flex flex-wrap gap-2">
+                {members.map((member) => (
+                  <label
+                    key={member.profileId}
+                    className="has-focus-visible:ring-ring has-checked:border-primary has-checked:bg-primary/10 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm has-focus-visible:ring-2"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!absent.has(member.profileId)}
+                      onChange={(event) => toggle(member.profileId, !event.target.checked)}
+                      className="sr-only"
+                    />
+                    {member.displayName}
+                  </label>
+                ))}
+              </div>
+              <p className="text-muted-foreground text-xs">
+                Togli chi non c’è: i film proposti solo da loro restano fuori da questa estrazione.
+              </p>
+            </fieldset>
+          ) : null}
           <DrawOptions offerAvoidRepeats={offerAvoidRepeats} memberAnnounced={memberAnnounced} />
           <AdminInput
             name="scheduledFor"

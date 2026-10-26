@@ -39,6 +39,14 @@ describe("drawSchema", () => {
   });
 });
 
+describe("drawSchema absentIds", () => {
+  it("accepts a list of member ids and rejects anything else", () => {
+    const id = "6f1c0f0e-8a52-4a53-9d0e-0a4b1b7b2c11";
+    expect(drawSchema.parse({ absentIds: [id] }).absentIds).toEqual([id]);
+    expect(drawSchema.safeParse({ absentIds: ["x"] }).success).toBe(false);
+  });
+});
+
 describe("chooseSchema", () => {
   it("needs a positive integer TMDB id", () => {
     expect(chooseSchema.safeParse({ tmdbId: 157336 }).success).toBe(true);

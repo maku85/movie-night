@@ -57,6 +57,11 @@ export type SelectionOutcome =
       runId: string;
       /** How many movies the draw would have had without the theme. */
       eligibleWithoutTheme: number;
+    }
+  | {
+      outcome: "SKIPPED";
+      reason: "NO_CANDIDATES_FOR_PRESENT";
+      runId: string;
     };
 
 /** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
@@ -173,6 +178,8 @@ export async function drawMovie(
   input: {
     scheduledFor?: Date;
     avoidRepeats?: boolean;
+    /** Members away tonight; only valid while no member is announced. */
+    absentIds?: readonly string[];
   } = {},
   { now = new Date(), randomInt = secureRandomInt }: Deps = {},
 ): Promise<SelectionOutcome> {
@@ -218,10 +225,24 @@ export async function drawMovie(
       actor.groupId,
       proposed.map((movie) => movie.id),
     );
-    const poolInputs = proposed.map((movie) => ({
+    // Read after the lock, like the theme: announcing or clearing a member cannot slip in between.
+    const announced = await loadAnnouncedMember(tx, actor.groupId);
+    const absent = new Set(input.absentIds ?? []);
+    if (announced !== null && absent.size > 0) {
+      throw new DomainError(
+        "VALIDATION_ERROR",
+        "Absent members cannot be set while a member is announced",
+      );
+    }
+    const allInputs = proposed.map((movie) => ({
       movieId: movie.id,
       proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
       eligible: evaluations.get(movie.id)?.availability === "ELIGIBLE",
+    }));
+    // A movie only absent members proposed has no proposer left; the weight counts those present.
+    const poolInputs = allInputs.map((input) => ({
+      ...input,
+      proposerIds: input.proposerIds.filter((id) => !absent.has(id)),
     }));
     const fitsTheme = (movieId: string) => {
       const movie = proposed.find((m) => m.id === movieId);
@@ -234,8 +255,6 @@ export async function drawMovie(
       })),
       method,
     );
-    // Read after the lock, like the theme: announcing or clearing a member cannot slip in between.
-    const announced = await loadAnnouncedMember(tx, actor.groupId);
     const proposedByAnnounced = (movieId: string) =>
       (proposers.get(movieId) ?? []).some((p) => p.profileId === announced?.member.id);
     // Inside the announced member's list every movie weighs the same, whatever the method.
@@ -287,19 +306,32 @@ export async function drawMovie(
         (movie) =>
           fitsTheme(movie.id) &&
           (announced === null || proposedByAnnounced(movie.id)) &&
+          poolInputs.find((input) => input.movieId === movie.id)?.proposerIds.length !== 0 &&
           evaluations.get(movie.id)?.availability === "UNKNOWN",
       );
       // The theme left movies, but none of them is on the announced member's list.
       const memberEmptied = announced !== null && themedPool.length > 0;
       const eligibleWithoutTheme = unverified ? 0 : buildCandidatePool(poolInputs, method).length;
       const themeEmptied = eligibleWithoutTheme > 0;
+      const presentEmptied =
+        !unverified &&
+        absent.size > 0 &&
+        buildCandidatePool(
+          allInputs.map((input) => ({
+            ...input,
+            eligible: input.eligible && fitsTheme(input.movieId),
+          })),
+          method,
+        ).length > 0;
       const reason = unverified
         ? "AVAILABILITY_UNVERIFIED"
         : memberEmptied
           ? "NO_CANDIDATES_FOR_MEMBER"
-          : themeEmptied
-            ? "NO_CANDIDATES_FOR_THEME"
-            : "NO_ELIGIBLE_CANDIDATES";
+          : presentEmptied
+            ? "NO_CANDIDATES_FOR_PRESENT"
+            : themeEmptied
+              ? "NO_CANDIDATES_FOR_THEME"
+              : "NO_ELIGIBLE_CANDIDATES";
       const [run] = await tx
         .insert(selectionRuns)
         .values({
@@ -314,9 +346,11 @@ export async function drawMovie(
         ? { kind: "UNVERIFIED" as const, runId: run.id }
         : memberEmptied
           ? { kind: "NO_MEMBER_MATCH" as const, runId: run.id, member: announced.member.name }
-          : themeEmptied
-            ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
-            : { kind: "SKIPPED" as const, runId: run.id };
+          : presentEmptied
+            ? { kind: "NO_PRESENT_MATCH" as const, runId: run.id }
+            : themeEmptied
+              ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
+              : { kind: "SKIPPED" as const, runId: run.id };
     }
 
     // The round is read under the same lock, so two draws cannot both advance it from the same state.
@@ -378,6 +412,9 @@ export async function drawMovie(
       runId: result.runId,
       member: result.member,
     };
+  }
+  if (result.kind === "NO_PRESENT_MATCH") {
+    return { outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_PRESENT", runId: result.runId };
   }
   if (result.kind === "UNVERIFIED") {
     throw new DomainError(
