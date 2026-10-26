@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, ShieldCheck } from "lucide-react";
+import { ChevronRight, History, Plus, ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
@@ -103,21 +103,35 @@ export default async function ProfilePage() {
               </li>
             ))}
           </ul>
-          {groups.length > 1 || access.adminGroupCount > 0 ? (
-            <div className="flex flex-wrap gap-3">
-              {groups.length > 1 ? (
-                <Link href="/groups" className={buttonVariants({ variant: "outline" })}>
-                  Gestisci i gruppi
-                </Link>
-              ) : null}
-              {access.adminGroupCount > 0 ? (
-                <Link href="/groups/new" className={buttonVariants({ variant: "outline" })}>
-                  <Plus aria-hidden />
-                  Crea un gruppo
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={groupPath(access.slug, "/members")}
+              prefetch={false}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Users aria-hidden />
+              Membri del gruppo
+            </Link>
+            <Link
+              href={groupPath(access.slug, "/history")}
+              prefetch={false}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <History aria-hidden />
+              Storico delle serate
+            </Link>
+            {groups.length > 1 ? (
+              <Link href="/groups" className={buttonVariants({ variant: "outline" })}>
+                Gestisci i gruppi
+              </Link>
+            ) : null}
+            {access.adminGroupCount > 0 ? (
+              <Link href="/groups/new" className={buttonVariants({ variant: "outline" })}>
+                <Plus aria-hidden />
+                Crea un gruppo
+              </Link>
+            ) : null}
+          </div>
         </section>
 
         {isAdmin ? (

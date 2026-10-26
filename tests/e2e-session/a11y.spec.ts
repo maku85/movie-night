@@ -23,6 +23,7 @@ const ADMIN_PAGES = [
   "/groups",
   "/groups/new",
   "/movies/27205",
+  "/members",
   "/admin",
   "/admin/settings",
   "/admin/providers",
@@ -39,6 +40,7 @@ const MEMBER_PAGES = [
   "/stats",
   "/catalog?view=cards",
   "/catalog/swipe?view=dismissed",
+  "/members",
   "/profile",
   "/groups",
 ];

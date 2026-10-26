@@ -35,6 +35,32 @@ export async function listMembers(db: Database, actor: Actor): Promise<MemberSum
     .orderBy(asc(memberships.joinedAt));
 }
 
+export type MemberDirectoryEntry = {
+  profileId: string;
+  displayName: string;
+  avatarColor: string | null;
+  avatarCreature: string | null;
+};
+
+/** Who is in the group, for any member: names and avatars only, no roles or join dates. */
+export async function listMemberDirectory(
+  db: Database,
+  actor: Actor,
+): Promise<MemberDirectoryEntry[]> {
+  await assertMember(db, actor);
+  return db
+    .select({
+      profileId: profiles.id,
+      displayName: profiles.displayName,
+      avatarColor: profiles.avatarColor,
+      avatarCreature: profiles.avatarCreature,
+    })
+    .from(memberships)
+    .innerJoin(profiles, eq(profiles.id, memberships.profileId))
+    .where(eq(memberships.groupId, actor.groupId))
+    .orderBy(asc(profiles.displayName), asc(profiles.id));
+}
+
 async function findTarget(db: Database, actor: Actor, membershipId: string) {
   const [target] = await db
     .select()

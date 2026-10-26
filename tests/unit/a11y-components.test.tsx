@@ -71,6 +71,7 @@ import { ActiveFilters, CatalogFilters } from "@/components/movies/catalog-filte
 import { CatalogViewToggle } from "@/components/movies/catalog-view";
 import { ExpandableText } from "@/components/movies/expandable-text";
 import { MemberBanner } from "@/components/movies/member-banner";
+import { GroupShortcuts } from "@/components/movies/members-link";
 import { MovieCard } from "@/components/movies/movie-card";
 import { MovieFacts } from "@/components/movies/movie-facts";
 import { MovieHero } from "@/components/movies/movie-hero";
@@ -1021,6 +1022,15 @@ describe("pages behind a session", () => {
 
   it("the profile form has a label on its field", async () => {
     expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
+  });
+
+  it("the group shortcuts are links with a readable name", async () => {
+    const members = [
+      { profileId: "1", displayName: "Anna", avatarColor: "blue", avatarCreature: null },
+      { profileId: "2", displayName: "Marco", avatarColor: null, avatarCreature: "k3f9a2zq" },
+    ];
+    expect(await violationsOf(<GroupShortcuts members={members} />)).toEqual([]);
+    expect(inGroupMarkup(<GroupShortcuts members={members} />)).toContain("2 persone nel gruppo");
   });
 
   it("the avatar form groups its options and names each one", async () => {

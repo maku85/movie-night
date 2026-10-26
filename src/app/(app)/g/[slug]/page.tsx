@@ -5,6 +5,7 @@ import { GroupLink } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { AttendancePanel } from "@/components/movies/attendance-panel";
 import { MemberBanner } from "@/components/movies/member-banner";
+import { GroupShortcuts } from "@/components/movies/members-link";
 import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
@@ -25,6 +26,7 @@ import { getAttendance, type ScreeningAttendance } from "@/services/attendance-s
 import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
 import { getNextMember } from "@/services/member-draw-service";
+import { listMemberDirectory } from "@/services/membership-service";
 import { getVotePrompt } from "@/services/ratings-service";
 import { getNextTheme } from "@/services/theme-service";
 
@@ -42,6 +44,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
   const isAdmin = access.role === "ADMIN";
   const theme = home ? null : await getNextTheme(db, actor);
   const nextMember = home ? null : await getNextMember(db, actor);
+  const members = await listMemberDirectory(db, actor);
   const votePrompt =
     !home && features.RATINGS.enabled && features.ATTENDANCE.enabled
       ? await getVotePrompt(db, actor)
@@ -92,6 +95,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
           isAdmin={isAdmin}
         />
       )}
+      <GroupShortcuts members={members} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdminAction } from "@/components/admin/admin-controls";
 import { GroupLink } from "@/components/layout/group-context";
 import { PageHeader } from "@/components/layout/page-header";
+import { MemberLink } from "@/components/movies/member-link";
 import { MemberAvatar } from "@/components/ui/member-avatar";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
 import { RECOVERY_INVITATION_HOURS } from "@/lib/constants";
@@ -39,7 +40,13 @@ export default async function AdminMembersPage({ params }: PageProps<"/g/[slug]/
             />
             <div className="min-w-40 flex-1">
               <strong>
-                {member.displayName}
+                <MemberLink
+                  profileId={member.profileId}
+                  viewerProfileId={access.profile.id}
+                  className="underline underline-offset-4"
+                >
+                  {member.displayName}
+                </MemberLink>
                 {member.profileId === access.profile.id ? " (tu)" : ""}
               </strong>
               <p className="text-muted-foreground text-sm">
