@@ -357,11 +357,12 @@ describe("shared building blocks", () => {
         "/g/beta",
         "/g/beta/catalog",
         "/g/beta/watchlist",
-        "/g/beta/history",
         "/g/beta/admin",
         "/profile",
       ]),
     );
+    // The history is reached from the Home and the profile, not from the bar.
+    expect(hrefs).not.toContain("/g/beta/history");
     expect(hrefs.filter((href) => /^\/(catalog|watchlist|history|admin)/.test(href))).toEqual([]);
     expect(bar.match(/aria-current="page"/g)).toHaveLength(1);
     expect(bar).toMatch(/aria-current="page"[^>]*>.*Home/);
@@ -377,6 +378,23 @@ describe("shared building blocks", () => {
       expect(bar.match(/aria-current="page"/g), path).toHaveLength(1);
       expect(bar, path).toMatch(/aria-current="page"[^>]*>.*Profilo/);
     }
+    pathname.current = "/g/beta/catalog";
+  });
+
+  it("from 1024 px the account link replaces the Profilo tab, and carries the current page", () => {
+    pathname.current = "/profile";
+    const bar = inGroupMarkup(<BottomNav account={{ name: "Anna Rossi", isAdmin: false }} />);
+    // The tab is hidden on desktop; the link with the name is the one that stays and lights up.
+    expect(bar).toContain('<li class="flex-1 lg:flex-none lg:hidden"><a aria-current="page"');
+    expect(bar).toMatch(
+      /<a aria-current="page" class="[^"]*" href="\/profile"><span[^>]*>[^<]*<\/span><span class="truncate">Anna Rossi/,
+    );
+    // On a phone the same tab shows the avatar and the name, and keeps "profilo" for screen readers.
+    expect(bar).toContain(
+      '<span class="max-w-full truncate">Anna Rossi</span><span class="sr-only"> (profilo)</span>',
+    );
+    // Without an account there is no such link, so the tab stays on every width.
+    expect(inGroupMarkup(<BottomNav />)).not.toContain("lg:flex-none lg:hidden");
     pathname.current = "/g/beta/catalog";
   });
 

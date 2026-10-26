@@ -55,11 +55,16 @@ export function chromeProps(access: {
   role: "ADMIN" | "MEMBER";
   groupCount: number;
   adminGroupCount: number;
-  profile: { displayName: string };
+  profile: { displayName: string; avatarColor?: string | null; avatarCreature?: string | null };
 }) {
   return {
     slug: access.slug,
-    account: { name: access.profile.displayName, isAdmin: access.role === "ADMIN" },
+    account: {
+      name: access.profile.displayName,
+      avatarColor: access.profile.avatarColor,
+      avatarCreature: access.profile.avatarCreature,
+      isAdmin: access.role === "ADMIN",
+    },
     // One group needs no switcher: the bar stays as it always was.
     switcher:
       access.groupCount > 1
