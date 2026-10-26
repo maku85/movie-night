@@ -3,11 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/forms/sign-out-button";
 import { PageHeader } from "@/components/layout/page-header";
+import { ListStats } from "@/components/movies/list-stats";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/ui/member-avatar";
-import { requireGroupList, requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
+import { actorOf, requireGroupList, requireIdentity, requireLandingGroup } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
 import { groupPath } from "@/lib/group-path";
+import { getMyListStats } from "@/services/stats-service";
 import { AvatarForm } from "./avatar-form";
 import { ProfileForm } from "./profile-form";
 
@@ -20,6 +23,7 @@ export default async function ProfilePage() {
   const { user } = await requireIdentity();
   const isAdmin = access.role === "ADMIN";
   const { memberships: groups } = await requireGroupList();
+  const list = await getMyListStats(getDb(), actorOf(access));
 
   return (
     <>
@@ -67,6 +71,13 @@ export default async function ProfilePage() {
             color={access.profile.avatarColor}
             creature={access.profile.avatarCreature}
           />
+        </section>
+
+        <section aria-labelledby="list" className={CARD}>
+          <h2 id="list" className="text-section">
+            La tua lista{groups.length > 1 ? ` in «${access.groupName}»` : ""}
+          </h2>
+          <ListStats stats={list} own />
         </section>
 
         <section aria-labelledby="groups" className={CARD}>

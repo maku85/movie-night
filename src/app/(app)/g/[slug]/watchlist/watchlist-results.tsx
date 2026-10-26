@@ -186,7 +186,15 @@ export async function WatchlistResults({
           activeProfileId={member.profileId}
         />
         <section aria-label={`Proposte di ${member.displayName}`} className="space-y-4">
-          <h2 className="text-section">Proposte di {member.displayName}</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="text-section">Proposte di {member.displayName}</h2>
+            <GroupLink
+              href={`/members/${member.profileId}`}
+              className="text-sm underline underline-offset-4"
+            >
+              Vedi il profilo
+            </GroupLink>
+          </div>
           {all.length > 0 && items.length === 0 ? (
             <NoMatch />
           ) : items.length === 0 ? (
