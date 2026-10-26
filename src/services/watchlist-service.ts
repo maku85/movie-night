@@ -206,6 +206,7 @@ async function buildItems(
   actor: Actor,
   rows: readonly MovieRow[],
   now: Date,
+  { revealProposers = false }: { revealProposers?: boolean } = {},
 ): Promise<WatchlistItem[]> {
   const context = await loadGroupContext(db, actor.groupId);
   const [evaluations, proposers, anonymous] = await Promise.all([
@@ -228,7 +229,7 @@ async function buildItems(
         availability: evaluation.availability,
         offers: evaluation.matchingOffers,
         ...visibleProposers(proposers.get(movie.id) ?? [], {
-          anonymous,
+          anonymous: anonymous && !revealProposers,
           viewerProfileId: actor.profileId,
           availability: evaluation.availability,
         }),
@@ -263,7 +264,10 @@ export async function getMyWatchlist(
   );
 }
 
-/** Any member can read another member's proposals, unless proposals are anonymous. */
+/**
+ * Any member can read another member's proposals, unless proposals are anonymous: then only an
+ * admin can (AN-1).
+ */
 export async function getMemberWatchlist(
   db: Database,
   client: TmdbClient,
@@ -271,9 +275,11 @@ export async function getMemberWatchlist(
   memberProfileId: string,
   { now = new Date() }: Options = {},
 ): Promise<{ member: Proposer; items: WatchlistItem[] }> {
-  await assertMember(db, actor);
+  const role = await assertMember(db, actor);
+  const revealProposers = role === "ADMIN";
   if (
     memberProfileId !== actor.profileId &&
+    !revealProposers &&
     (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS"))
   ) {
     throw new DomainError("FORBIDDEN", "Proposals are anonymous in this group");
@@ -288,7 +294,7 @@ export async function getMemberWatchlist(
     throw new DomainError("NOT_FOUND", "Member not found");
   }
   const rows = await proposedMovies(db, actor.groupId, memberProfileId);
-  return { member, items: await buildItems(db, client, actor, rows, now) };
+  return { member, items: await buildItems(db, client, actor, rows, now, { revealProposers }) };
 }
 
 /** Every movie someone in the group proposed, once. */
@@ -309,10 +315,11 @@ export async function getWatchlistCounts(
   db: Database,
   actor: Actor,
 ): Promise<{ mine: number; shared: number | null }> {
-  await assertMember(db, actor);
+  const role = await assertMember(db, actor);
   const mine = await proposedMovies(db, actor.groupId, actor.profileId);
-  // With anonymous proposals there is no shared list to count, and the count would give it away.
-  const anonymous = await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS");
+  // With anonymous proposals members have no shared list to count, and the count would give it away.
+  const anonymous =
+    role !== "ADMIN" && (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS"));
   const shared = anonymous ? [] : await listProposedMovies(db, actor.groupId);
   const { watched } = await loadMovieStates(
     db,
@@ -335,8 +342,9 @@ export async function getSharedPool(
   actor: Actor,
   { now = new Date() }: Options = {},
 ): Promise<{ candidates: CandidateItem[]; excluded: WatchlistItem[] }> {
-  await assertMember(db, actor);
-  if (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS")) {
+  const role = await assertMember(db, actor);
+  const revealProposers = role === "ADMIN";
+  if (!revealProposers && (await isFeatureEnabled(db, actor.groupId, "ANONYMOUS_PROPOSALS"))) {
     throw new DomainError("FORBIDDEN", "The shared list is not available: proposals are anonymous");
   }
 
@@ -351,6 +359,7 @@ export async function getSharedPool(
     actor,
     rows.map((row) => row.movie),
     now,
+    { revealProposers },
   );
 
   const candidates = items

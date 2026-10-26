@@ -44,7 +44,9 @@ export default async function WatchlistPage({
   const { slug } = await params;
   const access = await requireGroupMember(slug);
   const db = getDb();
-  const anonymous = await isFeatureEnabled(db, access.groupId, "ANONYMOUS_PROPOSALS");
+  // Admins keep the shared list and the per-member view: anonymity hides proposers from members.
+  const anonymous =
+    access.role !== "ADMIN" && (await isFeatureEnabled(db, access.groupId, "ANONYMOUS_PROPOSALS"));
   const parsed = parseView(cleanParams(await searchParams));
   // Anonymous proposals have neither a shared list nor a per-member view: an old link falls back
   // to the member's own list.

@@ -7,7 +7,7 @@ import { getMemberWatchlist } from "@/services/watchlist-service";
 
 export const dynamic = "force-dynamic";
 
-/** Any member can read another member's proposals; `memberId` is the member's profile id. */
+/** Any member can read another member's proposals (only an admin if they are anonymous); `memberId` is the member's profile id. */
 export function GET(
   request: Request,
   ctx: RouteContext<"/api/g/[slug]/members/[memberId]/watchlist">,

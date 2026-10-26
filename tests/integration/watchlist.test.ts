@@ -444,12 +444,41 @@ describe("anonymous proposals (ANONYMOUS_PROPOSALS)", () => {
     return world;
   }
 
-  it("has no shared list: it is refused to everyone, admins included, and not even counted", async () => {
-    const { anna, admin, tmdb } = await anonymousSetup();
-    for (const actor of [anna.actor, admin]) {
-      expect(await codeOf(getSharedPool(db, tmdb.client, actor, { now: NOW }))).toBe("FORBIDDEN");
-    }
+  it("has no shared list for members: it is refused and not even counted", async () => {
+    const { anna, tmdb } = await anonymousSetup();
+    expect(await codeOf(getSharedPool(db, tmdb.client, anna.actor, { now: NOW }))).toBe(
+      "FORBIDDEN",
+    );
     expect(await getWatchlistCounts(db, anna.actor)).toEqual({ mine: 1, shared: null });
+  });
+
+  it("lets an admin see the shared list with names, and counts it", async () => {
+    const { admin, tmdb } = await anonymousSetup();
+    const { candidates } = await getSharedPool(db, tmdb.client, admin, { now: NOW });
+    expect(candidates.find((c) => c.movie.title === "Dune")).toMatchObject({
+      proposers: [{ displayName: "Anna" }, { displayName: "Marco" }],
+      hiddenProposers: 0,
+    });
+    expect((await getWatchlistCounts(db, admin)).shared).toBe(2);
+  });
+
+  it("lets an admin read another member's list, with names, but not on their own list", async () => {
+    const { admin, anna, marco, tmdb } = await anonymousSetup();
+    const theirs = await getMemberWatchlist(db, tmdb.client, admin, marco.profile.id, {
+      now: NOW,
+    });
+    expect(theirs.items.map((i) => i.movie.title).sort()).toEqual(["Arrival", "Dune"]);
+    expect(theirs.items.find((i) => i.movie.title === "Dune")).toMatchObject({
+      proposers: [{ displayName: "Anna" }, { displayName: "Marco" }],
+      hiddenProposers: 0,
+    });
+    await addToWatchlist(db, tmdb.client, admin, DUNE, { now: NOW });
+    const [mine] = await getMyWatchlist(db, tmdb.client, admin, { now: NOW });
+    expect(mine).toMatchObject({
+      proposers: [{ displayName: expect.any(String) }],
+      hiddenProposers: 2,
+    });
+    expect(anna.profile.id).toBeDefined();
   });
 
   it("hides them in the catalog and on the movie page too", async () => {
