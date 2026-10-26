@@ -76,18 +76,17 @@ describe("watchedSchema", () => {
 });
 
 describe("cancelSchema", () => {
-  it("requires an explicit confirmation and a reason", () => {
+  it("requires an explicit confirmation; the reason is optional", () => {
     expect(cancelSchema.parse({ confirm: true, reason: "  Rinviamo  " })).toEqual({
       confirm: true,
       reason: "Rinviamo",
     });
+    expect(cancelSchema.parse({ confirm: true })).toEqual({ confirm: true });
     for (const body of [
       { reason: "ok" },
       { confirm: false, reason: "ok" },
       { confirm: "true", reason: "ok" },
       { confirm: 1, reason: "ok" },
-      { confirm: true },
-      { confirm: true, reason: "   " },
       { confirm: true, reason: "x".repeat(501) },
     ]) {
       expect(cancelSchema.safeParse(body).success, JSON.stringify(body)).toBe(false);

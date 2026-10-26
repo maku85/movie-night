@@ -414,16 +414,24 @@ describe("cancelScreening", () => {
     expect(await getCurrentScreening(db, world.admin)).toBeNull();
   });
 
-  it("needs a reason", async () => {
+  it("caps the reason at 500 characters", async () => {
     const world = await setup();
     const selected = await select(world);
-    for (const reason of ["", "   ", "x".repeat(501)]) {
-      expect(
-        (await codeOf(cancelScreening(db, world.admin, selected.id, { reason }, { now: NOW })))
-          .code,
-      ).toBe("VALIDATION_ERROR");
-    }
+    expect(
+      (
+        await codeOf(
+          cancelScreening(db, world.admin, selected.id, { reason: "x".repeat(501) }, { now: NOW }),
+        )
+      ).code,
+    ).toBe("VALIDATION_ERROR");
     expect((await rowOf(selected.id)).status).toBe("SELECTED");
+  });
+
+  it("works without a reason", async () => {
+    const world = await setup();
+    const selected = await select(world);
+    await cancelScreening(db, world.admin, selected.id, { reason: "   " }, { now: NOW });
+    expect((await rowOf(selected.id)).status).toBe("CANCELLED");
   });
 });
 

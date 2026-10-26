@@ -136,7 +136,7 @@ export default async function AdminScreeningPage({
                 label="Annulla selezione"
                 variant="destructive"
               >
-                <AdminTextarea name="reason" label="Motivo" required />
+                <AdminTextarea name="reason" label="Motivo (facoltativo)" />
               </AdminAction>
             </Card>
           </div>

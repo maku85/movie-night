@@ -260,18 +260,18 @@ async function providersOffering(
 
 /**
  * The admin calls the selection off. The movie goes back to the pool (its proposals were never
- * touched) and nothing is drawn automatically. The reason is kept in the event and the audit log.
+ * touched) and nothing is drawn automatically. The optional reason is kept in the event and the audit log.
  */
 export async function cancelScreening(
   db: Database,
   actor: Actor,
   screeningId: string,
-  input: { reason: string },
+  input: { reason?: string },
   { now = new Date() }: Options = {},
 ): Promise<ScreeningSummary> {
-  const reason = input.reason.trim();
-  if (reason === "" || reason.length > 500) {
-    throw new DomainError("VALIDATION_ERROR", "A reason of up to 500 characters is required");
+  const reason = input.reason?.trim() || null;
+  if (reason !== null && reason.length > 500) {
+    throw new DomainError("VALIDATION_ERROR", "A reason can be up to 500 characters");
   }
   return transition(db, actor, screeningId, "CANCEL", now, () => ({
     values: {},

@@ -7,7 +7,7 @@ import { cancelScreening } from "@/services/screening-service";
 
 export const dynamic = "force-dynamic";
 
-/** Calls the selection off. Needs `{ "confirm": true, "reason": "..." }`; draws nothing new. */
+/** Calls the selection off. Needs `{ "confirm": true, "reason": "..." } (reason optional)`; draws nothing new. */
 export function POST(
   request: Request,
   ctx: RouteContext<"/api/g/[slug]/admin/screenings/[id]/cancel">,

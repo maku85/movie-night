@@ -49,10 +49,10 @@ export const postponeSchema = z.object({
 
 export const watchedSchema = z.object({ watchedAt: scheduledFor.optional() });
 
-/** Cancelling must be confirmed explicitly and explained. */
+/** Cancelling must be confirmed explicitly; the reason is optional. */
 export const cancelSchema = z.object({
   confirm: z.literal(true),
-  reason: z.string().trim().min(1).max(500),
+  reason: z.string().trim().max(500).optional(),
 });
 
 export const historyQuerySchema = z.object({
