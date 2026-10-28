@@ -142,6 +142,20 @@ describe("drawMovie with excluded genres", () => {
     expect(run).toMatchObject({ status: "SKIPPED", reason: "NO_CANDIDATES_FOR_GENRES" });
   });
 
+  it("skips with its own reason when no movie fits the maximum runtime", async () => {
+    const world = await setup();
+    const outcome = await drawMovie(
+      db,
+      world.fake.client,
+      world.admin,
+      { maxRuntime: 90 },
+      { now: NOW },
+    );
+    // Every movie runs 100 minutes.
+    expect(outcome).toMatchObject({ outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_RUNTIME" });
+    expect(await db.select().from(screenings)).toHaveLength(0);
+  });
+
   it("refuses excluded genres while a theme is announced", async () => {
     const world = await setup();
     await setFeature(db, world.admin, "THEME", { enabled: true });

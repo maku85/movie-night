@@ -38,7 +38,7 @@ export function RedrawPanel({ screeningId }: { screeningId: string }) {
           endpoint={`/admin/screenings/${screeningId}/redraw`}
           label="Estrai un altro film"
           success="Nuovo film estratto"
-          confirmText="Il film attuale viene annullato e ne esce un altro, tra quelli proposti. Quello attuale (e quelli già scartati) non può uscire di nuovo in questa serata."
+          confirmText="Il film attuale viene annullato e ne esce un altro, tra quelli proposti, con le stesse scelte della prima estrazione (presenti, generi esclusi, durata massima). Quello attuale (e quelli già scartati) non può uscire di nuovo in questa serata."
           variant="outline"
           onSuccess={reveal}
         />

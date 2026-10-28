@@ -1,0 +1,1 @@
+ALTER TABLE "group_settings" ADD COLUMN "announced_screening_at" timestamp with time zone;

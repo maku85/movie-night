@@ -11,6 +11,7 @@ import { MovieHero } from "@/components/movies/movie-hero";
 import { Plot } from "@/components/movies/plot";
 import { ProviderBadges, providerName, purchaseLabel } from "@/components/movies/provider-badges";
 import { RatingForm } from "@/components/movies/rating-form";
+import { ScreeningDateBanner } from "@/components/movies/screening-date-banner";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { ThemeBanner, ThemeTag } from "@/components/movies/theme-banner";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import { getHomeScreening } from "@/services/home-service";
 import { getNextMember } from "@/services/member-draw-service";
 import { listMemberDirectory } from "@/services/membership-service";
 import { getVotePrompt } from "@/services/ratings-service";
+import { getAnnouncedScreeningDate } from "@/services/screening-date-service";
 import { getNextTheme } from "@/services/theme-service";
 
 export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
@@ -45,6 +47,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
   const isAdmin = access.role === "ADMIN";
   const theme = home ? null : await getNextTheme(db, actor);
   const nextMember = home ? null : await getNextMember(db, actor);
+  const announcedDate = home ? null : await getAnnouncedScreeningDate(db, actor);
   const members = await listMemberDirectory(db, actor);
   const votePrompt =
     !home && features.RATINGS.enabled && features.ATTENDANCE.enabled
@@ -64,6 +67,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
               <RatingForm screeningId={votePrompt.screeningId} initial={null} />
             </Card>
           ) : null}
+          {announcedDate ? <ScreeningDateBanner date={announcedDate} /> : null}
           {nextMember ? (
             <MemberBanner announced={nextMember} viewerProfileId={access.profile.id} />
           ) : null}

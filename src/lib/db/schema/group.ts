@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { movies } from "./catalog";
-import { createdAt, emptyJson, id, updatedAt } from "./columns";
+import { createdAt, emptyJson, id, timestamptz, updatedAt } from "./columns";
 import { groupFeature, selectionMethod } from "./enums";
 import { groups, memberships, profiles } from "./identity";
 
@@ -96,6 +96,8 @@ export const groupSettings = pgTable(
     includeRentals: boolean("include_rentals").notNull().default(false),
     screeningDayOfWeek: integer("screening_day_of_week"),
     screeningTime: time("screening_time"),
+    /** The date announced for the next evening before its movie is picked; cleared when it is. */
+    announcedScreeningAt: timestamptz("announced_screening_at"),
     updatedBy: uuid("updated_by").references(() => profiles.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },

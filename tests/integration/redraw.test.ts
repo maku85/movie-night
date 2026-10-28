@@ -3,8 +3,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { groupProviders, screeningEvents, screenings } from "@/lib/db/schema";
 import { lockGroup } from "@/lib/db/transaction";
 import { DomainError } from "@/lib/errors";
+import { setFeature } from "@/services/feature-service";
 import { cancelScreening, getCurrentScreening } from "@/services/screening-service";
 import { drawMovie, redrawMovie } from "@/services/selection-service";
+import { updateSettings } from "@/services/settings-service";
 import { addToWatchlist } from "@/services/watchlist-service";
 import { createFakeTmdb, flatrate, NETFLIX, summary } from "./fake-tmdb";
 import {
@@ -112,6 +114,116 @@ describe("redrawMovie", () => {
       .from(screeningEvents)
       .where(eq(screeningEvents.screeningId, next.screening.id));
     expect((selected.payload as { redrawOf: string }).redrawOf).toBe(first.id);
+  });
+
+  it("reuses every filter of the draw it replaces, and records them again", async () => {
+    const { groupId, admin } = await setupGroup(db);
+    await db
+      .insert(groupProviders)
+      .values({ groupId, tmdbProviderId: NETFLIX, providerName: "Netflix" });
+    const anna = await addMemberProfile(db, groupId, "MEMBER", "Anna");
+    const COMEDY = 35;
+    const SCIFI = 878;
+    const tmdb = createFakeTmdb(
+      (
+        [
+          [1, "Short comedy", COMEDY, 90],
+          [2, "Other short comedy", COMEDY, 95],
+          [3, "Short sci-fi", SCIFI, 90],
+          [4, "Long comedy", COMEDY, 150],
+          [5, "Anna's comedy", COMEDY, 90],
+        ] as const
+      ).map(([id, title, genre, runtimeMinutes]) => ({
+        summary: summary(id, title, [genre]),
+        offers: [flatrate(NETFLIX)],
+        runtimeMinutes,
+      })),
+    );
+    for (const id of [1, 2, 3, 4]) {
+      await addToWatchlist(db, tmdb.client, admin, id, { now: NOW });
+    }
+    await addToWatchlist(db, tmdb.client, anna.actor, 5, { now: NOW });
+    const world = { groupId, admin, anna, tmdb } as World;
+    const options = {
+      absentIds: [anna.actor.profileId],
+      excludedGenreIds: [SCIFI],
+      maxRuntime: 100,
+    };
+    // Each filter alone leaves out one movie: only the two short comedies of those present remain.
+    for (let ticket = 0; ticket < 2; ticket++) {
+      await db.delete(screenings);
+      const first = await drawMovie(db, tmdb.client, admin, options, {
+        now: NOW,
+        randomInt: ticketOf(ticket),
+      });
+      if (first.outcome !== "SELECTED") throw new Error("expected a selection");
+      const next = await redraw(world, first.screening.id, ticket);
+      expect([first.screening.title, next.screening.title].sort(), `ticket ${ticket}`).toEqual([
+        "Other short comedy",
+        "Short comedy",
+      ]);
+      const payloadOf = async (screeningId: string) =>
+        (
+          await db
+            .select()
+            .from(screeningEvents)
+            .where(eq(screeningEvents.screeningId, screeningId))
+            .then((rows) => rows.filter((row) => row.eventType === "SELECTED"))
+        )[0].payload;
+      expect(await payloadOf(first.screening.id)).toMatchObject({ poolSize: 2 });
+      expect(await payloadOf(next.screening.id)).toMatchObject({
+        poolSize: 1,
+        drawOptions: options,
+      });
+      expect(await codeOf(redraw(world, next.screening.id, ticket))).toBe("NO_OTHER_MOVIE");
+    }
+  });
+
+  it("keeps the anti-repetition off when the draw turned it off", async () => {
+    const world = await setup();
+    await setFeature(db, world.admin, "VARIETY", { enabled: true });
+    const first = await drawMovie(
+      db,
+      world.tmdb.client,
+      world.admin,
+      { avoidRepeats: false },
+      { now: NOW },
+    );
+    if (first.outcome !== "SELECTED") throw new Error("expected a selection");
+    const next = await redraw(world, first.screening.id);
+    const [selected] = await db
+      .select()
+      .from(screeningEvents)
+      .where(eq(screeningEvents.screeningId, next.screening.id));
+    expect(selected.payload).toMatchObject({ variety: null, drawOptions: { avoidRepeats: false } });
+  });
+
+  it("does not fail when the anti-repetition asked for is no longer possible", async () => {
+    const world = await setup();
+    await setFeature(db, world.admin, "VARIETY", { enabled: true });
+    const first = await drawMovie(
+      db,
+      world.tmdb.client,
+      world.admin,
+      { avoidRepeats: true },
+      { now: NOW },
+    );
+    if (first.outcome !== "SELECTED") throw new Error("expected a selection");
+    // Asking for it again would be refused now: the redraw falls back to the default.
+    await updateSettings(db, world.admin, { selectionMethod: "UNIFORM" });
+    const next = await redraw(world, first.screening.id);
+    expect(next.screening.title).not.toBe(first.screening.title);
+  });
+
+  it("draws with no filters a screening recorded before they were saved", async () => {
+    const world = await setup();
+    const first = await draw(world);
+    await db
+      .update(screeningEvents)
+      .set({ payload: { redrawOf: null } })
+      .where(eq(screeningEvents.screeningId, first.id));
+    const next = await redraw(world, first.id);
+    expect(next.screening.title).not.toBe(first.title);
   });
 
   it("keeps leaving out every movie turned down before, and changes nothing when none is left", async () => {

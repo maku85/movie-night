@@ -55,12 +55,17 @@ export const drawSchema = z.object({
   absentIds: z.array(z.uuid()).max(50).optional(),
   /** TMDB genres left out of this draw by hand; movies with any of them cannot be drawn. */
   excludedGenreIds: z.array(z.int().positive()).max(30).optional(),
+  /** Longest runtime, in minutes, a movie may have to come out of this draw. */
+  maxRuntime: z.int().min(30).max(600).optional(),
 });
 
 export const memberDrawSchema = z.object({
   /** Members taken out of this draw by hand. */
   excludedIds: z.array(z.uuid()).max(50).default([]),
 });
+
+/** The date announced for the next evening, before its movie is picked. */
+export const screeningDateSchema = z.object({ scheduledFor });
 
 export const chooseSchema = z.object({
   tmdbId: z.int().positive(),

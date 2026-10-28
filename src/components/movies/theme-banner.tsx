@@ -34,18 +34,15 @@ export function ThemeBanner({
       <p className="text-lg leading-snug font-semibold">{themeLabel(theme)}</p>
       {theme.name ? <p className="text-muted-foreground text-sm">{filters}</p> : null}
       {summary ? <p className="text-sm">{summary}</p> : null}
-      {catalogShortcuts && (theme.genres || theme.maxRuntime) ? (
+      {catalogShortcuts && theme.genres ? (
         <ul aria-label="Cerca nel catalogo" className="flex flex-wrap gap-2 pt-1">
-          {(theme.genres ?? [undefined]).map((genre) => (
-            <li key={genre?.id ?? "any"}>
+          {theme.genres.map((genre) => (
+            <li key={genre.id}>
               <GroupLink
-                href={catalogHref(
-                  { page: 1, view },
-                  { genre: genre?.id, maxRuntime: theme.maxRuntime },
-                )}
+                href={catalogHref({ page: 1, view }, { genre: genre.id })}
                 className="focus-visible:ring-ring hover:bg-muted inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
               >
-                {genre ? `Cerca ${genre.name}` : "Cerca film della durata giusta"}
+                Cerca {genre.name}
               </GroupLink>
             </li>
           ))}

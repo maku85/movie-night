@@ -6,7 +6,12 @@ import { DomainError } from "@/lib/errors";
 import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
 import { pickThemeGenre, type ThemeGenreDraw } from "@/lib/selection/theme-genre";
 import type { TmdbClient } from "@/lib/tmdb/types";
-import { DEFAULT_VARIETY, type Theme, themeSchema } from "@/lib/validation/features";
+import {
+  DEFAULT_VARIETY,
+  storedThemeSchema,
+  type Theme,
+  themeSchema,
+} from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin, assertMember } from "./authorization";
 import { assertFeatureEnabled } from "./feature-service";
@@ -27,7 +32,7 @@ export async function loadActiveTheme(db: Database, groupId: string): Promise<Th
     return null;
   }
   const config = row.config as { nextTheme?: unknown } | null;
-  const parsed = themeSchema.safeParse(config?.nextTheme);
+  const parsed = storedThemeSchema.safeParse(config?.nextTheme);
   return parsed.success ? parsed.data : null;
 }
 
@@ -188,7 +193,7 @@ export async function loadScreeningThemes(
   const rows = await loadEventPayloads(db, groupId, screeningIds, "SELECTED");
   for (const row of rows) {
     const payload = row.payload as { theme?: unknown } | null;
-    const parsed = themeSchema.safeParse(payload?.theme);
+    const parsed = storedThemeSchema.safeParse(payload?.theme);
     if (parsed.success) {
       themes.set(row.screeningId, parsed.data);
     }
