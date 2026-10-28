@@ -51,6 +51,7 @@ import { MemberDrawControl } from "@/components/admin/member-draw-control";
 import { MovieChooser } from "@/components/admin/movie-chooser";
 import { ProviderPicker } from "@/components/admin/provider-picker";
 import { RedrawPanel } from "@/components/admin/redraw-panel";
+import { ScreeningFlow } from "@/components/admin/screening-flow";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { ShareButton, WhatsAppLink } from "@/components/forms/share-button";
@@ -81,6 +82,7 @@ import { OtherServices } from "@/components/movies/other-services";
 import { PageNav, Pagination } from "@/components/movies/pagination";
 import { ProviderBadges } from "@/components/movies/provider-badges";
 import { RatingPanel } from "@/components/movies/rating-panel";
+import { ScreeningDateBanner } from "@/components/movies/screening-date-banner";
 import { ScreeningTicket } from "@/components/movies/screening-ticket";
 import { StatBars } from "@/components/movies/stat-bars";
 import { SwipeDeck } from "@/components/movies/swipe-deck";
@@ -678,7 +680,6 @@ describe("page designs (D3)", () => {
         { id: 53, name: "Thriller" },
       ],
       decade: 1980,
-      maxRuntime: 100,
     };
     const genres = theme.genres.concat([{ id: 35, name: "Commedia" }]);
     const page = (
@@ -693,13 +694,20 @@ describe("page designs (D3)", () => {
     expect(await violationsOf(page)).toEqual([]);
     // A page shows one banner: landmarks must be unique, so the variants are checked apart.
     expect(await violationsOf(<ThemeBanner theme={{ decade: 1980 }} />)).toEqual([]);
-    expect(await violationsOf(<ThemeBanner theme={{ maxRuntime: 90 }} catalogShortcuts />)).toEqual(
+    expect(
+      await violationsOf(<ScreeningDateBanner date={new Date("2026-03-05T20:00:00Z")} />),
+    ).toEqual([]);
+    expect(
+      inGroupMarkup(<ScreeningDateBanner date={new Date("2026-03-05T20:00:00Z")} />),
+    ).toContain("giovedì 5 marzo 2026 alle ore 21:00");
+    expect(await violationsOf(<ThemeBanner theme={{ decade: 1980 }} catalogShortcuts />)).toEqual(
       [],
     );
     const markup = inGroupMarkup(<ThemeBanner theme={theme} catalogShortcuts />);
     expect(markup).toContain("Notte horror");
-    expect(markup).toContain("Horror, Thriller · Anni ’80 · Fino a 100 min");
-    expect(markup).toContain("/catalog?genre=27&amp;maxRuntime=100");
+    expect(markup).toContain("Horror, Thriller · Anni ’80");
+    expect(markup).toContain("/catalog?genre=27");
+    expect(markup).not.toContain("maxRuntime");
     expect(markup).toContain("Cerca Thriller");
   });
 
@@ -900,6 +908,22 @@ describe("motion (D4)", () => {
     expect(await violationsOf(<DrawPanel offerAvoidRepeats />)).toEqual([]);
     expect(await violationsOf(<DrawPanel offerAvoidRepeats memberAnnounced />)).toEqual([]);
     expect(await violationsOf(<RedrawPanel screeningId="s1" />)).toEqual([]);
+    expect(
+      await violationsOf(
+        <>
+          <h2>Nessuna proiezione attiva</h2>
+          <ScreeningFlow
+            timeZone="Europe/Rome"
+            announced={null}
+            defaultDate="2026-03-05T21:00"
+            dateRequired
+            slotHint="Proposta: il prossimo giorno fisso del gruppo."
+            allowDraw
+            draw={{}}
+          />
+        </>,
+      ),
+    ).toEqual([]);
     const reel = (
       <DrawReel
         decoys={["/a.jpg", "/b.jpg"]}

@@ -3,12 +3,11 @@ import type { Theme } from "@/lib/validation/features";
 export type ThemedMovie = {
   genres: readonly { id: number }[];
   releaseDate: string | null;
-  runtimeMinutes: number | null;
 };
 
 /**
  * Whether a movie fits the theme. A movie with no data for a filter the theme uses (no release
- * date, no runtime) does not fit: when in doubt it is not eligible.
+ * date) does not fit: when in doubt it is not eligible.
  */
 export function matchesTheme(movie: ThemedMovie, theme: Theme): boolean {
   if (
@@ -23,12 +22,18 @@ export function matchesTheme(movie: ThemedMovie, theme: Theme): boolean {
       return false;
     }
   }
-  if (theme.maxRuntime !== undefined) {
-    if (movie.runtimeMinutes === null || movie.runtimeMinutes > theme.maxRuntime) {
-      return false;
-    }
-  }
   return true;
+}
+
+/** Whether a movie fits a draw's maximum runtime; a movie with no runtime does not. */
+export function fitsMaxRuntime(
+  movie: { runtimeMinutes: number | null },
+  maxRuntime: number | undefined,
+): boolean {
+  return (
+    maxRuntime === undefined ||
+    (movie.runtimeMinutes !== null && movie.runtimeMinutes <= maxRuntime)
+  );
 }
 
 /** "Anni ’80" for the twentieth century's second half; the short form would be ambiguous elsewhere. */
@@ -36,12 +41,11 @@ function decadeLabel(decade: number): string {
   return decade >= 1950 && decade < 2000 ? `Anni ’${decade % 100}` : `Anni ${decade}`;
 }
 
-/** The filters in words: "Horror, Thriller · Anni ’80 · Fino a 90 min". */
+/** The filters in words: "Horror, Thriller · Anni ’80". */
 export function themeFilters(theme: Theme): string {
   return [
     theme.genres?.map((genre) => genre.name).join(", "),
     theme.decade === undefined ? undefined : decadeLabel(theme.decade),
-    theme.maxRuntime === undefined ? undefined : `Fino a ${theme.maxRuntime} min`,
   ]
     .filter(Boolean)
     .join(" · ");

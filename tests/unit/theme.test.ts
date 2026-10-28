@@ -1,51 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { auditDetails } from "@/lib/audit-actions";
-import { matchesTheme, themeFilters, themeLabel } from "@/lib/selection/theme";
-import { type Theme, themeSchema } from "@/lib/validation/features";
+import { fitsMaxRuntime, matchesTheme, themeFilters, themeLabel } from "@/lib/selection/theme";
+import { storedThemeSchema, type Theme, themeSchema } from "@/lib/validation/features";
 
 const HORROR = { id: 27, name: "Horror" };
 const THRILLER = { id: 53, name: "Thriller" };
 const COMEDY = { id: 35, name: "Commedia" };
 
-function movie(
-  genres: { id: number }[],
-  releaseDate: string | null,
-  runtimeMinutes: number | null,
-) {
-  return { genres, releaseDate, runtimeMinutes };
+function movie(genres: { id: number }[], releaseDate: string | null) {
+  return { genres, releaseDate };
 }
 
 describe("matchesTheme", () => {
   const cases: [string, Theme, ReturnType<typeof movie>, boolean][] = [
-    ["a genre the movie has", { genres: [HORROR] }, movie([HORROR], null, null), true],
-    ["a genre the movie lacks", { genres: [HORROR] }, movie([COMEDY], null, null), false],
-    ["one of several genres", { genres: [HORROR, THRILLER] }, movie([THRILLER], null, null), true],
-    ["no genres at all", { genres: [HORROR] }, movie([], null, null), false],
-    ["first year of the decade", { decade: 1980 }, movie([], "1980-01-01", null), true],
-    ["last year of the decade", { decade: 1980 }, movie([], "1989-12-31", null), true],
-    ["the year before", { decade: 1980 }, movie([], "1979-12-31", null), false],
-    ["the year after", { decade: 1980 }, movie([], "1990-01-01", null), false],
-    ["no release date", { decade: 1980 }, movie([], null, null), false],
-    ["an empty release date", { decade: 1980 }, movie([], "", null), false],
-    ["exactly the maximum runtime", { maxRuntime: 90 }, movie([], null, 90), true],
-    ["one minute over", { maxRuntime: 90 }, movie([], null, 91), false],
-    ["no runtime", { maxRuntime: 90 }, movie([], null, null), false],
+    ["a genre the movie has", { genres: [HORROR] }, movie([HORROR], null), true],
+    ["a genre the movie lacks", { genres: [HORROR] }, movie([COMEDY], null), false],
+    ["one of several genres", { genres: [HORROR, THRILLER] }, movie([THRILLER], null), true],
+    ["no genres at all", { genres: [HORROR] }, movie([], null), false],
+    ["first year of the decade", { decade: 1980 }, movie([], "1980-01-01"), true],
+    ["last year of the decade", { decade: 1980 }, movie([], "1989-12-31"), true],
+    ["the year before", { decade: 1980 }, movie([], "1979-12-31"), false],
+    ["the year after", { decade: 1980 }, movie([], "1990-01-01"), false],
+    ["no release date", { decade: 1980 }, movie([], null), false],
+    ["an empty release date", { decade: 1980 }, movie([], ""), false],
+    ["every filter met", { genres: [HORROR], decade: 1980 }, movie([HORROR], "1984-05-01"), true],
     [
-      "every filter met",
-      { genres: [HORROR], decade: 1980, maxRuntime: 100 },
-      movie([HORROR], "1984-05-01", 95),
-      true,
-    ],
-    [
-      "one filter missed out of three",
-      { genres: [HORROR], decade: 1980, maxRuntime: 100 },
-      movie([HORROR], "1984-05-01", 120),
+      "one filter missed out of two",
+      { genres: [HORROR], decade: 1980 },
+      movie([HORROR], "1994-05-01"),
       false,
     ],
     [
       "a filter the theme does not use is not checked",
       { genres: [HORROR] },
-      movie([HORROR], null, null),
+      movie([HORROR], null),
       true,
     ],
   ];
@@ -55,11 +43,23 @@ describe("matchesTheme", () => {
   });
 });
 
+describe("fitsMaxRuntime", () => {
+  it.each([
+    ["no maximum", undefined, 300, true],
+    ["no maximum and no runtime", undefined, null, true],
+    ["exactly the maximum", 90, 90, true],
+    ["one minute over", 90, 91, false],
+    ["no runtime", 90, null, false],
+  ] as const)("%s", (_name, maxRuntime, runtimeMinutes, expected) => {
+    expect(fitsMaxRuntime({ runtimeMinutes }, maxRuntime)).toBe(expected);
+  });
+});
+
 describe("theme wording", () => {
   it("shows the name as the title and the filters under it", () => {
-    const theme: Theme = { name: "Notte horror", genres: [HORROR, THRILLER], maxRuntime: 100 };
+    const theme: Theme = { name: "Notte horror", genres: [HORROR, THRILLER], decade: 1980 };
     expect(themeLabel(theme)).toBe("Notte horror");
-    expect(themeFilters(theme)).toBe("Horror, Thriller · Fino a 100 min");
+    expect(themeFilters(theme)).toBe("Horror, Thriller · Anni ’80");
   });
 
   it("uses the filters as the title when there is no name", () => {
@@ -79,6 +79,10 @@ describe("theme wording", () => {
       { label: "Tema", value: "Anni ’80" },
     ]);
     expect(auditDetails("theme.announced", { theme: "junk" }, format)).toEqual([]);
+    // Recorded before the runtime left the theme.
+    expect(
+      auditDetails("theme.announced", { theme: { decade: 1980, maxRuntime: 90 } }, format),
+    ).toEqual([{ label: "Tema", value: "Anni ’80" }]);
   });
 });
 
@@ -89,16 +93,25 @@ describe("themeSchema", () => {
     expect(themeSchema.safeParse({ name: "Notte horror", decade: 1980 }).success).toBe(true);
   });
 
-  it("accepts only whole decades, a sane runtime and up to five genres", () => {
+  it("accepts only whole decades and up to five genres", () => {
     expect(themeSchema.safeParse({ decade: 1985 }).success).toBe(false);
     expect(themeSchema.safeParse({ decade: 1890 }).success).toBe(false);
     expect(themeSchema.safeParse({ decade: 2030 }).success).toBe(false);
-    expect(themeSchema.safeParse({ maxRuntime: 10 }).success).toBe(false);
-    expect(themeSchema.safeParse({ maxRuntime: 601 }).success).toBe(false);
     const genre = (id: number) => ({ id, name: `G${id}` });
     expect(themeSchema.safeParse({ genres: [1, 2, 3, 4, 5].map(genre) }).success).toBe(true);
     expect(themeSchema.safeParse({ genres: [1, 2, 3, 4, 5, 6].map(genre) }).success).toBe(false);
     expect(themeSchema.safeParse({ genres: [] }).success).toBe(false);
+  });
+
+  it("no longer takes a maximum runtime: it belongs to the draw", () => {
+    expect(themeSchema.safeParse({ decade: 1980, maxRuntime: 90 }).success).toBe(false);
+    expect(themeSchema.safeParse({ maxRuntime: 90 }).success).toBe(false);
+  });
+
+  it("reads a stored theme that still has the old runtime, without it", () => {
+    expect(storedThemeSchema.parse({ decade: 1980, maxRuntime: 90 })).toEqual({ decade: 1980 });
+    expect(storedThemeSchema.safeParse({ maxRuntime: 90 }).success).toBe(false);
+    expect(storedThemeSchema.safeParse({ decade: 1980, extra: 1 }).success).toBe(false);
   });
 
   it("rejects unknown keys and trims the name", () => {

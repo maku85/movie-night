@@ -81,18 +81,6 @@ function ThemeFields({ genres }: { genres: readonly Genre[] }) {
           ))}
         </NativeSelect>
       </label>
-      <label htmlFor="theme-runtime" className="grid gap-1.5 text-sm">
-        Durata massima in minuti
-        <Input
-          id="theme-runtime"
-          type="number"
-          inputMode="numeric"
-          min={30}
-          max={600}
-          placeholder="Nessun limite"
-          {...register("maxRuntime", { setValueAs: optionalNumber })}
-        />
-      </label>
     </>
   );
 }

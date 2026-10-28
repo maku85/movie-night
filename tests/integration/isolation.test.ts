@@ -25,6 +25,11 @@ import {
 } from "@/services/invitation-service";
 import { changeMemberRole, listMembers, removeMember } from "@/services/membership-service";
 import { getRatings, setRating } from "@/services/ratings-service";
+import {
+  announceScreeningDate,
+  clearScreeningDate,
+  getAnnouncedScreeningDate,
+} from "@/services/screening-date-service";
 import { getScreeningSummary, loadEventPayloads } from "@/services/screening-queries";
 import {
   cancelScreening,
@@ -440,6 +445,15 @@ describe("settings and features", () => {
       .from(groupFeatures)
       .where(and(eq(groupFeatures.groupId, w.groupB.id), eq(groupFeatures.feature, "STATS")));
     expect(stats.enabled).toBe(true);
+  });
+
+  it("a date announced in A is not B's, and B cannot withdraw it", async () => {
+    const w = await setup();
+    const evening = new Date(NOW.getTime() + 4 * 24 * 60 * 60 * 1000);
+    await announceScreeningDate(db, w.adminA.actor, { scheduledFor: evening }, { now: NOW });
+    expect(await getAnnouncedScreeningDate(db, w.adminB.actor, { now: NOW })).toBeNull();
+    await clearScreeningDate(db, w.adminB.actor);
+    expect(await getAnnouncedScreeningDate(db, w.adminA.actor, { now: NOW })).toEqual(evening);
   });
 });
 

@@ -78,6 +78,7 @@ const expectedColumns: Record<string, string[]> = {
     "include_rentals",
     "screening_day_of_week",
     "screening_time",
+    "announced_screening_at",
     "updated_by",
     "updated_at",
   ],

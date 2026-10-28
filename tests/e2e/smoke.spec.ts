@@ -124,7 +124,7 @@ test.describe("API without a session", () => {
     expect(remove.status()).toBe(403);
   });
 
-  test("attendance, votes and features cannot be changed from another origin or signed out", async ({
+  test("attendance, votes, features and the evening's date cannot be changed from another origin or signed out", async ({
     request,
   }) => {
     const id = "3f2b8c1e-5a47-4d0e-9b1f-6a7c2d8e9f10";
@@ -132,6 +132,8 @@ test.describe("API without a session", () => {
       ["put", `/api/g/demo/screenings/${id}/attendance`, { status: "YES" }],
       ["put", `/api/g/demo/screenings/${id}/rating`, { score: 4 }],
       ["patch", "/api/g/demo/admin/features/ATTENDANCE", { enabled: true }],
+      ["put", "/api/g/demo/admin/screening-date", { scheduledFor: "2026-03-05T20:00:00Z" }],
+      ["delete", "/api/g/demo/admin/screening-date", {}],
     ] as const;
     for (const [method, path, data] of calls) {
       const foreign = await request[method](path, {

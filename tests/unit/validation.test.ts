@@ -51,6 +51,15 @@ describe("drawSchema absentIds", () => {
   });
 });
 
+describe("drawSchema maxRuntime", () => {
+  it("accepts whole minutes between 30 and 600", () => {
+    expect(drawSchema.parse({ maxRuntime: 90 }).maxRuntime).toBe(90);
+    for (const maxRuntime of [29, 601, 90.5, "90"]) {
+      expect(drawSchema.safeParse({ maxRuntime }).success, String(maxRuntime)).toBe(false);
+    }
+  });
+});
+
 describe("chooseSchema", () => {
   it("needs a positive integer TMDB id", () => {
     expect(chooseSchema.safeParse({ tmdbId: 157336 }).success).toBe(true);

@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import { AdminAction, AdminInput, AdminSwitch } from "@/components/admin/admin-controls";
+import { AdminAction, AdminSwitch } from "@/components/admin/admin-controls";
 import { DrawReel } from "@/components/admin/draw-reel";
+import { RUNTIME_OPTIONS } from "@/components/movies/catalog-filters";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const MAX_DECOYS = 11;
 
@@ -47,15 +49,12 @@ export function stageOf(
 export function DrawPanel({
   offerAvoidRepeats = false,
   memberAnnounced = false,
-  dateHint,
   members = [],
   genres = [],
 }: {
   offerAvoidRepeats?: boolean;
   /** A member is announced: the movie comes from their list, so the anti-repetition is off. */
   memberAnnounced?: boolean;
-  /** What happens to the date when the field is left empty. */
-  dateHint?: string;
   /** Offered only when no member can be announced: the admin unticks who is away tonight. */
   members?: readonly { profileId: string; displayName: string }[];
   /** Offered only while "Serata a tema" is off: the admin picks genres to leave out tonight. */
@@ -63,6 +62,7 @@ export function DrawPanel({
 }) {
   const [skippedGenres, setSkippedGenres] = useState<ReadonlySet<number>>(new Set());
   const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
+  const [maxRuntime, setMaxRuntime] = useState("");
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
 
@@ -101,6 +101,9 @@ export function DrawPanel({
       if (parsed.data.reason === "NO_CANDIDATES_FOR_GENRES") {
         return "Nessun film estraibile resta fuori dai generi esclusi. Togline qualcuno.";
       }
+      if (parsed.data.reason === "NO_CANDIDATES_FOR_RUNTIME") {
+        return "Nessun film estraibile rientra nella durata massima. Scegline una più lunga.";
+      }
       return "Nessun film estraibile: nessuna proposta è disponibile sui servizi del gruppo.";
     }
     const next = stageOf(parsed.data);
@@ -127,6 +130,7 @@ export function DrawPanel({
           payload={{
             ...(absent.size > 0 ? { absentIds: [...absent] } : {}),
             ...(skippedGenres.size > 0 ? { excludedGenreIds: [...skippedGenres] } : {}),
+            ...(maxRuntime ? { maxRuntime: Number(maxRuntime) } : {}),
           }}
           onSuccess={reveal}
         >
@@ -178,13 +182,27 @@ export function DrawPanel({
               </p>
             </fieldset>
           ) : null}
+          <div className="grid gap-1.5 text-sm">
+            <label htmlFor="draw-max-runtime">Durata massima</label>
+            <NativeSelect
+              id="draw-max-runtime"
+              value={maxRuntime}
+              onChange={(event) => setMaxRuntime(event.target.value)}
+              aria-describedby="draw-max-runtime-hint"
+            >
+              <option value="">Qualsiasi</option>
+              {RUNTIME_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  Fino a {minutes} minuti
+                </option>
+              ))}
+            </NativeSelect>
+            <p id="draw-max-runtime-hint" className="text-muted-foreground text-xs">
+              I film più lunghi, o di cui non si conosce la durata, restano fuori da questa
+              estrazione.
+            </p>
+          </div>
           <DrawOptions offerAvoidRepeats={offerAvoidRepeats} memberAnnounced={memberAnnounced} />
-          <AdminInput
-            name="scheduledFor"
-            label="Data e ora (facoltative)"
-            type="datetime-local"
-            hint={dateHint}
-          />
         </AdminAction>
       </div>
     </div>

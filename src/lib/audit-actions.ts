@@ -1,6 +1,6 @@
 import { FEATURE_INFO, isFeature } from "@/lib/features";
 import { themeLabel } from "@/lib/selection/theme";
-import { themeSchema } from "@/lib/validation/features";
+import { storedThemeSchema } from "@/lib/validation/features";
 
 export const AUDIT_ACTIONS = [
   "group.bootstrapped",
@@ -23,6 +23,8 @@ export const AUDIT_ACTIONS = [
   "theme.cleared",
   "member_draw.announced",
   "member_draw.cleared",
+  "screening_date.announced",
+  "screening_date.cleared",
   "selection.drawn",
   "selection.chosen",
   "screening.postponed",
@@ -54,6 +56,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "theme.cleared": "Tema tolto",
   "member_draw.announced": "Partecipante estratto",
   "member_draw.cleared": "Partecipante tolto",
+  "screening_date.announced": "Data della serata annunciata",
+  "screening_date.cleared": "Data della serata tolta",
   "selection.drawn": "Film estratto",
   "selection.chosen": "Film scelto a mano",
   "screening.postponed": "Proiezione posticipata",
@@ -163,6 +167,9 @@ export function auditDetails(
         });
       }
       break;
+    case "screening_date.announced":
+      lines.push({ label: "Data", value: date(details.scheduledFor) });
+      break;
     case "screening.postponed":
       lines.push(
         { label: "Da", value: date(details.from) },
@@ -198,7 +205,7 @@ export function auditDetails(
       }
       break;
     case "theme.announced": {
-      const theme = themeSchema.safeParse(details.theme);
+      const theme = storedThemeSchema.safeParse(details.theme);
       if (theme.success) {
         lines.push({ label: "Tema", value: themeLabel(theme.data) });
         if (typeof details.drawnGenre === "string") {

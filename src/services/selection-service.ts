@@ -1,6 +1,13 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { movies, profiles, screeningEvents, screenings, selectionRuns } from "@/lib/db/schema";
+import {
+  groupSettings,
+  movies,
+  profiles,
+  screeningEvents,
+  screenings,
+  selectionRuns,
+} from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
@@ -8,9 +15,10 @@ import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { nextLap } from "@/lib/selection/member-draw";
 import { buildCandidatePool, pickUniform, pickWeighted, totalWeight } from "@/lib/selection/pool";
 import { type RandomInt, secureRandomInt } from "@/lib/selection/random";
-import { matchesTheme } from "@/lib/selection/theme";
+import { fitsMaxRuntime, matchesTheme } from "@/lib/selection/theme";
 import { applyVariety } from "@/lib/selection/variety";
 import type { TmdbClient } from "@/lib/tmdb/types";
+import { drawSchema } from "@/lib/validation/api";
 import type { Theme } from "@/lib/validation/features";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
@@ -18,6 +26,7 @@ import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility
 import { type GroupContext, loadGroupContext } from "./group-context-service";
 import { loadAnnouncedMember, loadMemberLap, type MemberDrawPayload } from "./member-draw-service";
 import { ensureMovieDetails, type MovieRow } from "./movie-service";
+import { liveAnnouncedDate } from "./screening-date-service";
 import {
   activeConflict,
   activeScreening,
@@ -70,12 +79,24 @@ export type SelectionOutcome =
       outcome: "SKIPPED";
       reason: "NO_CANDIDATES_FOR_GENRES";
       runId: string;
+    }
+  | {
+      outcome: "SKIPPED";
+      reason: "NO_CANDIDATES_FOR_RUNTIME";
+      runId: string;
     };
 
-/** The date the admin gave, else the next occurrence of the group's usual slot, else none. */
+/**
+ * The date the admin gave, else the one announced for the evening, else the next occurrence of
+ * the group's usual slot, else none. Read under the group lock, like the rest of the context.
+ */
 function screeningDate(context: GroupContext, requested: Date | undefined, now: Date): Date | null {
   if (requested) {
     return requested;
+  }
+  const announced = liveAnnouncedDate(context.announcedDate, now);
+  if (announced) {
+    return announced;
   }
   return context.screeningSlot
     ? nextOccurrence({ ...context.screeningSlot, timeZone: context.timeZone }, now)
@@ -94,6 +115,8 @@ type NewScreening = {
   totalWeight: number | null;
   /** The theme the pool was filtered with; null for no theme and for a choice by hand. */
   theme: Theme | null;
+  /** The options the admin gave the draw; null for a choice by hand. A redraw reuses them. */
+  drawOptions: DrawOptions | null;
   /** What the anti-repetition did; null when it was not used and for a choice by hand. */
   variety: VarietyPayload | null;
   /** The announced member the movie was drawn from; null without one and for a choice by hand. */
@@ -125,6 +148,11 @@ async function recordSelection(
     })
     .returning({ id: screenings.id });
   const screeningId = created.id;
+  // The evening now has its screening: the announced date has been used, or replaced by the admin's.
+  await tx
+    .update(groupSettings)
+    .set({ announcedScreeningAt: null })
+    .where(eq(groupSettings.groupId, actor.groupId));
 
   const [run] = await tx
     .insert(selectionRuns)
@@ -153,6 +181,7 @@ async function recordSelection(
       totalWeight: input.totalWeight,
       proposers: input.proposers,
       theme: input.theme,
+      drawOptions: input.drawOptions,
       variety: input.variety,
       memberDraw: input.memberDraw,
       redrawOf: input.redrawOf ?? null,
@@ -193,6 +222,8 @@ export async function drawMovie(
     absentIds?: readonly string[];
     /** Genres left out tonight; only valid while no theme is announced. */
     excludedGenreIds?: readonly number[];
+    /** Longest runtime in minutes; movies without a known runtime stay out. */
+    maxRuntime?: number;
   } = {},
   { now = new Date(), randomInt = secureRandomInt }: Deps = {},
 ): Promise<SelectionOutcome> {
@@ -227,6 +258,7 @@ type DrawInput = {
   avoidRepeats?: boolean;
   absentIds?: readonly string[];
   excludedGenreIds?: readonly number[];
+  maxRuntime?: number;
   /** Movies that cannot come out of this draw (the ones just turned down). */
   excludedMovieIds?: readonly string[];
   /** The screening this draw replaces, written on the new one so a chain of redraws can be followed. */
@@ -283,6 +315,10 @@ async function drawInTransaction(
   const turnedDown = new Set(input.excludedMovieIds ?? []);
   const hasExcludedGenre = (movieId: string) =>
     proposed.find((m) => m.id === movieId)?.genres.some((g) => excludedGenres.has(g.id)) ?? false;
+  const fitsRuntime = (movieId: string) => {
+    const movie = proposed.find((m) => m.id === movieId);
+    return movie !== undefined && fitsMaxRuntime(movie, input.maxRuntime);
+  };
   const allInputs = proposed.map((movie) => ({
     movieId: movie.id,
     proposerIds: (proposers.get(movie.id) ?? []).map((p) => p.profileId),
@@ -295,7 +331,7 @@ async function drawInTransaction(
   }));
   const poolInputs = presentInputs.map((input) => ({
     ...input,
-    eligible: input.eligible && !hasExcludedGenre(input.movieId),
+    eligible: input.eligible && !hasExcludedGenre(input.movieId) && fitsRuntime(input.movieId),
   }));
   const fitsTheme = (movieId: string) => {
     const movie = proposed.find((m) => m.id === movieId);
@@ -359,6 +395,7 @@ async function drawInTransaction(
       (movie) =>
         fitsTheme(movie.id) &&
         !hasExcludedGenre(movie.id) &&
+        fitsRuntime(movie.id) &&
         (announced === null || proposedByAnnounced(movie.id)) &&
         poolInputs.find((input) => input.movieId === movie.id)?.proposerIds.length !== 0 &&
         evaluations.get(movie.id)?.availability === "UNKNOWN",
@@ -373,7 +410,11 @@ async function drawInTransaction(
       buildCandidatePool(
         allInputs.map((input) => ({
           ...input,
-          eligible: input.eligible && !hasExcludedGenre(input.movieId) && fitsTheme(input.movieId),
+          eligible:
+            input.eligible &&
+            !hasExcludedGenre(input.movieId) &&
+            fitsRuntime(input.movieId) &&
+            fitsTheme(input.movieId),
         })),
         method,
       ).length > 0;
@@ -383,7 +424,17 @@ async function drawInTransaction(
       buildCandidatePool(
         presentInputs.map((input) => ({
           ...input,
-          eligible: input.eligible && fitsTheme(input.movieId),
+          eligible: input.eligible && fitsRuntime(input.movieId) && fitsTheme(input.movieId),
+        })),
+        method,
+      ).length > 0;
+    const runtimeEmptied =
+      !unverified &&
+      input.maxRuntime !== undefined &&
+      buildCandidatePool(
+        presentInputs.map((input) => ({
+          ...input,
+          eligible: input.eligible && !hasExcludedGenre(input.movieId) && fitsTheme(input.movieId),
         })),
         method,
       ).length > 0;
@@ -395,9 +446,11 @@ async function drawInTransaction(
           ? "NO_CANDIDATES_FOR_PRESENT"
           : genresEmptied
             ? "NO_CANDIDATES_FOR_GENRES"
-            : themeEmptied
-              ? "NO_CANDIDATES_FOR_THEME"
-              : "NO_ELIGIBLE_CANDIDATES";
+            : runtimeEmptied
+              ? "NO_CANDIDATES_FOR_RUNTIME"
+              : themeEmptied
+                ? "NO_CANDIDATES_FOR_THEME"
+                : "NO_ELIGIBLE_CANDIDATES";
     const [run] = await tx
       .insert(selectionRuns)
       .values({
@@ -416,9 +469,11 @@ async function drawInTransaction(
           ? { kind: "NO_PRESENT_MATCH" as const, runId: run.id }
           : genresEmptied
             ? { kind: "NO_GENRE_MATCH" as const, runId: run.id }
-            : themeEmptied
-              ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
-              : { kind: "SKIPPED" as const, runId: run.id };
+            : runtimeEmptied
+              ? { kind: "NO_RUNTIME_MATCH" as const, runId: run.id }
+              : themeEmptied
+                ? { kind: "NO_THEME_MATCH" as const, runId: run.id, eligibleWithoutTheme }
+                : { kind: "SKIPPED" as const, runId: run.id };
   }
 
   // The round is read under the same lock, so two draws cannot both advance it from the same state.
@@ -463,6 +518,12 @@ async function drawInTransaction(
       poolSize: drawnIds.length,
       totalWeight: totalWeight(pool),
       theme,
+      drawOptions: {
+        absentIds: input.absentIds && [...input.absentIds],
+        excludedGenreIds: input.excludedGenreIds && [...input.excludedGenreIds],
+        maxRuntime: input.maxRuntime,
+        avoidRepeats: input.avoidRepeats,
+      },
       variety,
       memberDraw: memberPayload,
       redrawOf: input.redrawOf,
@@ -489,6 +550,9 @@ function outcomeOf(result: Awaited<ReturnType<typeof drawInTransaction>>): Selec
   }
   if (result.kind === "NO_GENRE_MATCH") {
     return { outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_GENRES", runId: result.runId };
+  }
+  if (result.kind === "NO_RUNTIME_MATCH") {
+    return { outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_RUNTIME", runId: result.runId };
   }
   if (result.kind === "UNVERIFIED") {
     throw new DomainError(
@@ -546,10 +610,39 @@ async function turnedDownMovieIds(
   return ids;
 }
 
+/** What a draw's admin chose besides the date: absent members, genres, runtime, anti-repetition. */
+const drawOptionsSchema = drawSchema.pick({
+  absentIds: true,
+  excludedGenreIds: true,
+  maxRuntime: true,
+  avoidRepeats: true,
+});
+
+type DrawOptions = z.infer<typeof drawOptionsSchema>;
+
+/**
+ * The options the screening was drawn with, from its frozen SELECTED event; none for a screening
+ * recorded before they were saved. An anti-repetition that was asked for becomes the default, so
+ * it still applies where it can: the method or the feature may have changed since, and asking for
+ * it explicitly would then be refused. One that was turned off stays off.
+ */
+async function drawnOptions(tx: Database, groupId: string, screeningId: string) {
+  const [event] = await loadEventPayloads(tx, groupId, [screeningId], "SELECTED");
+  const parsed = drawOptionsSchema.safeParse(
+    (event?.payload as { drawOptions?: unknown } | null)?.drawOptions,
+  );
+  if (!parsed.success) {
+    return {};
+  }
+  const { avoidRepeats, ...filters } = parsed.data;
+  return avoidRepeats === false ? { ...filters, avoidRepeats } : filters;
+}
+
 /**
  * The movie that came out is not liked: the admin has another one drawn. The screening on screen
  * is cancelled (its movie goes back to the pool, as for any cancellation) and a new one is drawn
- * with the same method, theme and date, leaving out that movie and the ones turned down before it.
+ * with the same method, theme, options (absent members, excluded genres, maximum runtime,
+ * anti-repetition) and date, leaving out that movie and the ones turned down before it.
  * All in one transaction: if there is nothing else to draw, nothing changes and the movie stays.
  */
 export async function redrawMovie(
@@ -583,12 +676,14 @@ export async function redrawMovie(
       throw new DomainError("NOT_FOUND", "Screening not found");
     }
     const turnedDown = await turnedDownMovieIds(tx, actor.groupId, current);
+    const options = await drawnOptions(tx, actor.groupId, current.id);
     // Goes through the one place that changes a status; it refuses a screening that is closed.
     await cancelScreening(tx, actor, current.id, { reason: REDRAW_REASON }, { now });
     const drawn = await drawInTransaction(
       tx,
       actor,
       {
+        ...options,
         scheduledFor: current.scheduledFor ?? undefined,
         excludedMovieIds: turnedDown,
         redrawOf: current.id,
@@ -657,6 +752,7 @@ export async function chooseMovie(
       poolSize: null,
       totalWeight: null,
       theme: null,
+      drawOptions: null,
       variety: null,
       memberDraw: null,
       now,
