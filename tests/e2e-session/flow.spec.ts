@@ -91,6 +91,8 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
 
   await test.step("the admin chooses a film and everyone sees the same one", async () => {
     await anna.page.goto(inGroup("/admin/selections"));
+    await anna.page.getByRole("button", { name: /Conferma la data|Continua senza data/ }).click();
+    await anna.page.getByText("Cerca e scegli").click();
     await anna.page.getByLabel("Cerca un film").fill(SECOND.title);
     await anna.page.getByRole("button", { name: "Cerca" }).click();
     await anna.page.getByRole("button", { name: "Scegli", exact: true }).first().click();
@@ -141,6 +143,7 @@ test("invitation, proposals, selection, postponing, watched, vote, exclusion", a
     await expect.poll(lists).not.toContain(SECOND.title);
 
     await anna.page.goto(inGroup("/admin/selections"));
+    await anna.page.getByRole("button", { name: /Conferma la data|Continua senza data/ }).click();
     await anna.page.getByRole("button", { name: "Estrai un film" }).click();
     await expect(anna.page.getByText("Nessuna proiezione attiva")).toBeHidden({ timeout: 20_000 });
     // The page streams in: reload until the drawn film is on it.

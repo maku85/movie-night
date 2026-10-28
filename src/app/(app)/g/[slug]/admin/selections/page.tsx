@@ -1,10 +1,9 @@
 import { CalendarClock, Clapperboard } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminAction, AdminInput, AdminTextarea } from "@/components/admin/admin-controls";
-import { DrawPanel } from "@/components/admin/draw-panel";
 import { MemberDrawControl } from "@/components/admin/member-draw-control";
-import { MovieChooser } from "@/components/admin/movie-chooser";
 import { RedrawPanel } from "@/components/admin/redraw-panel";
+import { ScreeningFlow } from "@/components/admin/screening-flow";
 import { ThemeForm } from "@/components/admin/theme-form";
 import { ThemeGenreDraw } from "@/components/admin/theme-genre-draw";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,11 +13,14 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { formatDateTime } from "@/lib/format";
+import { dateToLocalInput } from "@/lib/scheduling/local-time";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
+import { themeLabel } from "@/lib/selection/theme";
 import { loadGenresOrEmpty } from "@/lib/tmdb/server";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { loadAnnouncedMember } from "@/services/member-draw-service";
 import { listMembers } from "@/services/membership-service";
+import { getAnnouncedScreeningDate } from "@/services/screening-date-service";
 import { activeScreening } from "@/services/screening-queries";
 import { defaultWatchedAt } from "@/services/screening-service";
 import { getSettings } from "@/services/settings-service";
@@ -26,11 +28,12 @@ import { loadActiveTheme } from "@/services/theme-service";
 
 export const metadata: Metadata = { title: "Proiezione · Amministrazione" };
 
-function emptyDateHint(settings: Awaited<ReturnType<typeof getSettings>>): string {
+/** The group's next usual slot, offered as the date of the evening; null without one. */
+function nextSlot(settings: Awaited<ReturnType<typeof getSettings>>): Date | null {
   if (settings.screeningDayOfWeek === null || settings.screeningTime === null) {
-    return "Se lo lasci vuoto la data resta da impostare.";
+    return null;
   }
-  const next = nextOccurrence(
+  return nextOccurrence(
     {
       dayOfWeek: settings.screeningDayOfWeek,
       time: settings.screeningTime,
@@ -38,7 +41,6 @@ function emptyDateHint(settings: Awaited<ReturnType<typeof getSettings>>): strin
     },
     new Date(),
   );
-  return `Se lo lasci vuoto: ${formatDateTime(next, settings.timezone)}.`;
 }
 
 export default async function AdminScreeningPage({
@@ -57,6 +59,9 @@ export default async function AdminScreeningPage({
       loadActiveTheme(db, access.groupId),
       loadAnnouncedMember(db, access.groupId),
     ]);
+  const slot = nextSlot(settings);
+  const announcedDate = screening ? null : await getAnnouncedScreeningDate(db, actorOf(access));
+  const offeredDate = announcedDate ?? slot;
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
@@ -127,8 +132,8 @@ export default async function AdminScreeningPage({
               <Card className="p-5">
                 <h2 className="text-section mb-1">Il film non piace?</h2>
                 <p className="text-muted-foreground mb-3 text-sm">
-                  Ne esce un altro a sorte, con la stessa data e lo stesso tema. Questo e quelli già
-                  scartati non possono uscire di nuovo.
+                  Ne esce un altro a sorte, con la stessa data e le stesse scelte. Questo e quelli
+                  già scartati non possono uscire di nuovo.
                 </p>
                 <RedrawPanel screeningId={screening.id} />
               </Card>
@@ -153,63 +158,82 @@ export default async function AdminScreeningPage({
           </div>
         </>
       ) : (
-        <Card className="p-5">
-          <h2 className="text-section">Nessuna proiezione attiva</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Scegli il prossimo film per il gruppo.
-          </p>
-          {themeOn ? (
-            <section className="mt-4">
-              <h3 className="mb-1 font-medium">Tema della serata</h3>
-              <p className="text-muted-foreground mb-3 text-sm">
-                {theme
-                  ? "Il tema annunciato vale per la prossima estrazione."
-                  : "Facoltativo: i film proposti devono rispettarlo per essere estratti."}
+        <>
+          <Card className="p-5">
+            <h2 className="text-section">Nessuna proiezione attiva</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Prima annunci la data della serata, poi scegli il film.
+            </p>
+            <ScreeningFlow
+              timeZone={settings.timezone}
+              announced={announcedDate?.toISOString() ?? null}
+              defaultDate={offeredDate ? dateToLocalInput(offeredDate, settings.timezone) : null}
+              dateRequired={slot !== null}
+              slotHint={
+                announcedDate
+                  ? "È la data già annunciata al gruppo. Confermandone un’altra, la Home si aggiorna."
+                  : slot
+                    ? "Proposta: il prossimo giorno fisso del gruppo. Confermandola, il gruppo la vede nella Home."
+                    : "Il gruppo non ha un giorno fisso: scegli la data, o continua senza e impostala dopo."
+              }
+              allowDraw={settings.selectionMethod !== "ADMIN_CHOICE"}
+              draw={{
+                offerAvoidRepeats: varietyOn && settings.selectionMethod === "WEIGHTED",
+                memberAnnounced: announced !== null,
+                genres: themeOn ? [] : await loadGenresOrEmpty(),
+                members: memberDrawOn ? [] : await listMembers(db, actorOf(access)),
+              }}
+              drawNotes={[
+                ...(theme ? [`Vale il tema «${themeLabel(theme)}».`] : []),
+                ...(announced
+                  ? [`Tocca a ${announced.member.name}: il film esce tra quelli che ha proposto.`]
+                  : []),
+              ]}
+            />
+          </Card>
+          {themeOn || memberDrawOn ? (
+            <Card className="mt-5 p-5">
+              <h2 className="text-section">Annunci per il gruppo</h2>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Facoltativi: si fanno di solito qualche giorno prima e valgono per la prossima
+                estrazione.
               </p>
-              <div className="mb-4">
-                <ThemeGenreDraw current={theme !== null} />
-                <p className="text-muted-foreground mt-2 text-sm">
-                  Esce un genere a caso, escluso quello delle ultime serate. Il gruppo lo vede nella
-                  Home e propone i film che vuole: all’estrazione contano solo quelli di quel
-                  genere.
-                </p>
-              </div>
-              <ThemeForm genres={await loadGenresOrEmpty()} current={theme} />
-            </section>
+              {themeOn ? (
+                <section className="mt-4">
+                  <h3 className="mb-1 font-medium">Tema della serata</h3>
+                  <p className="text-muted-foreground mb-3 text-sm">
+                    {theme
+                      ? "Il tema annunciato vale per la prossima estrazione."
+                      : "Facoltativo: i film proposti devono rispettarlo per essere estratti."}
+                  </p>
+                  <div className="mb-4">
+                    <ThemeGenreDraw current={theme !== null} />
+                    <p className="text-muted-foreground mt-2 text-sm">
+                      Esce un genere a caso, escluso quello delle ultime serate. Il gruppo lo vede
+                      nella Home e propone i film che vuole: all’estrazione contano solo quelli di
+                      quel genere.
+                    </p>
+                  </div>
+                  <ThemeForm genres={await loadGenresOrEmpty()} current={theme} />
+                </section>
+              ) : null}
+              {memberDrawOn ? (
+                <section className="mt-4">
+                  <h3 className="mb-1 font-medium">Partecipante della serata</h3>
+                  <p className="text-muted-foreground mb-3 text-sm">
+                    {announced
+                      ? `Tocca a ${announced.member.name}: il film sarà estratto tra quelli che ha proposto.`
+                      : "Facoltativo: esce una persona a caso, chi è già uscito aspetta il suo turno. Il gruppo lo vede nella Home e il film sarà estratto tra quelli che ha proposto."}
+                  </p>
+                  <MemberDrawControl
+                    members={await listMembers(db, actorOf(access))}
+                    announced={announced !== null}
+                  />
+                </section>
+              ) : null}
+            </Card>
           ) : null}
-          {memberDrawOn ? (
-            <section className="mt-4">
-              <h3 className="mb-1 font-medium">Partecipante della serata</h3>
-              <p className="text-muted-foreground mb-3 text-sm">
-                {announced
-                  ? `Tocca a ${announced.member.name}: il film sarà estratto tra quelli che ha proposto.`
-                  : "Facoltativo: esce una persona a caso, chi è già uscito aspetta il suo turno. Il gruppo lo vede nella Home e il film sarà estratto tra quelli che ha proposto."}
-              </p>
-              <MemberDrawControl
-                members={await listMembers(db, actorOf(access))}
-                announced={announced !== null}
-              />
-            </section>
-          ) : null}
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            {settings.selectionMethod !== "ADMIN_CHOICE" && (
-              <section>
-                <h3 className="mb-3 font-medium">Estrazione</h3>
-                <DrawPanel
-                  offerAvoidRepeats={varietyOn && settings.selectionMethod === "WEIGHTED"}
-                  memberAnnounced={announced !== null}
-                  genres={themeOn ? [] : await loadGenresOrEmpty()}
-                  members={memberDrawOn ? [] : await listMembers(db, actorOf(access))}
-                  dateHint={emptyDateHint(settings)}
-                />
-              </section>
-            )}
-            <section>
-              <h3 className="mb-3 font-medium">Scelta diretta</h3>
-              <MovieChooser />
-            </section>
-          </div>
-        </Card>
+        </>
       )}
     </>
   );

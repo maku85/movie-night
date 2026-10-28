@@ -39,7 +39,7 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
   THEME: {
     label: "Serata a tema",
     description:
-      "L’admin annuncia il tema della prossima serata (generi, decennio, durata massima) o fa estrarre a sorte il genere, escludendo quelli delle ultime serate: i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
+      "L’admin annuncia il tema della prossima serata (generi, decennio) o fa estrarre a sorte il genere, escludendo quelli delle ultime serate: i membri propongono film a tema e l’estrazione sceglie solo tra quelli che lo rispettano.",
     requires: [],
   },
   VARIETY: {

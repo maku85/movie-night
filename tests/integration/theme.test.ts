@@ -1,4 +1,6 @@
-import { eq } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   auditLogs,
@@ -108,16 +110,17 @@ async function codeOf(promise: Promise<unknown>) {
  * Draws once per ticket and returns the distinct winners. Play at least as many tickets as the
  * pool would have without the theme: an off-theme movie that leaked into the pool then wins one.
  */
-async function everyWinner(world: Awaited<ReturnType<typeof setup>>, tickets = 4) {
+async function everyWinner(
+  world: Awaited<ReturnType<typeof setup>>,
+  tickets = 4,
+  input: { maxRuntime?: number } = {},
+) {
   const winners: string[] = [];
   for (let ticket = 0; ticket < tickets; ticket++) {
-    const outcome = await drawMovie(
-      db,
-      world.fake.client,
-      world.admin,
-      {},
-      { now: NOW, randomInt: ticketOf(ticket) },
-    );
+    const outcome = await drawMovie(db, world.fake.client, world.admin, input, {
+      now: NOW,
+      randomInt: ticketOf(ticket),
+    });
     expect(outcome.outcome).toBe("SELECTED");
     if (outcome.outcome === "SELECTED") {
       winners.push(outcome.screening.title);
@@ -221,18 +224,69 @@ describe("drawMovie under a theme", () => {
 
   it("combines the filters: all of them must be met", async () => {
     const world = await setup();
-    await announceTheme(db, world.admin, {
-      genres: COMEDIES.genres,
-      decade: 1980,
-      maxRuntime: 100,
-    });
-    // Ghostbusters is a 1984 comedy but runs 105 minutes.
-    const outcome = await drawMovie(db, world.fake.client, world.admin, {}, { now: NOW });
-    expect(outcome).toMatchObject({
-      outcome: "SKIPPED",
-      reason: "NO_CANDIDATES_FOR_THEME",
-      eligibleWithoutTheme: 4,
-    });
+    await announceTheme(db, world.admin, { genres: COMEDIES.genres, decade: 1980 });
+    expect(await everyWinner(world)).toEqual(["Ghostbusters"]);
+  });
+
+  it("adds the draw's maximum runtime to the theme", async () => {
+    const world = await setup();
+    await announceTheme(db, world.admin, COMEDIES);
+    // Ghostbusters is a comedy but runs 105 minutes.
+    expect(await everyWinner(world, 4, { maxRuntime: 100 })).toEqual([
+      "The Grand Budapest Hotel",
+      "Unreleased",
+    ]);
+  });
+
+  it("blames the runtime, not the theme, when only the runtime empties the pool", async () => {
+    const world = await setup();
+    await announceTheme(db, world.admin, EIGHTIES);
+    const outcome = await drawMovie(
+      db,
+      world.fake.client,
+      world.admin,
+      { maxRuntime: 100 },
+      { now: NOW },
+    );
+    expect(outcome).toMatchObject({ outcome: "SKIPPED", reason: "NO_CANDIDATES_FOR_RUNTIME" });
+    const [run] = await db.select().from(selectionRuns);
+    expect(run).toMatchObject({ status: "SKIPPED", reason: "NO_CANDIDATES_FOR_RUNTIME" });
+  });
+
+  it("refuses a maximum runtime in the theme: it belongs to each draw", async () => {
+    const world = await setup();
+    expect(await codeOf(announceTheme(db, world.admin, { decade: 1980, maxRuntime: 100 }))).toBe(
+      "VALIDATION_ERROR",
+    );
+  });
+
+  it("migration 0022 takes the runtime out of an announced theme, and withdraws a theme left empty", async () => {
+    const world = await setup();
+    const migration = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        "../../src/lib/db/migrations/0022_theme_without_runtime.sql",
+      ),
+      "utf8",
+    );
+    const store = (nextTheme: unknown) =>
+      db
+        .update(groupFeatures)
+        .set({ config: { nextTheme } })
+        .where(eq(groupFeatures.groupId, world.groupId));
+    const stored = async () =>
+      (await db.select().from(groupFeatures).where(eq(groupFeatures.groupId, world.groupId)))[0]
+        .config;
+
+    await store({ name: "Corti", decade: 1980, maxRuntime: 90 });
+    await db.execute(sql.raw(migration));
+    expect(await stored()).toEqual({ nextTheme: { name: "Corti", decade: 1980 } });
+    expect(await getNextTheme(db, world.admin)).toEqual({ name: "Corti", decade: 1980 });
+
+    await store({ name: "Corti", maxRuntime: 90 });
+    await db.execute(sql.raw(migration));
+    expect(await stored()).toEqual({});
+    expect(await getNextTheme(db, world.admin)).toBeNull();
   });
 
   it("freezes the theme in the SELECTED event, and shows it on the current screening", async () => {

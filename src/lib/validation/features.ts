@@ -6,8 +6,8 @@ const LAST_DECADE = 2020;
 
 /**
  * A themed evening: the filters narrow the pool and the name is only a label. Every filter is
- * optional but at least one is needed. A movie matches when it has ANY of the genres, falls in
- * the decade and runs no longer than the maximum.
+ * optional but at least one is needed. A movie matches when it has ANY of the genres and falls in
+ * the decade. The maximum runtime is an option of each draw, not of the theme.
  */
 export const themeSchema = z
   .strictObject({
@@ -24,18 +24,25 @@ export const themeSchema = z
       .max(LAST_DECADE)
       .refine((year) => year % 10 === 0)
       .optional(),
-    maxRuntime: z.number().int().min(30).max(600).optional(),
   })
-  .refine(
-    (theme) =>
-      theme.genres !== undefined || theme.decade !== undefined || theme.maxRuntime !== undefined,
-    {
-      path: ["genres"],
-      message: "Scegli almeno un filtro: un genere, un decennio o la durata massima.",
-    },
-  );
+  .refine((theme) => theme.genres !== undefined || theme.decade !== undefined, {
+    path: ["genres"],
+    message: "Scegli almeno un filtro: un genere o un decennio.",
+  });
 
 export type Theme = z.infer<typeof themeSchema>;
+
+/**
+ * A theme read back from history (screening events, audit). Themes recorded before the runtime
+ * left the theme still carry `maxRuntime`: it is dropped so the rest still reads.
+ */
+export const storedThemeSchema = z.preprocess((value) => {
+  if (value === null || typeof value !== "object" || !("maxRuntime" in value)) {
+    return value;
+  }
+  const { maxRuntime: _legacy, ...rest } = value as Record<string, unknown>;
+  return rest;
+}, themeSchema);
 
 export const DEFAULT_VARIETY = { recentCount: 2, factor: 2 } as const;
 

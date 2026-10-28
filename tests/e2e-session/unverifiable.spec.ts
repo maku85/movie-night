@@ -46,6 +46,7 @@ test("a film TMDB cannot check is shown as unverifiable and never drawn", async 
 
     // Not one proposal could be checked: the draw refuses (CATALOG_UNAVAILABLE) instead of
     // treating them as available, or as unavailable.
+    await page.getByRole("button", { name: /Conferma la data|Continua senza data/ }).click();
     await page.getByRole("button", { name: "Estrai un film" }).click();
     await expect(
       page.getByText("Il catalogo dei film non è raggiungibile al momento. Riprova tra poco."),

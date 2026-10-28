@@ -13,6 +13,8 @@ export type GroupContext = {
   timeZone: string;
   /** The group's usual screening slot, when configured. */
   screeningSlot: { dayOfWeek: number; time: string } | null;
+  /** The date announced for the next evening, as stored: check it with `liveAnnouncedDate`. */
+  announcedDate: Date | null;
   allowedTypes: MonetizationType[];
   providers: { id: number; name: string }[];
   providerIds: Set<number>;
@@ -43,6 +45,7 @@ export async function loadGroupContext(db: Database, groupId: string): Promise<G
       settings.screeningDayOfWeek !== null && settings.screeningTime !== null
         ? { dayOfWeek: settings.screeningDayOfWeek, time: settings.screeningTime }
         : null,
+    announcedDate: settings.announcedScreeningAt,
     allowedTypes: allowedMonetizationTypes(settings.includeRentals),
     providers: rows,
     providerIds: new Set(rows.map((row) => row.id)),
