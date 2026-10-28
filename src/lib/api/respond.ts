@@ -3,6 +3,7 @@ import "server-only";
 import { ZodError, type ZodType } from "zod";
 import { getServerEnv } from "@/lib/env/server";
 import { DomainError } from "@/lib/errors";
+import { reportUnexpected } from "@/lib/monitoring/report";
 import { isSameOrigin } from "@/lib/security/origin";
 import { TmdbError } from "@/lib/tmdb/types";
 
@@ -15,6 +16,7 @@ function errorBody(code: string, message: string, details?: unknown) {
 }
 
 export function errorResponse(error: unknown): Response {
+  reportUnexpected(error);
   if (error instanceof DomainError) {
     const headers: Record<string, string> = { "Cache-Control": "no-store" };
     const retryAfter = error.details?.retryAfterSeconds;

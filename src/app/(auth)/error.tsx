@@ -4,9 +4,17 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useReportError } from "@/lib/monitoring/use-report-error";
 
 /** Shown when a sign-in, setup or invitation page fails, instead of the framework's bare error page. */
-export default function AuthError({ reset }: { error: Error; reset: () => void }) {
+export default function AuthError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useReportError(error);
   return (
     <div className="space-y-4">
       <EmptyState

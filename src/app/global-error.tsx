@@ -1,12 +1,20 @@
 "use client";
 
+import { useReportError } from "@/lib/monitoring/use-report-error";
 import "./globals.css";
 
 /**
  * Last resort: replaces the whole page when the root layout itself fails, so it carries its own
  * html and body and must not depend on anything the layout provides.
  */
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useReportError(error);
   return (
     <html lang="it" className="dark h-full antialiased">
       <body className="flex min-h-full flex-col items-center justify-center gap-4 px-6 text-center">

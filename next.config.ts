@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -54,4 +55,29 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry reports errors only (src/lib/monitoring). At build time it uploads the source maps, so
+// browser stack traces are readable, then deletes them from the output so they are not served. With
+// no SENTRY_AUTH_TOKEN (local, tests) nothing is uploaded and no source map is generated.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
+    deleteSourcemapsAfterUpload: true,
+  },
+  // What the free plan does not use is left out of the bundle.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
+  // Server dependencies are instrumented at build time for tracing, which is off.
+  buildTimeInstrumentation: false,
+  // Route transitions are tracked for tracing only.
+  suppressOnRouterTransitionStartWarning: true,
+  telemetry: false,
+  silent: !process.env.CI,
+});

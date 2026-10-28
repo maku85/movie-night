@@ -108,6 +108,16 @@ test.describe("API without a session", () => {
     expect(signedOut.status()).toBe(401);
   });
 
+  test("the Sentry tunnel refuses another origin, so no other site can spend the quota", async ({
+    request,
+  }) => {
+    const foreign = await request.post("/api/monitoring", {
+      data: "{}",
+      headers: { origin: "https://evil.example" },
+    });
+    expect(foreign.status()).toBe(403);
+  });
+
   test("nobody can add or remove proposals from another origin", async ({ request }) => {
     const foreign = { origin: "https://evil.example" };
     const add = await request.post("/api/g/demo/watchlist", {

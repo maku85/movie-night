@@ -1,3 +1,4 @@
+import { reportUnexpected } from "@/lib/monitoring/report";
 import { TmdbError } from "@/lib/tmdb/types";
 
 const STATUS_BY_CODE = {
@@ -99,8 +100,12 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
   INTERNAL: "Qualcosa è andato storto. Riprova più tardi.",
 };
 
-/** Message to show to end users, in Italian. */
+/**
+ * Message to show to end users, in Italian. Server actions and pages turn every caught error into
+ * one here, so this is also where a bug is reported to Sentry instead of being swallowed.
+ */
 export function userMessage(error: unknown): string {
+  reportUnexpected(error);
   if (error instanceof DomainError) {
     return MESSAGES_IT[error.code];
   }
