@@ -198,7 +198,15 @@ const routes = {
     if (!user) {
       return send(res, 200, null);
     }
-    send(res, 200, { session: sessionFor(user, token), user: publicUser(user) });
+    // Better Auth sends the session cookie back when it extends the session (`updateAge`). The fake
+    // does it on every call, so a page that reads the session while rendering, where cookies
+    // cannot be written, always meets the case (Neon Auth's adapter writes it with `cookies()`).
+    send(
+      res,
+      200,
+      { session: sessionFor(user, token), user: publicUser(user) },
+      { "Set-Cookie": sessionCookie(token, SESSION_TTL_MS / 1000) },
+    );
   },
 
   "POST /sign-out": (_req, res) => {

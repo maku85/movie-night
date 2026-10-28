@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
-import { expect, test } from "@playwright/test";
+import { type BrowserContextOptions, expect, test } from "@playwright/test";
 import { authFile, inGroup, PASSWORD, reseed } from "./support";
 
 // Bugs found by opening the pages with a session (24 Oct 2026 review), now fixed. Buttons that
@@ -19,6 +19,27 @@ test.describe("1.1 the theme can be announced", () => {
         timeout: 5000,
       },
     );
+  });
+});
+
+test.describe("1.3 pages open after the 5-minute session cache has expired", () => {
+  // Found in production (28 Oct 2026): with the cache gone, Neon Auth asked its server while the
+  // page rendered and wrote the cookies it got back, which Next forbids, so the page failed.
+  test("the Home and the sign-in page render instead of failing", async ({ browser }) => {
+    reseed("full");
+    const state = JSON.parse(readFileSync(authFile("anna"), "utf8")) as Exclude<
+      BrowserContextOptions["storageState"],
+      string | undefined
+    >;
+    state.cookies = state.cookies.filter((cookie) => !cookie.name.includes("session_data"));
+    for (const path of [inGroup(), "/login"]) {
+      const context = await browser.newContext({ storageState: state });
+      const page = await context.newPage();
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      await expect(page.getByText("Qualcosa è andato storto")).toHaveCount(0);
+      await context.close();
+    }
   });
 });
 
