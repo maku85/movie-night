@@ -15,7 +15,12 @@ import {
 } from "@/lib/db/schema";
 import { lockGroup } from "@/lib/db/transaction";
 import { DomainError } from "@/lib/errors";
-import { getAttendance, setAttendance } from "@/services/attendance-service";
+import {
+  getAttendance,
+  getEveningAttendance,
+  setAttendance,
+  setEveningAttendance,
+} from "@/services/attendance-service";
 import { listAuditLog } from "@/services/audit-service";
 import { setFeature } from "@/services/feature-service";
 import {
@@ -454,6 +459,23 @@ describe("settings and features", () => {
     expect(await getAnnouncedScreeningDate(db, w.adminB.actor, { now: NOW })).toBeNull();
     await clearScreeningDate(db, w.adminB.actor);
     expect(await getAnnouncedScreeningDate(db, w.adminA.actor, { now: NOW })).toEqual(evening);
+  });
+
+  it("an answer for A's evening is not one for B's, even from someone in both and on the same date", async () => {
+    const w = await setup();
+    // B's evening is open; an announcement needs none.
+    await cancelScreening(db, w.adminB.actor, w.activeInB.id, { reason: "Prova" }, { now: NOW });
+    const evening = new Date(NOW.getTime() + 4 * 24 * 60 * 60 * 1000);
+    await announceScreeningDate(db, w.adminA.actor, { scheduledFor: evening }, { now: NOW });
+    await announceScreeningDate(db, w.adminB.actor, { scheduledFor: evening }, { now: NOW });
+    await setEveningAttendance(db, w.sharedInA.actor, "YES", { now: NOW });
+
+    expect((await getEveningAttendance(db, w.sharedInA.actor, { now: NOW }))?.mine).toBe("YES");
+    const inB = await getEveningAttendance(db, w.sharedInB.actor, { now: NOW });
+    expect(inB?.mine).toBeNull();
+    expect(inB?.responses).toEqual([]);
+    await clearScreeningDate(db, w.adminB.actor);
+    expect((await getEveningAttendance(db, w.sharedInA.actor, { now: NOW }))?.mine).toBe("YES");
   });
 });
 

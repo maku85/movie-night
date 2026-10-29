@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { movies } from "./catalog";
 import { createdAt, emptyJson, id, timestamptz, updatedAt } from "./columns";
-import { groupFeature, selectionMethod } from "./enums";
+import { attendanceStatus, groupFeature, selectionMethod } from "./enums";
 import { groups, memberships, profiles } from "./identity";
 
 export const watchlistEntries = pgTable(
@@ -80,6 +80,34 @@ export const groupProviders = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique("group_providers_unique").on(t.groupId, t.tmdbProviderId)],
+);
+
+/**
+ * Who says they will come to the evening announced in `group_settings.announced_screening_at`,
+ * before its movie is picked. `scheduled_for` is the date answered for: answers for another date
+ * do not count. Picking the movie moves them onto the screening; they belong to the membership.
+ */
+export const eveningAttendance = pgTable(
+  "evening_attendance",
+  {
+    id: id(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id").notNull(),
+    scheduledFor: timestamptz("scheduled_for").notNull(),
+    status: attendanceStatus("status").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("evening_attendance_unique").on(t.groupId, t.profileId),
+    // A member who leaves or is removed takes their answer along, as with an active screening.
+    foreignKey({
+      name: "evening_attendance_membership_fk",
+      columns: [t.groupId, t.profileId],
+      foreignColumns: [memberships.groupId, memberships.profileId],
+    }).onDelete("cascade"),
+  ],
 );
 
 export const groupSettings = pgTable(

@@ -44,7 +44,7 @@ export default async function AdminProvidersPage({
           method="PUT"
           label="Salva servizi"
           success="Servizi salvati"
-          payload={{ providerIds: Array.from(selected) }}
+          defaultValues={{ providerIds: Array.from(selected) }}
           stickySubmit
         >
           <ProviderPicker

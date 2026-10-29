@@ -9,7 +9,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toasts }));
 
-import { AdminAction } from "@/components/admin/admin-controls";
+import { AdminAction, AdminCheckbox } from "@/components/admin/admin-controls";
+import { MemberDrawControl } from "@/components/admin/member-draw-control";
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -111,5 +112,80 @@ describe("admin dialogs", () => {
     await act(async () => copy?.click());
     expect(writeText).toHaveBeenCalledWith("https://example.test/invite/abc");
     expect(toasts.success).toHaveBeenCalledWith("Link copiato");
+  });
+});
+
+describe("what an admin form sends", () => {
+  function recordBodies() {
+    const bodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body ?? "{}")));
+        return new Response(JSON.stringify({ member: { id: "x", name: "X" }, round: [] }), {
+          status: 200,
+        });
+      }),
+    );
+    return bodies;
+  }
+
+  it("sends the payload as it is now, not as it was when the form mounted", async () => {
+    const bodies = recordBodies();
+    const id = "1c5e1b8f-7e3d-4c2f-8b62-4d3e2f1a5b22";
+    const form = (payload: object) => (
+      <AdminAction endpoint="/admin/selections/draw" label="Estrai" payload={payload} />
+    );
+    const container = mount(form({ absentIds: [id] }));
+    await submit(container);
+    // The key goes away from the payload: it must not come back from the form's first values.
+    act(() => root?.render(<GroupProvider slug="beta">{form({})}</GroupProvider>));
+    await submit(container);
+    expect(bodies).toEqual([{ absentIds: [id] }, {}]);
+  });
+
+  it("starts the fields from `defaultValues`, and what is ticked then is what is sent", async () => {
+    const bodies = recordBodies();
+    const container = mount(
+      <AdminAction
+        endpoint="/admin/providers"
+        method="PUT"
+        label="Salva servizi"
+        defaultValues={{ providerIds: ["8"] }}
+      >
+        <AdminCheckbox name="providerIds" value={8}>
+          Netflix
+        </AdminCheckbox>
+        <AdminCheckbox name="providerIds" value={119}>
+          Prime Video
+        </AdminCheckbox>
+      </AdminAction>,
+    );
+    const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect([...boxes].map((box) => box.checked)).toEqual([true, false]);
+    await act(async () => boxes[1].click());
+    await submit(container);
+    expect(bodies).toEqual([{ providerIds: [8, 119] }]);
+  });
+
+  it("the member draw sends the members taken out by hand", async () => {
+    const bodies = recordBodies();
+    const anna = "0b4f0a9e-6d2c-4b1e-9a51-3c2d1e0f4a11";
+    const marco = "1c5e1b8f-7e3d-4c2f-8b62-4d3e2f1a5b22";
+    const container = mount(
+      <MemberDrawControl
+        members={[
+          { profileId: anna, displayName: "Anna" },
+          { profileId: marco, displayName: "Marco" },
+        ]}
+        announced={false}
+      />,
+    );
+    const marcoBox = [...container.querySelectorAll("label")]
+      .find((label) => label.textContent === "Marco")
+      ?.querySelector("input") as HTMLInputElement;
+    await act(async () => marcoBox.click());
+    await submit(container);
+    expect(bodies[0]).toEqual({ excludedIds: [marco] });
   });
 });

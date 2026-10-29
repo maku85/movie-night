@@ -50,6 +50,7 @@ export function DrawPanel({
   offerAvoidRepeats = false,
   memberAnnounced = false,
   members = [],
+  initiallyAbsent = [],
   genres = [],
 }: {
   offerAvoidRepeats?: boolean;
@@ -57,11 +58,17 @@ export function DrawPanel({
   memberAnnounced?: boolean;
   /** Offered only when no member can be announced: the admin unticks who is away tonight. */
   members?: readonly { profileId: string; displayName: string }[];
+  /** Members who answered "Non ci sono" for the announced evening: unticked from the start. */
+  initiallyAbsent?: readonly string[];
   /** Offered only while "Serata a tema" is off: the admin picks genres to leave out tonight. */
   genres?: readonly { id: number; name: string }[];
 }) {
   const [skippedGenres, setSkippedGenres] = useState<ReadonlySet<number>>(new Set());
-  const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
+  const [absent, setAbsent] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(initiallyAbsent.filter((id) => members.some((member) => member.profileId === id))),
+  );
+  const answeredAway = members.filter((member) => initiallyAbsent.includes(member.profileId));
   const [maxRuntime, setMaxRuntime] = useState("");
   const [stage, setStage] = useState<Stage | null>(null);
   const done = useRef<(() => void) | null>(null);
@@ -156,6 +163,11 @@ export function DrawPanel({
               <p className="text-muted-foreground text-xs">
                 Togli chi non c’è: i film proposti solo da loro restano fuori da questa estrazione.
               </p>
+              {answeredAway.length > 0 ? (
+                <p className="text-muted-foreground text-xs">
+                  {`Già tolti perché hanno risposto «Non ci sono»: ${answeredAway.map((member) => member.displayName).join(", ")}. Puoi rimetterli.`}
+                </p>
+              ) : null}
             </fieldset>
           ) : null}
           {genres.length > 0 ? (

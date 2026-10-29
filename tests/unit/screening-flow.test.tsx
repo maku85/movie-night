@@ -240,4 +240,41 @@ describe("ScreeningFlow", () => {
     mount({ announced: isoOf(inDays(3)), drawNotes: ["Vale il tema «Anni ’80»."] });
     expect(document.body.textContent).toContain("Vale il tema «Anni ’80».");
   });
+
+  it("leaves out who answered «Non ci sono» from the start, and lets the admin put them back", async () => {
+    const calls = stubFetch();
+    const members = [
+      { profileId: "0b4f0a9e-6d2c-4b1e-9a51-3c2d1e0f4a11", displayName: "Anna" },
+      { profileId: "1c5e1b8f-7e3d-4c2f-8b62-4d3e2f1a5b22", displayName: "Marco" },
+      { profileId: "2d6f2c9a-8f4e-4d3a-9c73-5e4f3a2b6c33", displayName: "Luca" },
+    ];
+    mount({
+      announced: isoOf(inDays(3)),
+      draw: {
+        members,
+        initiallyAbsent: [
+          "1c5e1b8f-7e3d-4c2f-8b62-4d3e2f1a5b22",
+          "3e7a3d0b-9a5f-4e4b-8d84-6f5a4b3c7d44",
+        ],
+      },
+    });
+    const box = (name: string) =>
+      [...document.querySelectorAll("label")]
+        .find((label) => label.textContent === name)
+        ?.querySelector("input") as HTMLInputElement;
+    expect(box("Anna").checked).toBe(true);
+    expect(box("Marco").checked).toBe(false);
+    expect(document.body.textContent).toContain(
+      "Già tolti perché hanno risposto «Non ci sono»: Marco.",
+    );
+    expect(await violations()).toEqual([]);
+
+    await click(buttonNamed("Estrai un film"));
+    // Someone no longer in the group is not sent.
+    expect(calls.at(-1)?.body).toEqual({ absentIds: ["1c5e1b8f-7e3d-4c2f-8b62-4d3e2f1a5b22"] });
+
+    await click(box("Marco"));
+    await click(buttonNamed("Estrai un film"));
+    expect(calls.at(-1)?.body).toEqual({});
+  });
 });

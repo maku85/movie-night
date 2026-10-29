@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
+  eveningAttendance,
   memberships,
   profiles,
   screeningAttendance,
@@ -11,7 +12,8 @@ import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 import { type Actor, assertMember } from "./authorization";
 import { assertFeatureEnabled } from "./feature-service";
-import { ACTIVE_STATUSES } from "./screening-queries";
+import { loadLiveAnnouncedDate } from "./screening-date-service";
+import { ACTIVE_STATUSES, activeConflict, activeScreening } from "./screening-queries";
 
 export type AttendanceStatus = "YES" | "NO" | "MAYBE";
 
@@ -21,8 +23,12 @@ export type AttendanceEntry = {
   status: AttendanceStatus;
 };
 
-export type ScreeningAttendance = {
-  screeningId: string;
+export type ScreeningAttendance = AttendanceSummary & { screeningId: string };
+
+/** The answers for the evening announced before its movie is picked (no screening yet). */
+export type EveningAttendance = AttendanceSummary & { scheduledFor: Date };
+
+export type AttendanceSummary = {
   /** Everyone who answered, by name. */
   responses: AttendanceEntry[];
   /** Members who have not answered yet; only filled in for administrators, and only while the screening is active. */
@@ -161,4 +167,126 @@ export async function getAttendance(
     }
   }
   return result;
+}
+
+/** Members of the group who have not answered, by name; for administrators only. */
+async function pendingMembers(
+  db: Database,
+  groupId: string,
+  answered: readonly AttendanceEntry[],
+): Promise<{ profileId: string; displayName: string }[]> {
+  const members = await db
+    .select({ profileId: profiles.id, displayName: profiles.displayName })
+    .from(memberships)
+    .innerJoin(profiles, eq(profiles.id, memberships.profileId))
+    .where(eq(memberships.groupId, groupId))
+    .orderBy(asc(profiles.displayName), asc(profiles.id));
+  const ids = new Set(answered.map((entry) => entry.profileId));
+  return members.filter((member) => !ids.has(member.profileId));
+}
+
+/**
+ * Records the signed-in member's answer for the evening whose date is announced but whose movie is
+ * not picked yet. Refused without a live announcement (`NO_EVENING_DATE`) and once the screening
+ * exists (`SCREENING_ACTIVE`: the answer then goes on the screening). Under the group lock, like
+ * announcing a date and picking the movie, so an answer cannot slip in while they clear or move
+ * the answers.
+ */
+export async function setEveningAttendance(
+  db: Database,
+  actor: Actor,
+  status: AttendanceStatus,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<AttendanceStatus> {
+  await assertMember(db, actor);
+
+  return withTransaction(db, async (tx) => {
+    await lockGroup(tx, actor.groupId);
+    await assertMember(tx, actor);
+    await assertFeatureEnabled(tx, actor.groupId, "ATTENDANCE");
+    const active = await activeScreening(tx, actor.groupId);
+    if (active) {
+      throw activeConflict(active);
+    }
+    const scheduledFor = await loadLiveAnnouncedDate(tx, actor.groupId, now);
+    if (!scheduledFor) {
+      throw new DomainError("NO_EVENING_DATE", "No evening date is announced");
+    }
+    await tx
+      .insert(eveningAttendance)
+      .values({ groupId: actor.groupId, profileId: actor.profileId, scheduledFor, status })
+      .onConflictDoUpdate({
+        target: [eveningAttendance.groupId, eveningAttendance.profileId],
+        set: { scheduledFor, status },
+      });
+    return status;
+  });
+}
+
+/**
+ * The answers for the announced evening, or null when no date is announced. Answers given for
+ * another date do not count. Any member can read them; administrators also see who has not
+ * answered.
+ */
+export async function getEveningAttendance(
+  db: Database,
+  actor: Actor,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<EveningAttendance | null> {
+  const role = await assertMember(db, actor);
+  await assertFeatureEnabled(db, actor.groupId, "ATTENDANCE");
+  const scheduledFor = await loadLiveAnnouncedDate(db, actor.groupId, now);
+  if (!scheduledFor) {
+    return null;
+  }
+  const rows = await db
+    .select({
+      profileId: eveningAttendance.profileId,
+      displayName: profiles.displayName,
+      status: eveningAttendance.status,
+    })
+    .from(eveningAttendance)
+    .innerJoin(profiles, eq(profiles.id, eveningAttendance.profileId))
+    .where(
+      and(
+        eq(eveningAttendance.groupId, actor.groupId),
+        eq(eveningAttendance.scheduledFor, scheduledFor),
+      ),
+    )
+    .orderBy(asc(profiles.displayName), asc(profiles.id));
+  return {
+    scheduledFor,
+    responses: rows,
+    pending: role === "ADMIN" ? await pendingMembers(db, actor.groupId, rows) : [],
+    mine: rows.find((row) => row.profileId === actor.profileId)?.status ?? null,
+  };
+}
+
+/**
+ * Moves the answers for the announced evening onto the screening just created for it, then clears
+ * them. Answers for another date are dropped: "I'm in on Friday" says nothing about Saturday.
+ * Run by `recordSelection` inside its transaction, under the group lock.
+ */
+export async function moveEveningAttendance(
+  tx: Database,
+  groupId: string,
+  screening: { id: string; scheduledFor: Date | null },
+): Promise<void> {
+  if (screening.scheduledFor) {
+    const answers = await tx
+      .select({ profileId: eveningAttendance.profileId, status: eveningAttendance.status })
+      .from(eveningAttendance)
+      .where(
+        and(
+          eq(eveningAttendance.groupId, groupId),
+          eq(eveningAttendance.scheduledFor, screening.scheduledFor),
+        ),
+      );
+    if (answers.length > 0) {
+      await tx
+        .insert(screeningAttendance)
+        .values(answers.map((answer) => ({ screeningId: screening.id, ...answer })));
+    }
+  }
+  await tx.delete(eveningAttendance).where(eq(eveningAttendance.groupId, groupId));
 }

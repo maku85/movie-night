@@ -99,6 +99,7 @@ const expectedColumns: Record<string, string[]> = {
     "updated_at",
   ],
   screening_attendance: ["id", "screening_id", "profile_id", "status", "updated_at"],
+  evening_attendance: ["id", "group_id", "profile_id", "scheduled_for", "status", "updated_at"],
   screening_ratings: [
     "id",
     "screening_id",

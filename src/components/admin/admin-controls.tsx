@@ -77,6 +77,7 @@ export function AdminAction({
   endpoint,
   method = "POST",
   payload = {},
+  defaultValues,
   confirmText,
   success = "Fatto",
   onSuccess,
@@ -89,7 +90,14 @@ export function AdminAction({
 }: Props & {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
+  /**
+   * Data sent with the fields, as it is now: it wins over the fields and a key that is gone is not
+   * sent. It is not a field's starting value (that is `defaultValues`), so a value the page changes
+   * after the form mounted is never replaced by the one it had then.
+   */
   payload?: object;
+  /** The fields' starting values. */
+  defaultValues?: FieldValues;
   /** What the action will do; asked as a question before it is sent. */
   confirmText?: string;
   /** The toast shown when the request succeeds. */
@@ -119,9 +127,13 @@ export function AdminAction({
   const [error, setError] = useState("");
   const [awaiting, setAwaiting] = useState<FieldValues | null>(null);
   const [invitationUrl, setInvitationUrl] = useState<string | null>(null);
+  // The resolver checks what will be sent: the fields with the payload of this render.
+  const current = useRef(payload);
+  current.current = payload;
   const form = useForm<FieldValues>({
-    defaultValues: payload as FieldValues,
-    resolver: resolverFor(endpoint, method),
+    defaultValues,
+    resolver: (values, context, options) =>
+      resolverFor(endpoint, method)({ ...values, ...current.current }, context, options),
   });
 
   const saved = useRef<FieldValues | null>(null);
@@ -149,7 +161,7 @@ export function AdminAction({
   }, [busy]);
 
   function send(values: FieldValues) {
-    const body: Record<string, unknown> = { ...payload, ...values };
+    const body: Record<string, unknown> = { ...values, ...payload };
     if (endpoint === "/admin/providers") body.providerIds = numericProviderIds(body.providerIds);
     startTransition(async () => {
       try {

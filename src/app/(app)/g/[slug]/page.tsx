@@ -24,7 +24,11 @@ import { formatRuntime, proposersLabel, releaseYear } from "@/lib/format";
 import { groupApiPath, groupPath } from "@/lib/group-path";
 import { mainProviderId, screeningShareText } from "@/lib/share";
 import { getTmdbClient } from "@/lib/tmdb/server";
-import { getAttendance, type ScreeningAttendance } from "@/services/attendance-service";
+import {
+  getAttendance,
+  getEveningAttendance,
+  type ScreeningAttendance,
+} from "@/services/attendance-service";
 import { getFeatureStates } from "@/services/feature-service";
 import { getHomeScreening } from "@/services/home-service";
 import { getNextMember } from "@/services/member-draw-service";
@@ -48,6 +52,9 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
   const theme = home ? null : await getNextTheme(db, actor);
   const nextMember = home ? null : await getNextMember(db, actor);
   const announcedDate = home ? null : await getAnnouncedScreeningDate(db, actor);
+  // Answers can come as soon as the date is known, before the movie is picked.
+  const eveningAttendance =
+    announcedDate && features.ATTENDANCE.enabled ? await getEveningAttendance(db, actor) : null;
   const members = await listMemberDirectory(db, actor);
   const votePrompt =
     !home && features.RATINGS.enabled && features.ATTENDANCE.enabled
@@ -68,6 +75,11 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
             </Card>
           ) : null}
           {announcedDate ? <ScreeningDateBanner date={announcedDate} /> : null}
+          {eveningAttendance ? (
+            <Card className="mb-5 p-5">
+              <AttendancePanel attendance={eveningAttendance} headingLevel={2} />
+            </Card>
+          ) : null}
           {nextMember ? (
             <MemberBanner announced={nextMember} viewerProfileId={access.profile.id} />
           ) : null}

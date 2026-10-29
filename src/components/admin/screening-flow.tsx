@@ -206,7 +206,9 @@ export function ScreeningFlow({
                       {note}
                     </p>
                   ))}
-                  <DrawPanel {...draw} />
+                  {/* Keyed by the answers: the panel reads them only when it mounts, and a new
+                      date clears them. */}
+                  <DrawPanel key={(draw.initiallyAbsent ?? []).join()} {...draw} />
                 </>
               ) : (
                 <MovieChooser />

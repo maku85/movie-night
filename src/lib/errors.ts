@@ -32,6 +32,7 @@ const STATUS_BY_CODE = {
   NOT_ATTENDED: 409,
   THEME_LOCKED: 409,
   MEMBER_DRAW_LOCKED: 409,
+  NO_EVENING_DATE: 409,
   FEATURE_DEPENDENCY: 409,
   RATE_LIMITED: 429,
   CATALOG_UNAVAILABLE: 503,
@@ -93,6 +94,8 @@ const MESSAGES_IT: Record<ErrorCode, string> = {
     "Con una proiezione attiva il tema non si può cambiare: chiudi prima la proiezione.",
   MEMBER_DRAW_LOCKED:
     "Con una proiezione attiva il partecipante non si può cambiare: chiudi prima la proiezione.",
+  NO_EVENING_DATE:
+    "La data della serata non è stata ancora decisa, oppure è cambiata: ricarica la pagina.",
   FEATURE_DEPENDENCY:
     "Questa funzione dipende da un’altra: attiva prima quella richiesta, oppure spegni prima quelle che ne dipendono.",
   RATE_LIMITED: "Troppi tentativi. Riprova tra qualche minuto.",

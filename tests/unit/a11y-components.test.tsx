@@ -743,6 +743,27 @@ describe("page designs (D3)", () => {
     expect(watched).toContain("Non c’ero");
   });
 
+  it("the attendance panel of an announced evening, before the movie, has its own heading level", async () => {
+    // On the Home it sits right under the page's h1, with no screening yet.
+    const evening = {
+      responses: [{ profileId: "a", displayName: "Anna", status: "NO" as const }],
+      pending: [],
+      mine: null,
+    };
+    expect(
+      await violationsOf(
+        <>
+          <h1>Film della settimana</h1>
+          <AttendancePanel attendance={evening} headingLevel={2} />
+        </>,
+      ),
+    ).toEqual([]);
+    const markup = inGroupMarkup(<AttendancePanel attendance={evening} headingLevel={2} />);
+    expect(markup).toMatch(/<h2[^>]*>Chi viene<\/h2>/);
+    expect(markup).toContain("Forse");
+    expect(markup).toContain("Non ci sono (1)");
+  });
+
   it("the rating panel has a named radio group, a labelled comment and says who voted what", async () => {
     const votes = {
       screeningId: "s1",

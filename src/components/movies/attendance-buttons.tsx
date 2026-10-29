@@ -2,7 +2,10 @@
 
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
-import { setAttendanceAction } from "@/app/(app)/g/[slug]/attendance/actions";
+import {
+  setAttendanceAction,
+  setEveningAttendanceAction,
+} from "@/app/(app)/g/[slug]/attendance/actions";
 import { useGroup } from "@/components/layout/group-context";
 import { Button } from "@/components/ui/button";
 import type { AttendanceStatus } from "@/services/attendance-service";
@@ -21,7 +24,8 @@ const WATCHED: readonly [AttendanceStatus, string][] = [
 /**
  * The signed-in member's own answer as a group of toggle buttons. The choice shows at once and
  * goes back, with a toast, if the server refuses. After the screening the answer is who actually
- * came, so "forse" is gone.
+ * came, so "forse" is gone. Without a screening the answer is for the evening whose date is
+ * announced and whose movie is not picked yet.
  */
 export function AttendanceButtons({
   screeningId,
@@ -29,7 +33,7 @@ export function AttendanceButtons({
   watched,
   legend,
 }: {
-  screeningId: string;
+  screeningId: string | null;
   mine: AttendanceStatus | null;
   watched: boolean;
   legend: string;
@@ -44,7 +48,9 @@ export function AttendanceButtons({
     }
     startTransition(async () => {
       setCurrent(status);
-      const result = await setAttendanceAction(slug, screeningId, status);
+      const result = screeningId
+        ? await setAttendanceAction(slug, screeningId, status)
+        : await setEveningAttendanceAction(slug, status);
       if (result?.error) {
         toast.error(result.error);
       }

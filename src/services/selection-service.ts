@@ -20,6 +20,7 @@ import { applyVariety } from "@/lib/selection/variety";
 import type { TmdbClient } from "@/lib/tmdb/types";
 import { drawSchema } from "@/lib/validation/api";
 import type { Theme } from "@/lib/validation/features";
+import { moveEveningAttendance } from "./attendance-service";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
 import { assertEligible, evaluateFromCache, evaluateMovies } from "./eligibility-service";
@@ -153,6 +154,10 @@ async function recordSelection(
     .update(groupSettings)
     .set({ announcedScreeningAt: null })
     .where(eq(groupSettings.groupId, actor.groupId));
+  await moveEveningAttendance(tx, actor.groupId, {
+    id: screeningId,
+    scheduledFor: input.scheduledFor,
+  });
 
   const [run] = await tx
     .insert(selectionRuns)

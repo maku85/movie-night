@@ -17,6 +17,7 @@ import { dateToLocalInput } from "@/lib/scheduling/local-time";
 import { nextOccurrence } from "@/lib/scheduling/next-occurrence";
 import { themeLabel } from "@/lib/selection/theme";
 import { loadGenresOrEmpty } from "@/lib/tmdb/server";
+import { getEveningAttendance } from "@/services/attendance-service";
 import { isFeatureEnabled } from "@/services/feature-service";
 import { loadAnnouncedMember } from "@/services/member-draw-service";
 import { listMembers } from "@/services/membership-service";
@@ -62,6 +63,10 @@ export default async function AdminScreeningPage({
   const slot = nextSlot(settings);
   const announcedDate = screening ? null : await getAnnouncedScreeningDate(db, actorOf(access));
   const offeredDate = announcedDate ?? slot;
+  const eveningAnswers =
+    announcedDate && (await isFeatureEnabled(db, access.groupId, "ATTENDANCE"))
+      ? await getEveningAttendance(db, actorOf(access))
+      : null;
   return (
     <>
       <PageHeader title="Proiezione" description="Scegli il prossimo film e gestisci la serata." />
@@ -182,6 +187,9 @@ export default async function AdminScreeningPage({
                 memberAnnounced: announced !== null,
                 genres: themeOn ? [] : await loadGenresOrEmpty(),
                 members: memberDrawOn ? [] : await listMembers(db, actorOf(access)),
+                initiallyAbsent: (eveningAnswers?.responses ?? [])
+                  .filter((response) => response.status === "NO")
+                  .map((response) => response.profileId),
               }}
               drawNotes={[
                 ...(theme ? [`Vale il tema «${themeLabel(theme)}».`] : []),

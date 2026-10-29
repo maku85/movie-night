@@ -43,6 +43,30 @@ test.describe("1.3 pages open after the 5-minute session cache has expired", () 
   });
 });
 
+test.describe("1.5 the streaming services page starts from what is saved, and saves a change", () => {
+  test.use({ storageState: authFile("anna") });
+
+  // The services were a form's payload and its starting values at once (29 Oct 2026); they are
+  // now only starting values. This checks the round trip.
+  test("an unticked service stays unticked after saving and reloading", async ({ page }) => {
+    reseed("full");
+    await page.goto(inGroup("/admin/providers"));
+    const services = page.getByRole("group", { name: "Servizi streaming" });
+    await expect(services.getByRole("checkbox").first()).toBeVisible();
+    const ticked = services.getByRole("checkbox", { checked: true });
+    const before = await ticked.count();
+    expect(before).toBeGreaterThan(1);
+    // A fixed box: "the first ticked one" would be the next one once this is unticked.
+    const value = await services.locator("input:checked").first().getAttribute("value");
+    await services.locator(`label:has(input[value="${value}"])`).click();
+    await expect(services.locator(`input[value="${value}"]`)).not.toBeChecked();
+    await page.getByRole("button", { name: "Salva servizi" }).click();
+    await expect(page.getByText("Servizi salvati")).toBeVisible();
+    await page.reload();
+    await expect(ticked).toHaveCount(before - 1);
+  });
+});
+
 test.describe("1.2 the name typed in the setup is saved", () => {
   test("the profile shows it after the group is created", async ({ page }) => {
     reseed("empty");

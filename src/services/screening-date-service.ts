@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
-import { groupSettings } from "@/lib/db/schema";
+import { and, eq, ne } from "drizzle-orm";
+import { eveningAttendance, groupSettings } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { recordAudit } from "./audit-service";
@@ -21,6 +21,15 @@ async function loadAnnouncedDate(db: Database, groupId: string): Promise<Date | 
     .where(eq(groupSettings.groupId, groupId))
     .limit(1);
   return row?.at ?? null;
+}
+
+/** The announced date if its evening has not gone by; no role check (callers do it). */
+export async function loadLiveAnnouncedDate(
+  db: Database,
+  groupId: string,
+  now: Date,
+): Promise<Date | null> {
+  return liveAnnouncedDate(await loadAnnouncedDate(db, groupId), now);
 }
 
 /** Any member can read the date announced for the next evening. */
@@ -58,6 +67,16 @@ export async function announceScreeningDate(
       .update(groupSettings)
       .set({ announcedScreeningAt: input.scheduledFor, updatedBy: actor.profileId })
       .where(eq(groupSettings.groupId, actor.groupId));
+    // Answers were given for a date: on another one they would paint a wrong picture (as when a
+    // screening is postponed). Confirming the same date again keeps them.
+    await tx
+      .delete(eveningAttendance)
+      .where(
+        and(
+          eq(eveningAttendance.groupId, actor.groupId),
+          ne(eveningAttendance.scheduledFor, input.scheduledFor),
+        ),
+      );
     await recordAudit(tx, {
       groupId: actor.groupId,
       actorProfileId: actor.profileId,
@@ -77,6 +96,7 @@ export async function clearScreeningDate(db: Database, actor: Actor): Promise<vo
   await withTransaction(db, async (tx) => {
     await lockGroup(tx, actor.groupId);
     await assertAdmin(tx, actor);
+    await tx.delete(eveningAttendance).where(eq(eveningAttendance.groupId, actor.groupId));
     if ((await loadAnnouncedDate(tx, actor.groupId)) === null) {
       return;
     }
