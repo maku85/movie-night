@@ -101,8 +101,18 @@ describe("the Sentry options", () => {
     );
     expect(sharedSentryOptions(undefined, undefined)).toMatchObject({ enabled: false });
     const on = sharedSentryOptions("https://key@o1.ingest.sentry.io/2", "production");
-    expect(on).toMatchObject({ enabled: true, environment: "production", sendDefaultPii: false });
+    expect(on).toMatchObject({ enabled: true, environment: "production" });
     expect(on).not.toHaveProperty("tracesSampleRate");
+    // Every category the SDK collects by default is off, except the user agent.
+    expect(on.dataCollection).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { allow: ["user-agent"] },
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+    });
   });
 });
 
