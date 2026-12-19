@@ -155,7 +155,7 @@ export function formatMonth(date: Date, timeZone: string): string {
   );
 }
 
-/** Up to two initials: "Anna Rossi" gives "AR", "mauro" gives "M". */
+/** Up to two initials: "Anna Rossi" gives "AR", "paolo" gives "P". */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]

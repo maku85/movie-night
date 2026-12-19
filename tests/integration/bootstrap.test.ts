@@ -11,7 +11,7 @@ const { db, pool } = createTestDb();
 beforeEach(() => resetDb(db));
 afterAll(() => pool.end());
 
-const input = { authUserId: "auth-first", displayName: "Mauro", groupName: "Cinema Club" };
+const input = { authUserId: "auth-first", displayName: "Paolo", groupName: "Cinema Club" };
 
 describe("bootstrapGroup", () => {
   it("creates the group, its default settings and the first admin", async () => {

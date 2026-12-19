@@ -174,7 +174,7 @@ describe("MovieCard", () => {
 
   it("shows who proposed it, and offers removal when the viewer is one of them", () => {
     const proposers = [
-      { profileId: "me", displayName: "Mauro" },
+      { profileId: "me", displayName: "Paolo" },
       { profileId: "m", displayName: "Marco" },
     ];
     const out = html(
@@ -206,7 +206,7 @@ describe("MovieCard", () => {
   });
 
   it("still lets the viewer withdraw a proposal that stopped being eligible", () => {
-    const proposers = [{ profileId: "me", displayName: "Mauro" }];
+    const proposers = [{ profileId: "me", displayName: "Paolo" }];
     const out = html(
       <MovieCard
         item={item({ availability: "NOT_AVAILABLE", offers: [], proposers })}
@@ -463,8 +463,11 @@ describe("showsTmdbData", () => {
   it.each([
     "/",
     "/catalog",
+    "/catalog/swipe",
     "/watchlist",
     "/history",
+    "/stats",
+    "/members/0b1e8f9a-4c2d-4e5f-8a6b-7c8d9e0f1a2b",
     "/movies/687163",
     "/admin/providers",
     "/admin/selections",
@@ -472,6 +475,7 @@ describe("showsTmdbData", () => {
 
   it.each([
     "/profile",
+    "/members",
     "/admin",
     "/admin/members",
     "/admin/invitations",

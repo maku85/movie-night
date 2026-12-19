@@ -118,7 +118,7 @@ describe("formatMonth", () => {
 describe("initialsOf", () => {
   it.each([
     ["Anna Rossi", "AR"],
-    ["mauro", "M"],
+    ["paolo", "P"],
     ["  Maria  Grazia  Verdi ", "MV"],
     ["", "?"],
   ])("%j gives %j", (name, initials) => {

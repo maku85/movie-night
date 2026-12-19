@@ -122,7 +122,7 @@ const directory: ProviderDirectory = new Map([
   [119, { name: "Amazon Prime Video", logoPath: null }],
 ]);
 const proposers = [
-  { profileId: "me", displayName: "Mauro" },
+  { profileId: "me", displayName: "Paolo" },
   { profileId: "a", displayName: "Anna" },
 ];
 
@@ -1105,7 +1105,7 @@ describe("pages behind a session", () => {
   });
 
   it("the profile form has a label on its field", async () => {
-    expect(await violationsOf(<ProfileForm displayName="Mauro" />)).toEqual([]);
+    expect(await violationsOf(<ProfileForm displayName="Paolo" />)).toEqual([]);
   });
 
   it("the group shortcuts are links with a readable name", async () => {
@@ -1123,7 +1123,7 @@ describe("pages behind a session", () => {
   });
 
   it("the avatar form groups its options and names each one", async () => {
-    expect(await violationsOf(<AvatarForm name="Mauro" color="blue" creature={null} />)).toEqual(
+    expect(await violationsOf(<AvatarForm name="Paolo" color="blue" creature={null} />)).toEqual(
       [],
     );
   });
