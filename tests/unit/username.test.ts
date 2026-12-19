@@ -53,7 +53,7 @@ describe("sign-in and sign-up schemas", () => {
 
 describe("suggestUsername", () => {
   it("drops accents and punctuation", () => {
-    expect(suggestUsername("Mauro", new Set())).toBe("mauro");
+    expect(suggestUsername("Paolo", new Set())).toBe("paolo");
     expect(suggestUsername("José Álvarez!", new Set())).toBe("jose_alvarez");
   });
 
@@ -61,7 +61,7 @@ describe("suggestUsername", () => {
     expect(suggestUsername("Al", new Set())).toBe("al_");
     expect(suggestUsername("???", new Set())).toBe("utente");
     expect(suggestUsername("a".repeat(40), new Set())).toHaveLength(16);
-    expect(suggestUsername("Mauro", new Set(["mauro", "mauro2"]))).toBe("mauro3");
+    expect(suggestUsername("Paolo", new Set(["paolo", "paolo2"]))).toBe("paolo3");
   });
 });
 
@@ -76,11 +76,11 @@ describe("planUsernameBackfill", () => {
   it("names legacy accounts after their visible name and keeps their email for sign-in", () => {
     expect(
       planUsernameBackfill([
-        row("1", "Mauro", "makuma85@gmail.com"),
+        row("1", "Paolo", "paolo@example.com"),
         row("2", "Test", "t@example.com"),
       ]),
     ).toEqual([
-      { id: "1", username: "mauro", authEmail: "makuma85@gmail.com" },
+      { id: "1", username: "paolo", authEmail: "paolo@example.com" },
       { id: "2", username: "test", authEmail: "t@example.com" },
     ]);
   });

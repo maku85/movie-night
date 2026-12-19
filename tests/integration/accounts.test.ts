@@ -44,8 +44,8 @@ describe("usernames", () => {
 
 describe("loginEmailFor", () => {
   it("uses the stored address of an account that predates usernames", async () => {
-    await profileWith("mauro", "makuma85@gmail.com");
-    expect(await loginEmailFor(db, "mauro")).toBe("makuma85@gmail.com");
+    await profileWith("paolo", "paolo@example.com");
+    expect(await loginEmailFor(db, "paolo")).toBe("paolo@example.com");
   });
 
   it("derives the address for a new account, even before its profile exists", async () => {
@@ -64,20 +64,20 @@ describe("a username that is already taken at profile creation", () => {
   });
 
   it("is refused by ensureProfile, which leaves the existing profile alone", async () => {
-    const existing = await profileWith("mauro", "makuma85@gmail.com");
-    const error = await ensureProfile(db, identity("mauro")).catch((e: unknown) => e);
+    const existing = await profileWith("paolo", "paolo@example.com");
+    const error = await ensureProfile(db, identity("paolo")).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(DomainError);
     expect((error as DomainError).code).toBe("USERNAME_TAKEN");
-    expect(await loginEmailFor(db, "mauro")).toBe("makuma85@gmail.com");
-    expect(existing.username).toBe("mauro");
+    expect(await loginEmailFor(db, "paolo")).toBe("paolo@example.com");
+    expect(existing.username).toBe("paolo");
   });
 
   it("does not stop the account from opening when it is only met later", async () => {
-    await profileWith("mauro", "makuma85@gmail.com");
-    const access = await resolveAccess(db, identity("mauro"));
+    await profileWith("paolo", "paolo@example.com");
+    const access = await resolveAccess(db, identity("paolo"));
     expect(access.profile).toMatchObject({ username: null, displayName: "Newcomer" });
-    expect(await loginEmailFor(db, "mauro")).toBe("makuma85@gmail.com");
+    expect(await loginEmailFor(db, "paolo")).toBe("paolo@example.com");
   });
 
   it("creates the profile with its username when it is free", async () => {
