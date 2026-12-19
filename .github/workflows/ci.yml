@@ -9,10 +9,10 @@ permissions:
   contents: read
 
 # Private repo: Actions minutes are metered, so a newer push to a PR cancels the run it replaces.
-# Not on main: every merge gets its own run, and a cancelled one would leave a red mark on main.
+# On main each run has a group of its own: a shared group would still drop a queued run.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   check:
