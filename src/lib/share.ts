@@ -6,14 +6,16 @@ export function screeningShareText({
   title,
   scheduledFor,
   providerNames,
+  timeZone,
 }: {
   title: string;
   scheduledFor: Date | null;
   providerNames: readonly string[];
+  timeZone: string;
 }): string {
   let text = `Guardiamo «${title}»`;
   if (scheduledFor) {
-    const { weekday, day, month, time } = ticketParts(scheduledFor);
+    const { weekday, day, month, time } = ticketParts(scheduledFor, timeZone);
     const when = `${weekday} ${day} ${month} alle ${time}`;
     text = `${when.charAt(0).toLocaleUpperCase("it-IT")}${when.slice(1)} guardiamo «${title}»`;
   }

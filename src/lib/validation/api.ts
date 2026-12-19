@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AVATAR_COLOR_IDS } from "@/lib/avatar-colors";
 import { CREATURE_SEED_PATTERN } from "@/lib/avatar-creature";
 import { MAX_INVITATION_DAYS } from "@/lib/constants";
+import { isCountryCode, isTimeZone } from "@/lib/regions";
 
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().min(1, "Inserisci un nome.").max(80, "Massimo 80 caratteri."),
@@ -103,6 +104,10 @@ export const settingsSchema = z
     screeningDayOfWeek: z.int().min(1).max(7).nullable().optional(),
     /** `HH:MM`, local time in the group's time zone, or null. */
     screeningTime: z.string().regex(HH_MM, "Usa il formato HH:MM.").nullable().optional(),
+    /** ISO 3166-1 alpha-2: decides which streaming catalog the group sees. */
+    countryCode: z.string().refine(isCountryCode, "Scegli un paese dall’elenco.").optional(),
+    /** IANA name, e.g. `Europe/Rome`. */
+    timezone: z.string().refine(isTimeZone, "Scegli un fuso orario dall’elenco.").optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: "Nothing to change" });
 

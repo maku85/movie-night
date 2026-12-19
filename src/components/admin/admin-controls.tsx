@@ -373,10 +373,13 @@ export function AdminInput({
   defaultValue,
   required = false,
   hint,
+  timeZone,
 }: {
   name: string;
   label: string;
   type?: string;
+  /** The group's IANA time zone: required for `datetime-local`, whose value has none. */
+  timeZone?: string;
   defaultValue?: string | number;
   required?: boolean;
   hint?: string;
@@ -385,6 +388,9 @@ export function AdminInput({
   const hintId = useId();
   // Two forms on a page can have a field with the same name (the reason to postpone or cancel).
   const id = useId();
+  if (type === "datetime-local" && !timeZone) {
+    throw new Error("AdminInput: a datetime-local field needs the group's timeZone");
+  }
   const registration =
     type === "number"
       ? register(name, { valueAsNumber: true })
@@ -392,7 +398,7 @@ export function AdminInput({
         ? register(name, {
             setValueAs: (value: string) =>
               value && isLocalDateTime(value)
-                ? localDateTimeToDate(value, "Europe/Rome").toISOString()
+                ? localDateTimeToDate(value, timeZone as string).toISOString()
                 : value || undefined,
           })
         : name === "screeningTime"

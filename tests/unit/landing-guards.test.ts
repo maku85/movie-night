@@ -40,6 +40,7 @@ const membership = (slug: string, role: "ADMIN" | "MEMBER" = "MEMBER") => ({
   groupName: slug,
   membershipId: `m-${slug}`,
   role,
+  timeZone: "Europe/Rome",
 });
 
 describe("where / leads (MG-6)", () => {

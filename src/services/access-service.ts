@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { usernameFromEmail } from "@/lib/auth/username";
-import { groups, memberships, profiles } from "@/lib/db/schema";
+import { groupSettings, groups, memberships, profiles } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
 
@@ -110,6 +110,8 @@ export type GroupMembership = {
   groupName: string;
   membershipId: string;
   role: "ADMIN" | "MEMBER";
+  /** IANA time zone of the group: every date shown or entered in it uses this. */
+  timeZone: string;
 };
 
 /** A membership with how many groups the person is in, which decides what the bar shows. */
@@ -137,11 +139,13 @@ export async function resolveMembership(
       groupName: groups.name,
       membershipId: memberships.id,
       role: memberships.role,
+      timeZone: groupSettings.timezone,
       groupCount: sql<number>`(SELECT count(*)::int FROM memberships m WHERE m.profile_id = ${profileId})`,
       adminGroupCount: sql<number>`(SELECT count(*)::int FROM memberships m WHERE m.profile_id = ${profileId} AND m.role = 'ADMIN')`,
     })
     .from(memberships)
     .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .innerJoin(groupSettings, eq(groupSettings.groupId, groups.id))
     .where(and(eq(memberships.profileId, profileId), eq(groups.slug, slug)))
     .limit(1);
   return row ?? null;
@@ -181,9 +185,11 @@ export async function listMemberships(db: Database, profileId: string): Promise<
       groupName: groups.name,
       membershipId: memberships.id,
       role: memberships.role,
+      timeZone: groupSettings.timezone,
     })
     .from(memberships)
     .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .innerJoin(groupSettings, eq(groupSettings.groupId, groups.id))
     .where(eq(memberships.profileId, profileId))
     .orderBy(asc(groups.name), asc(groups.createdAt), asc(groups.id));
 }

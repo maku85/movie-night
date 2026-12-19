@@ -1,6 +1,7 @@
 import { handleApi, json, readJson } from "@/lib/api/respond";
 import { actorOf, requireGroupAdminApi } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { getTmdbClient } from "@/lib/tmdb/server";
 import { settingsSchema } from "@/lib/validation/api";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import { getSettings, updateSettings } from "@/services/settings-service";
@@ -27,6 +28,6 @@ export function PATCH(request: Request, ctx: RouteContext<"/api/g/[slug]/admin/s
       limit: 60,
       windowSeconds: 3600,
     });
-    return json({ settings: await updateSettings(db, actorOf(access), change) });
+    return json({ settings: await updateSettings(db, actorOf(access), change, getTmdbClient()) });
   });
 }

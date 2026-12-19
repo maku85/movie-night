@@ -11,19 +11,30 @@ describe("screeningShareText", () => {
         title: "Dune",
         scheduledFor,
         providerNames: ["Netflix", "Prime Video"],
+        timeZone: "Europe/Rome",
       }),
     ).toBe("Giovedì 5 marzo alle 21:00 guardiamo «Dune» — su Netflix e Prime Video");
   });
 
   it("leaves out the services when none is known", () => {
-    expect(screeningShareText({ title: "Dune", scheduledFor, providerNames: [] })).toBe(
-      "Giovedì 5 marzo alle 21:00 guardiamo «Dune»",
-    );
+    expect(
+      screeningShareText({
+        title: "Dune",
+        scheduledFor,
+        providerNames: [],
+        timeZone: "Europe/Rome",
+      }),
+    ).toBe("Giovedì 5 marzo alle 21:00 guardiamo «Dune»");
   });
 
   it("leaves out the date when it is not set", () => {
     expect(
-      screeningShareText({ title: "Dune", scheduledFor: null, providerNames: ["Netflix"] }),
+      screeningShareText({
+        title: "Dune",
+        scheduledFor: null,
+        providerNames: ["Netflix"],
+        timeZone: "Europe/Rome",
+      }),
     ).toBe("Guardiamo «Dune» — su Netflix");
   });
 });

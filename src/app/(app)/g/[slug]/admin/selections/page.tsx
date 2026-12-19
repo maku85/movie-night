@@ -93,7 +93,7 @@ export default async function AdminScreeningPage({
               <h2 className="mt-1 text-2xl font-semibold text-balance">{screening.title}</h2>
               <p className="mt-2 text-sm">
                 {screening.scheduledFor
-                  ? `Data: ${formatDateTime(screening.scheduledFor)}`
+                  ? `Data: ${formatDateTime(screening.scheduledFor, settings.timezone)}`
                   : "Data non impostata"}
               </p>
             </div>
@@ -112,6 +112,7 @@ export default async function AdminScreeningPage({
                   name="scheduledFor"
                   label="Nuova data e ora"
                   type="datetime-local"
+                  timeZone={settings.timezone}
                   required
                 />
                 <AdminTextarea name="reason" label="Motivo (facoltativo)" />
@@ -129,6 +130,7 @@ export default async function AdminScreeningPage({
                   name="watchedAt"
                   label="Data (facoltativa)"
                   type="datetime-local"
+                  timeZone={settings.timezone}
                   hint={`Se lo lasci vuoto: ${formatDateTime(defaultWatchedAt(screening.scheduledFor, new Date()), settings.timezone)}.`}
                 />
               </AdminAction>

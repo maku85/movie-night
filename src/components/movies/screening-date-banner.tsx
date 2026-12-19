@@ -2,7 +2,7 @@ import { CalendarClock } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 
 /** The date announced for the next evening, before its movie is picked. */
-export function ScreeningDateBanner({ date, timeZone }: { date: Date; timeZone?: string }) {
+export function ScreeningDateBanner({ date, timeZone }: { date: Date; timeZone: string }) {
   return (
     <aside
       aria-label="Data della prossima serata"

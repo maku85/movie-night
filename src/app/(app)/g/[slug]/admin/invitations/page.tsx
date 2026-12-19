@@ -62,7 +62,7 @@ export default async function AdminInvitationsPage({
                   </span>
                 ) : null}
                 <span className="text-muted-foreground block text-sm">
-                  Scade {formatDateTime(invitation.expiresAt)} · creato da{" "}
+                  Scade {formatDateTime(invitation.expiresAt, access.timeZone)} · creato da{" "}
                   {invitation.createdByName}
                 </span>
               </span>

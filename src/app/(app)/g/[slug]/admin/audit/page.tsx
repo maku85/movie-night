@@ -8,19 +8,22 @@ import { listAuditLog } from "@/services/audit-service";
 
 export const metadata: Metadata = { title: "Attività · Amministrazione" };
 
-const formatters = {
-  dateTime: (iso: string) => formatDateTime(new Date(iso)),
-  weekday: (day: number) => WEEKDAYS[day - 1] ?? String(day),
-};
+function formattersFor(timeZone: string) {
+  return {
+    dateTime: (iso: string) => formatDateTime(new Date(iso), timeZone),
+    weekday: (day: number) => WEEKDAYS[day - 1] ?? String(day),
+  };
+}
 
 export default async function AdminAuditPage({ params }: PageProps<"/g/[slug]/admin/audit">) {
   const { slug } = await params;
   const access = await requireGroupAdmin(slug);
+  const formatters = formattersFor(access.timeZone);
   const audit = await listAuditLog(getDb(), actorOf(access), { pageSize: 50 });
   // The log is newest first, so the days come out in order.
   const days: { day: string; items: typeof audit.items }[] = [];
   for (const item of audit.items) {
-    const day = formatLongDate(item.createdAt);
+    const day = formatLongDate(item.createdAt, access.timeZone);
     const last = days.at(-1);
     if (last?.day === day) last.items.push(item);
     else days.push({ day, items: [item] });
@@ -51,7 +54,7 @@ export default async function AdminAuditPage({ params }: PageProps<"/g/[slug]/ad
                           dateTime={item.createdAt.toISOString()}
                           className="text-muted-foreground text-sm"
                         >
-                          {formatTime(item.createdAt)}
+                          {formatTime(item.createdAt, access.timeZone)}
                         </time>
                       </div>
                       <p className="text-muted-foreground mt-1 text-sm">

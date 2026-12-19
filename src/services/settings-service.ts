@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
-import { groupSettings } from "@/lib/db/schema";
+import { and, eq, notInArray } from "drizzle-orm";
+import { groupProviders, groupSettings } from "@/lib/db/schema";
 import { lockGroup, withTransaction } from "@/lib/db/transaction";
 import type { Database } from "@/lib/db/types";
 import { DomainError } from "@/lib/errors";
+import type { TmdbClient } from "@/lib/tmdb/types";
 import { recordAudit } from "./audit-service";
 import { type Actor, assertAdmin } from "./authorization";
 
@@ -17,7 +18,15 @@ export type GroupSettings = {
 };
 
 export type SettingsChange = Partial<
-  Pick<GroupSettings, "selectionMethod" | "includeRentals" | "screeningDayOfWeek" | "screeningTime">
+  Pick<
+    GroupSettings,
+    | "selectionMethod"
+    | "includeRentals"
+    | "screeningDayOfWeek"
+    | "screeningTime"
+    | "timezone"
+    | "countryCode"
+  >
 >;
 
 function toSettings(row: typeof groupSettings.$inferSelect): GroupSettings {
@@ -49,18 +58,31 @@ const EDITABLE = [
   "includeRentals",
   "screeningDayOfWeek",
   "screeningTime",
+  "timezone",
+  "countryCode",
 ] as const;
 
 /**
  * Changes the group's settings. Only the fields given are touched. The usual screening day and
- * time go together: both set, or both cleared. The time zone and the country are fixed for now.
+ * time go together: both set, or both cleared. A new country drops the chosen services that its
+ * TMDB catalog does not have (the same service usually keeps its id across countries); the
+ * catalog is read before the transaction, and a TMDB failure refuses the change.
  */
 export async function updateSettings(
   db: Database,
   actor: Actor,
   change: SettingsChange,
+  /** Needed only to change the country. */
+  client?: TmdbClient,
 ): Promise<GroupSettings> {
   await assertAdmin(db, actor);
+  let catalogIds: number[] | null = null;
+  if (change.countryCode) {
+    if (!client) {
+      throw new Error("updateSettings needs a TMDB client to change the country");
+    }
+    catalogIds = (await client.getAvailableProviders(change.countryCode)).map((p) => p.id);
+  }
 
   return withTransaction(db, async (tx) => {
     await lockGroup(tx, actor.groupId);
@@ -91,6 +113,21 @@ export async function updateSettings(
       return before;
     }
 
+    let removedProviders: string[] = [];
+    if (changes.countryCode && catalogIds) {
+      const dropped = await tx
+        .delete(groupProviders)
+        .where(
+          and(
+            eq(groupProviders.groupId, actor.groupId),
+            // notInArray of an empty list matches every row, which is right: nothing is available.
+            notInArray(groupProviders.tmdbProviderId, catalogIds),
+          ),
+        )
+        .returning({ name: groupProviders.providerName });
+      removedProviders = dropped.map((row) => row.name);
+    }
+
     await tx
       .update(groupSettings)
       .set({
@@ -98,6 +135,8 @@ export async function updateSettings(
         includeRentals: after.includeRentals,
         screeningDayOfWeek: after.screeningDayOfWeek,
         screeningTime: after.screeningTime,
+        timezone: after.timezone,
+        countryCode: after.countryCode,
         updatedBy: actor.profileId,
       })
       .where(eq(groupSettings.groupId, actor.groupId));
@@ -107,7 +146,7 @@ export async function updateSettings(
       action: "settings.updated",
       entityType: "group_settings",
       entityId: row.id,
-      details: { changes },
+      details: removedProviders.length > 0 ? { changes, removedProviders } : { changes },
     });
     return after;
   });

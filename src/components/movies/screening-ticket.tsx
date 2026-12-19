@@ -7,15 +7,17 @@ export function ScreeningTicket({
   scheduledFor,
   postponed,
   chosenBy,
+  timeZone,
   now,
 }: {
   scheduledFor: Date | null;
   postponed: boolean;
   /** Already worded: "Estratto a sorte" or "Scelto da Anna". */
   chosenBy: string;
+  timeZone: string;
   now?: Date;
 }) {
-  const parts = scheduledFor ? ticketParts(scheduledFor) : null;
+  const parts = scheduledFor ? ticketParts(scheduledFor, timeZone) : null;
   const eyebrow = !scheduledFor
     ? "Serata"
     : isUpcoming(scheduledFor, now)

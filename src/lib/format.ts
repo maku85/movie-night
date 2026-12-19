@@ -78,10 +78,8 @@ export function releaseYear(date: string | null | undefined): string | null {
   return date && /^\d{4}/.test(date) ? date.slice(0, 4) : null;
 }
 
-const GROUP_TIME_ZONE = "Europe/Rome";
-
 /** `giovedì 5 marzo 2026, 21:00`, in the group's time zone. */
-export function formatDateTime(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+export function formatDateTime(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("it-IT", {
     weekday: "long",
     day: "numeric",
@@ -94,7 +92,7 @@ export function formatDateTime(date: Date, timeZone: string = GROUP_TIME_ZONE): 
 }
 
 /** `giovedì 5 marzo 2026`, in the group's time zone. */
-export function formatLongDate(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+export function formatLongDate(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("it-IT", {
     weekday: "long",
     day: "numeric",
@@ -105,7 +103,7 @@ export function formatLongDate(date: Date, timeZone: string = GROUP_TIME_ZONE): 
 }
 
 /** `21:00`, in the group's time zone. */
-export function formatTime(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+export function formatTime(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("it-IT", {
     hour: "2-digit",
     minute: "2-digit",
@@ -114,7 +112,7 @@ export function formatTime(date: Date, timeZone: string = GROUP_TIME_ZONE): stri
 }
 
 /** `5 mar 2026`, in the group's time zone. */
-export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+export function formatDate(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("it-IT", {
     day: "numeric",
     month: "short",
@@ -124,7 +122,7 @@ export function formatDate(date: Date, timeZone: string = GROUP_TIME_ZONE): stri
 }
 
 /** The pieces of a screening date for the ticket on the Home page, in the group's time zone. */
-export function ticketParts(date: Date, timeZone: string = GROUP_TIME_ZONE) {
+export function ticketParts(date: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("it-IT", {
     weekday: "long",
     day: "numeric",
@@ -151,7 +149,7 @@ export function isUpcoming(scheduledFor: Date, now: Date = new Date()): boolean 
 }
 
 /** `marzo 2026`, the heading of a month in the history timeline. */
-export function formatMonth(date: Date, timeZone: string = GROUP_TIME_ZONE): string {
+export function formatMonth(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric", timeZone }).format(
     date,
   );

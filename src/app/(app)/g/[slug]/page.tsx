@@ -74,7 +74,9 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
               <RatingForm screeningId={votePrompt.screeningId} initial={null} />
             </Card>
           ) : null}
-          {announcedDate ? <ScreeningDateBanner date={announcedDate} /> : null}
+          {announcedDate ? (
+            <ScreeningDateBanner date={announcedDate} timeZone={access.timeZone} />
+          ) : null}
           {eveningAttendance ? (
             <Card className="mb-5 p-5">
               <AttendancePanel attendance={eveningAttendance} headingLevel={2} />
@@ -110,6 +112,7 @@ export default async function HomePage({ params }: PageProps<"/g/[slug]">) {
           home={home}
           attendance={attendance}
           viewerProfileId={access.profile.id}
+          timeZone={access.timeZone}
           isAdmin={isAdmin}
         />
       )}
@@ -123,12 +126,14 @@ function ScreeningMovie({
   home,
   attendance,
   viewerProfileId,
+  timeZone,
   isAdmin,
 }: {
   slug: string;
   home: NonNullable<Awaited<ReturnType<typeof getHomeScreening>>>;
   attendance: ScreeningAttendance | null;
   viewerProfileId: string;
+  timeZone: string;
   isAdmin: boolean;
 }) {
   const { screening } = home;
@@ -148,6 +153,7 @@ function ScreeningMovie({
     title: screening.title,
     scheduledFor: screening.scheduledFor,
     providerNames: mainProviderLabel,
+    timeZone,
   });
 
   return (
@@ -171,6 +177,7 @@ function ScreeningMovie({
               ? `Scelto da ${screening.selectedByName ?? "un amministratore"}`
               : "Estratto a sorte"
           }
+          timeZone={timeZone}
         />
         {screening.theme ? <ThemeTag theme={screening.theme} /> : null}
         <section aria-labelledby="where" className="space-y-2">

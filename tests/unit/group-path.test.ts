@@ -30,6 +30,7 @@ const membership = (slug: string): GroupMembership => ({
   groupName: slug,
   membershipId: `m-${slug}`,
   role: "MEMBER",
+  timeZone: "Europe/Rome",
 });
 
 describe("pickLandingGroup (MG-6)", () => {

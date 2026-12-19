@@ -147,7 +147,15 @@ function route(pathname, q) {
     return { name: "discover", body: () => discover(q) };
   }
   if (pathname === "/watch/providers/movie") {
-    return { name: "providers", body: () => providers };
+    // As TMDB does: only the services of the requested country.
+    const region = q.get("watch_region") ?? "IT";
+    return {
+      name: "providers",
+      body: () => ({
+        ...providers,
+        results: providers.results.filter((p) => region in (p.display_priorities ?? {})),
+      }),
+    };
   }
   if (pathname === "/genre/movie/list") {
     return { name: "genres", body: () => genres };

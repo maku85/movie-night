@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { actorOf, requireGroupAdmin } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { WEEKDAYS } from "@/lib/format";
+import { COUNTRIES, TIME_ZONES } from "@/lib/regions";
 import { getGroupDeletionSummary } from "@/services/group-service";
 import { getSettings } from "@/services/settings-service";
 
@@ -25,7 +26,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
     <>
       <PageHeader
         title="Impostazioni"
-        description="Il nome del gruppo, come si sceglie il film e quando si guarda."
+        description="Il nome del gruppo, come si sceglie il film, quando si guarda e dove."
       />
       <Card className="mb-5 p-5">
         <h2 className="text-section mb-4">Nome del gruppo</h2>
@@ -78,7 +79,7 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
               />
               <AdminInput
                 name="screeningTime"
-                label="Ora abituale (Europe/Rome)"
+                label={`Ora abituale (${settings.timezone})`}
                 type="time"
                 defaultValue={settings.screeningTime ?? ""}
               />
@@ -87,6 +88,35 @@ export default async function AdminSettingsPage({ params }: PageProps<"/g/[slug]
               Giorno e ora vanno impostati insieme. Lascia entrambi vuoti per non proporre una data.
             </p>
           </fieldset>
+        </AdminAction>
+      </Card>
+      <Card className="mt-5 p-5">
+        <h2 className="text-section mb-1">Paese e fuso orario</h2>
+        <p className="text-muted-foreground mb-4 text-sm">
+          Il paese decide quali servizi streaming e quali cataloghi vede il gruppo; il fuso, a che
+          ora cadono le serate.
+        </p>
+        <AdminAction
+          endpoint="/admin/settings"
+          method="PATCH"
+          label="Salva paese e fuso"
+          success="Paese e fuso salvati"
+          confirmText="Se cambi paese, i servizi streaming che lì non esistono vengono tolti dal gruppo."
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AdminSelect
+              name="countryCode"
+              label="Paese"
+              defaultValue={settings.countryCode}
+              options={COUNTRIES.map(([code, name]) => [code, name])}
+            />
+            <AdminSelect
+              name="timezone"
+              label="Fuso orario"
+              defaultValue={settings.timezone}
+              options={TIME_ZONES.map((zone) => [zone, zone.replaceAll("_", " ")])}
+            />
+          </div>
         </AdminAction>
       </Card>
       <Card className="border-destructive/40 mt-5 p-5">

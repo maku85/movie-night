@@ -59,10 +59,10 @@ describe("dateToLocalInput", () => {
 describe("date formatting", () => {
   it("shows Rome time whatever the server's zone", () => {
     const date = new Date("2026-03-05T20:00:00Z");
-    expect(formatDateTime(date)).toContain("21:00");
-    expect(formatDateTime(date)).toContain("giovedì");
-    expect(formatDate(date)).toContain("2026");
-    expect(formatDateTime(new Date("2026-07-16T19:00:00Z"))).toContain("21:00");
+    expect(formatDateTime(date, "Europe/Rome")).toContain("21:00");
+    expect(formatDateTime(date, "Europe/Rome")).toContain("giovedì");
+    expect(formatDate(date, "Europe/Rome")).toContain("2026");
+    expect(formatDateTime(new Date("2026-07-16T19:00:00Z"), "Europe/Rome")).toContain("21:00");
   });
 
   it("names the seven days starting from Monday, as the settings count them", () => {

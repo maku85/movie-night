@@ -17,7 +17,16 @@ describe("parseServerEnv", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.env.TMDB_API_BASE_URL).toBe("https://api.themoviedb.org/3");
+      expect(result.env.TMDB_LANGUAGE).toBe("it-IT");
     }
+  });
+
+  it("takes TMDB_LANGUAGE as language-COUNTRY only", () => {
+    expect(parseServerEnv({ ...valid, TMDB_LANGUAGE: "en-US" })).toMatchObject({
+      ok: true,
+      env: { TMDB_LANGUAGE: "en-US" },
+    });
+    expect(parseServerEnv({ ...valid, TMDB_LANGUAGE: "english" }).ok).toBe(false);
   });
 
   it("reports every missing variable", () => {

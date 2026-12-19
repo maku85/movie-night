@@ -1,4 +1,5 @@
 import { FEATURE_INFO, isFeature } from "@/lib/features";
+import { countryName } from "@/lib/format";
 import { themeLabel } from "@/lib/selection/theme";
 import { storedThemeSchema } from "@/lib/validation/features";
 
@@ -95,6 +96,8 @@ const SETTING_LABELS: Record<string, string> = {
   includeRentals: "Noleggio e acquisto",
   screeningDayOfWeek: "Giorno della serata",
   screeningTime: "Ora della serata",
+  timezone: "Fuso orario",
+  countryCode: "Paese",
 };
 
 export type AuditDetail = { label: string; value: string };
@@ -111,6 +114,9 @@ function settingValue(key: string, value: unknown, formatWeekday: (day: number) 
   }
   if (key === "screeningDayOfWeek" && typeof value === "number") {
     return formatWeekday(value);
+  }
+  if (key === "countryCode" && typeof value === "string") {
+    return countryName(value);
   }
   return String(value);
 }
@@ -233,6 +239,9 @@ export function auditDetails(
             value: `${settingValue(key, change.from, format.weekday)} → ${settingValue(key, change.to, format.weekday)}`,
           });
         }
+      }
+      if (Array.isArray(details.removedProviders) && details.removedProviders.length > 0) {
+        lines.push({ label: "Servizi tolti", value: details.removedProviders.join(", ") });
       }
       break;
   }

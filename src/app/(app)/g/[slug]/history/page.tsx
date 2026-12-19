@@ -23,10 +23,10 @@ import { type HistoryItem, listScreeningHistory } from "@/services/screening-ser
 export const metadata: Metadata = { title: "Storico" };
 
 /** Consecutive items of the same month; the list is already newest first. */
-function groupByMonth(items: readonly HistoryItem[]) {
+function groupByMonth(items: readonly HistoryItem[], timeZone: string) {
   const groups: { month: string; items: HistoryItem[] }[] = [];
   for (const item of items) {
-    const month = formatMonth(item.watchedAt);
+    const month = formatMonth(item.watchedAt, timeZone);
     const last = groups.at(-1);
     if (last?.month === month) {
       last.items.push(item);
@@ -88,7 +88,7 @@ export default async function HistoryPage({
         </EmptyState>
       ) : (
         <div className="space-y-8">
-          {groupByMonth(history.items).map((group) => (
+          {groupByMonth(history.items, access.timeZone).map((group) => (
             <section key={group.month} aria-label={group.month}>
               <h2 className="text-section mb-3 capitalize">{group.month}</h2>
               <ol className="grid gap-3 lg:grid-cols-2">
@@ -97,6 +97,7 @@ export default async function HistoryPage({
                     key={item.screeningId}
                     item={item}
                     viewerProfileId={access.profile.id}
+                    timeZone={access.timeZone}
                     attendance={attendance.get(item.screeningId) ?? null}
                     ratings={ratings.get(item.screeningId) ?? null}
                   />
@@ -121,15 +122,17 @@ export default async function HistoryPage({
 function HistoryEntry({
   item,
   viewerProfileId,
+  timeZone,
   attendance,
   ratings,
 }: {
   item: HistoryItem;
   viewerProfileId: string;
+  timeZone: string;
   attendance: ScreeningAttendance | null;
   ratings: ScreeningRatings | null;
 }) {
-  const date = ticketParts(item.watchedAt);
+  const date = ticketParts(item.watchedAt, timeZone);
   const year = releaseYear(item.movie.releaseDate);
   const proposedBy = proposersLabel(item.proposers, viewerProfileId);
   return (

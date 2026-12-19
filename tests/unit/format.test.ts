@@ -74,7 +74,7 @@ describe("proposersLabel", () => {
 describe("ticketParts", () => {
   it("splits the date in the group's time zone", () => {
     // 20:00 UTC is 21:00 in Rome in March, before daylight saving time starts.
-    expect(ticketParts(new Date("2026-03-05T20:00:00Z"))).toEqual({
+    expect(ticketParts(new Date("2026-03-05T20:00:00Z"), "Europe/Rome")).toEqual({
       weekday: "giovedì",
       day: "5",
       month: "marzo",
@@ -84,10 +84,18 @@ describe("ticketParts", () => {
   });
 
   it("uses the Rome day when UTC is still on the previous one", () => {
-    expect(ticketParts(new Date("2026-03-05T23:30:00Z"))).toMatchObject({
+    expect(ticketParts(new Date("2026-03-05T23:30:00Z"), "Europe/Rome")).toMatchObject({
       weekday: "venerdì",
       day: "6",
       time: "00:30",
+    });
+  });
+
+  it("follows the group's own time zone, not Rome", () => {
+    expect(ticketParts(new Date("2026-03-05T20:00:00Z"), "America/New_York")).toMatchObject({
+      weekday: "giovedì",
+      day: "5",
+      time: "15:00",
     });
   });
 });
@@ -103,7 +111,7 @@ describe("isUpcoming", () => {
 
 describe("formatMonth", () => {
   it("names the month and the year", () => {
-    expect(formatMonth(new Date("2026-03-05T20:00:00Z"))).toBe("marzo 2026");
+    expect(formatMonth(new Date("2026-03-05T20:00:00Z"), "Europe/Rome")).toBe("marzo 2026");
   });
 });
 

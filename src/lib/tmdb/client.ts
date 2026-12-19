@@ -92,6 +92,8 @@ function discoverSortAndLimits({
 export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
   const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
   const language = options.language ?? "it-IT";
+  // ISO 639-1 part of `it-IT`: trailers and translations are tagged with it.
+  const videoLanguage = language.slice(0, 2);
   const timeoutMs = options.timeoutMs ?? 8000;
   const maxRetries = options.maxRetries ?? 2;
   const fetchImpl = options.fetch ?? fetch;
@@ -175,10 +177,11 @@ export function createTmdbClient(options: TmdbClientOptions): TmdbClient {
           {
             language,
             append_to_response: "videos,credits,translations",
-            include_video_language: "it,en",
+            include_video_language: `${videoLanguage},en`,
           },
           movieDetailsSchema,
         ),
+        videoLanguage,
       );
     },
 
