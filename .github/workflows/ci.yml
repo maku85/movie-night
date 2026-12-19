@@ -15,22 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Tests run locally before a release (pnpm check, test:integration, test:e2e, test:e2e:session),
+  # not here: this job only catches type, lint and build errors, so it stays quick.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: movie_night_test
-        ports:
-          - 54329:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d movie_night_test"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
@@ -39,13 +28,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm test:integration
+      - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
 
   # The only check to require on main: the jobs above can change without touching repo settings.
   ci-passed:
