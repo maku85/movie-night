@@ -55,14 +55,16 @@ export function toMovieSummary(raw: z.infer<typeof searchResultSchema>): MovieSu
 
 const CAST_SIZE = 8;
 const WRITER_JOBS = new Set(["Screenplay", "Writer", "Novel"]);
-// Italian trailers first, then English ones: the group watches in Italian but TMDB often has only English.
-const TRAILER_LANGUAGE_RANK: Record<string, number> = { it: 0, en: 1 };
 
 type RawVideo = z.infer<typeof movieDetailsSchema>["videos"]["results"][number];
 
-/** Best YouTube trailer: language (it, en, other), then official, then most recent. */
-export function pickTrailerKey(videos: readonly RawVideo[]): string | null {
-  const rank = (video: RawVideo) => TRAILER_LANGUAGE_RANK[video.iso_639_1 ?? ""] ?? 2;
+/**
+ * Best YouTube trailer: language (the installation's, then English, then any), then official,
+ * then most recent. English comes second because TMDB often has nothing else.
+ */
+export function pickTrailerKey(videos: readonly RawVideo[], language: string): string | null {
+  const ranks: Record<string, number> = { en: 1, [language]: 0 };
+  const rank = (video: RawVideo) => ranks[video.iso_639_1 ?? ""] ?? 2;
   const [best] = videos
     .filter((video) => video.site === "YouTube" && video.type === "Trailer")
     .sort(
@@ -84,7 +86,10 @@ function englishOverview(raw: z.infer<typeof movieDetailsSchema>): string | null
   return english?.data.overview?.trim() || null;
 }
 
-export function toMovieExtras(raw: z.infer<typeof movieDetailsSchema>): MovieExtras {
+export function toMovieExtras(
+  raw: z.infer<typeof movieDetailsSchema>,
+  language: string,
+): MovieExtras {
   return {
     tagline: raw.tagline?.trim() || null,
     voteAverage: voteAverageOrNull(raw.vote_average, raw.vote_count),
@@ -101,12 +106,16 @@ export function toMovieExtras(raw: z.infer<typeof movieDetailsSchema>): MovieExt
       .sort((a, b) => a.order - b.order)
       .slice(0, CAST_SIZE)
       .map((member) => ({ name: member.name.trim(), character: member.character?.trim() || null })),
-    trailerKey: pickTrailerKey(raw.videos.results),
+    trailerKey: pickTrailerKey(raw.videos.results, language),
     fallbackOverview: raw.overview.trim() ? null : englishOverview(raw),
   };
 }
 
-export function toMovieDetails(raw: z.infer<typeof movieDetailsSchema>): MovieDetails {
+/** `language` is the ISO 639-1 code the installation reads TMDB in, which ranks the trailers. */
+export function toMovieDetails(
+  raw: z.infer<typeof movieDetailsSchema>,
+  language: string,
+): MovieDetails {
   return {
     tmdbId: raw.id,
     title: raw.title.trim(),
@@ -117,7 +126,7 @@ export function toMovieDetails(raw: z.infer<typeof movieDetailsSchema>): MovieDe
     backdropPath: pathOrNull(raw.backdrop_path),
     runtimeMinutes: runtimeOrNull(raw.runtime),
     genres: raw.genres,
-    extras: toMovieExtras(raw),
+    extras: toMovieExtras(raw, language),
   };
 }
 

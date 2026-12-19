@@ -11,7 +11,11 @@ export function getTmdbClient(): TmdbClient {
   if (!globalForTmdb.__movieNightTmdb) {
     const env = getServerEnv();
     globalForTmdb.__movieNightTmdb = withCatalogCache(
-      createTmdbClient({ token: env.TMDB_API_TOKEN, baseUrl: env.TMDB_API_BASE_URL }),
+      createTmdbClient({
+        token: env.TMDB_API_TOKEN,
+        baseUrl: env.TMDB_API_BASE_URL,
+        language: env.TMDB_LANGUAGE,
+      }),
     );
   }
   return globalForTmdb.__movieNightTmdb;

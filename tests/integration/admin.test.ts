@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { auditLogs, groupProviders, groupSettings, groups } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
+import { TmdbError } from "@/lib/tmdb/types";
 import { listAuditLog } from "@/services/audit-service";
 import { renameGroup } from "@/services/group-service";
 import {
@@ -14,7 +15,7 @@ import { getAdminOverview } from "@/services/overview-service";
 import { chooseMovie, drawMovie } from "@/services/selection-service";
 import { getSettings, updateSettings } from "@/services/settings-service";
 import { addToWatchlist } from "@/services/watchlist-service";
-import { createFakeTmdb, flatrate, NETFLIX, rent, summary } from "./fake-tmdb";
+import { catalog, createFakeTmdb, flatrate, NETFLIX, rent, SKY, summary } from "./fake-tmdb";
 import {
   addMemberProfile,
   createProfile,
@@ -119,6 +120,59 @@ describe("settings", () => {
     const { admin } = await setup();
     await updateSettings(db, admin, { selectionMethod: "WEIGHTED", includeRentals: false });
     expect(await settingsAudits()).toHaveLength(0);
+  });
+
+  it("changes country and time zone, dropping only the services the new country lacks", async () => {
+    const { groupId, admin, tmdb } = await setup();
+    await db
+      .insert(groupProviders)
+      .values({ groupId, tmdbProviderId: SKY, providerName: "Sky Go" });
+    const spain = { ...tmdb.client, getAvailableProviders: async () => [catalog[0]] }; // Netflix only
+
+    const result = await updateSettings(
+      db,
+      admin,
+      { countryCode: "ES", timezone: "Europe/Madrid" },
+      spain,
+    );
+
+    expect(result).toMatchObject({ countryCode: "ES", timezone: "Europe/Madrid" });
+    const kept = await db
+      .select({ id: groupProviders.tmdbProviderId })
+      .from(groupProviders)
+      .where(eq(groupProviders.groupId, groupId));
+    expect(kept.map((row) => row.id)).toEqual([NETFLIX]);
+    const [audit] = await settingsAudits();
+    expect(audit.details).toEqual({
+      changes: {
+        countryCode: { from: "IT", to: "ES" },
+        timezone: { from: "Europe/Rome", to: "Europe/Madrid" },
+      },
+      removedProviders: ["Sky Go"],
+    });
+  });
+
+  it("keeps the services when only the time zone changes", async () => {
+    const { groupId, admin } = await setup();
+    await updateSettings(db, admin, { timezone: "America/New_York" });
+    const rows = await db.select().from(groupProviders).where(eq(groupProviders.groupId, groupId));
+    expect(rows).toHaveLength(1);
+  });
+
+  it("refuses a new country when TMDB cannot list its services, and changes nothing", async () => {
+    const { groupId, admin, tmdb } = await setup();
+    const down = {
+      ...tmdb.client,
+      getAvailableProviders: async () => {
+        throw new TmdbError("unavailable", "down");
+      },
+    };
+    await expect(updateSettings(db, admin, { countryCode: "ES" }, down)).rejects.toBeInstanceOf(
+      TmdbError,
+    );
+    expect((await getSettings(db, admin)).countryCode).toBe("IT");
+    const rows = await db.select().from(groupProviders).where(eq(groupProviders.groupId, groupId));
+    expect(rows).toHaveLength(1);
   });
 
   it("is reserved to administrators", async () => {

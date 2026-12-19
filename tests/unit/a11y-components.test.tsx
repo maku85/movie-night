@@ -435,9 +435,12 @@ describe("shared building blocks", () => {
     const page = (
       <>
         <BackButton fallbackHref="/catalog" />
-        <ActiveScreeningCard screening={screening} />
-        <ActiveScreeningCard screening={{ ...screening, status: "POSTPONED" }} />
-        <ActiveScreeningCard screening={null} />
+        <ActiveScreeningCard timeZone="Europe/Rome" screening={screening} />
+        <ActiveScreeningCard
+          timeZone="Europe/Rome"
+          screening={{ ...screening, status: "POSTPONED" }}
+        />
+        <ActiveScreeningCard timeZone="Europe/Rome" screening={null} />
         <AdminSectionList
           sections={[{ href: "/admin/members", title: "Membri", status: "5 membri", icon: Users }]}
         />
@@ -508,6 +511,7 @@ describe("page designs (D3)", () => {
       >
         <h2>Interstellar</h2>
         <ScreeningTicket
+          timeZone="Europe/Rome"
           scheduledFor={new Date("2026-03-05T20:00:00Z")}
           postponed={false}
           chosenBy="Estratto a sorte"
@@ -523,6 +527,7 @@ describe("page designs (D3)", () => {
   it("the ticket says when the evening is, and whether it is still ahead", () => {
     const upcoming = inGroupMarkup(
       <ScreeningTicket
+        timeZone="Europe/Rome"
         scheduledFor={new Date("2026-03-05T20:00:00Z")}
         postponed={false}
         chosenBy="Estratto a sorte"
@@ -534,6 +539,7 @@ describe("page designs (D3)", () => {
     expect(upcoming).toContain("Selezionata");
     const past = inGroupMarkup(
       <ScreeningTicket
+        timeZone="Europe/Rome"
         scheduledFor={new Date("2026-03-05T20:00:00Z")}
         postponed
         chosenBy="Scelto da Anna"
@@ -543,7 +549,14 @@ describe("page designs (D3)", () => {
     expect(past).toContain("Serata prevista");
     expect(past).toContain("Posticipata");
     expect(
-      inGroupMarkup(<ScreeningTicket scheduledFor={null} postponed={false} chosenBy="x" />),
+      inGroupMarkup(
+        <ScreeningTicket
+          timeZone="Europe/Rome"
+          scheduledFor={null}
+          postponed={false}
+          chosenBy="x"
+        />,
+      ),
     ).toContain("Data da definire");
   });
 
@@ -695,10 +708,14 @@ describe("page designs (D3)", () => {
     // A page shows one banner: landmarks must be unique, so the variants are checked apart.
     expect(await violationsOf(<ThemeBanner theme={{ decade: 1980 }} />)).toEqual([]);
     expect(
-      await violationsOf(<ScreeningDateBanner date={new Date("2026-03-05T20:00:00Z")} />),
+      await violationsOf(
+        <ScreeningDateBanner timeZone="Europe/Rome" date={new Date("2026-03-05T20:00:00Z")} />,
+      ),
     ).toEqual([]);
     expect(
-      inGroupMarkup(<ScreeningDateBanner date={new Date("2026-03-05T20:00:00Z")} />),
+      inGroupMarkup(
+        <ScreeningDateBanner timeZone="Europe/Rome" date={new Date("2026-03-05T20:00:00Z")} />,
+      ),
     ).toContain("giovedì 5 marzo 2026 alle ore 21:00");
     expect(await violationsOf(<ThemeBanner theme={{ decade: 1980 }} catalogShortcuts />)).toEqual(
       [],
@@ -1041,6 +1058,7 @@ describe("pages behind a session", () => {
             name="scheduledFor"
             label="Nuova data"
             type="datetime-local"
+            timeZone="Europe/Rome"
             required
             hint="Se lo lasci vuoto: giovedì 29 ottobre alle 21:00."
           />

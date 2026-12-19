@@ -21,7 +21,7 @@ export default async function AdminPage({ params }: PageProps<"/g/[slug]/admin">
   return (
     <>
       <PageHeader title="Amministrazione" description="Gestisci il gruppo e la prossima serata." />
-      <ActiveScreeningCard screening={overview.currentScreening} />
+      <ActiveScreeningCard screening={overview.currentScreening} timeZone={access.timeZone} />
       <AdminSectionList
         sections={[
           {

@@ -10,7 +10,13 @@ import { cn } from "@/lib/utils";
 import type { ScreeningSummary } from "@/services/screening-queries";
 
 /** The screening of the week comes first: it is the one thing admins do every week. */
-export function ActiveScreeningCard({ screening }: { screening: ScreeningSummary | null }) {
+export function ActiveScreeningCard({
+  screening,
+  timeZone,
+}: {
+  screening: ScreeningSummary | null;
+  timeZone: string;
+}) {
   return (
     <Card className="bg-card-elevated shadow-raised mb-6 gap-3 p-5">
       <h2 className="text-section">Proiezione attiva</h2>
@@ -30,7 +36,7 @@ export function ActiveScreeningCard({ screening }: { screening: ScreeningSummary
               )}
               <span className="text-muted-foreground text-meta tabular-nums">
                 {screening.scheduledFor
-                  ? formatDateTime(screening.scheduledFor)
+                  ? formatDateTime(screening.scheduledFor, timeZone)
                   : "Data non impostata"}
               </span>
             </div>

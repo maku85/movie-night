@@ -65,7 +65,7 @@ export default async function GroupsPage() {
                   {group.next
                     ? `${group.next.postponed ? "Posticipata" : "Prossima serata"}: ${group.next.title}${
                         group.next.scheduledFor
-                          ? `, ${formatDateTime(group.next.scheduledFor)}`
+                          ? `, ${formatDateTime(group.next.scheduledFor, group.timeZone)}`
                           : ""
                       }`
                     : "Nessuna serata in programma."}

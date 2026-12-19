@@ -58,6 +58,9 @@ describe("fake TMDB served to the real client", () => {
   it("lists providers and genres", async () => {
     const providers = await client().getAvailableProviders("IT");
     expect(providers.map((p) => p.id)).toContain(NETFLIX);
+    // Paramount Plus (531) is in the recorded Italian catalog but not in the Spanish one.
+    expect(providers.map((p) => p.id)).toContain(531);
+    expect((await client().getAvailableProviders("ES")).map((p) => p.id)).not.toContain(531);
     expect((await client().getGenres()).length).toBeGreaterThan(5);
   });
 

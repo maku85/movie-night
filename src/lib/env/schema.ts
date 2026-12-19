@@ -10,6 +10,11 @@ export const serverEnvSchema = z.object({
   ),
   TMDB_API_TOKEN: requiredString("TMDB_API_TOKEN"),
   TMDB_API_BASE_URL: z.url().default("https://api.themoviedb.org/3"),
+  // One per installation: movie titles and plots are stored once and shared by every group.
+  TMDB_LANGUAGE: z
+    .string()
+    .regex(/^[a-z]{2}-[A-Z]{2}$/, "TMDB_LANGUAGE must look like it-IT or en-US")
+    .default("it-IT"),
   APP_URL: z.url({ error: "APP_URL must be a valid URL" }),
   BOOTSTRAP_SECRET: requiredString("BOOTSTRAP_SECRET").min(
     32,
