@@ -4,9 +4,16 @@ import { APP_CONTAINER } from "@/components/layout/container";
 import { useGroupPathname } from "@/components/layout/group-context";
 import { TmdbAttribution } from "@/components/movies/tmdb-attribution";
 
-// Pages that show TMDB posters, details or provider logos; the credit is required only there.
-const TMDB_PATHS = new Set(["/", "/catalog", "/watchlist", "/history"]);
-const TMDB_PREFIXES = ["/movies/", "/admin/providers", "/admin/selections"];
+// Pages that show TMDB data (posters, details, genres) or JustWatch's (streaming services); the
+// credit is required only there.
+const TMDB_PATHS = new Set(["/", "/watchlist", "/history", "/stats"]);
+const TMDB_PREFIXES = [
+  "/catalog",
+  "/movies/",
+  "/members/",
+  "/admin/providers",
+  "/admin/selections",
+];
 
 export const showsTmdbData = (pathname: string) =>
   TMDB_PATHS.has(pathname) || TMDB_PREFIXES.some((prefix) => pathname.startsWith(prefix));
