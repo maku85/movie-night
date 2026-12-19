@@ -48,6 +48,12 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 
-# documentazione di lavoro (piano, specifica, decisioni)
+# working docs (plan, spec, decisions): local only for now
 /docs/
-/AGENTS.md
+
+# agent files and private notes: local only
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
+notes/

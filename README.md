@@ -29,7 +29,7 @@ In development the app starts even with an incomplete `.env.local` and logs the 
 | --------------- | ----------------------------------------------- |
 | `pnpm dev`      | Development server                              |
 | `pnpm check`    | Typecheck, Biome (lint and format), unit tests  |
-| `pnpm lint:fix` | Apply Biome fixes and formatting                |
+| `pnpm format`   | Apply Biome fixes and formatting                |
 | `pnpm build`    | Production build                                |
 | `pnpm test:e2e` | End-to-end tests (Playwright, mobile + desktop) |
 
