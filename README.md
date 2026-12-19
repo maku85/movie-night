@@ -78,3 +78,7 @@ fetch(`${base}/screenings/current`).then((r) => r.json()); // the movie of the w
 Writes (`POST`, `PUT`, `PATCH`, `DELETE`) are refused when the `Origin` header is not the app's.
 
 TMDB data is cached: availability for 12 hours, movie details for 7 days. "Amazon Video" (rent and buy only) is not "Amazon Prime Video", and "Netflix" is not "Netflix with ads".
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE). If you run a modified version for other people over a network, you must offer them its source code.
