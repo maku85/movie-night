@@ -63,8 +63,9 @@ export default withSentryConfig(nextConfig, {
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
   sourcemaps: {
-    disable: !process.env.SENTRY_AUTH_TOKEN,
-    deleteSourcemapsAfterUpload: true,
+    injectDebugIds: Boolean(process.env.SENTRY_AUTH_TOKEN),
+    // Removed from the output even if the upload fails or does not run.
+    delete: true,
   },
   // What the free plan does not use is left out of the bundle.
   bundleSizeOptimizations: {

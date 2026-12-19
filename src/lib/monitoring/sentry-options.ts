@@ -1,4 +1,5 @@
-import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
+import type * as Sentry from "@sentry/nextjs";
+import type { Breadcrumb, ErrorEvent, ExhaustiveDataCollection } from "@sentry/nextjs";
 import { z } from "zod";
 
 // Shared by the server (src/instrumentation.ts) and the browser (src/instrumentation-client.ts).
@@ -92,17 +93,39 @@ export const DENIED_URLS = [
   /^safari-(web-)?extension:\/\//,
 ];
 
+/**
+ * What the SDK may collect: only the user agent, which tells the browser and the system. Every
+ * category defaults to on, also those a later SDK version adds: `ExhaustiveDataCollection` fails the
+ * build until each new one is decided here.
+ */
+export const DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { allow: ["user-agent"] },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  // Source code around each frame, not data: it keeps stack traces readable.
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
+
 /** The options both sides share. Without a DSN the SDK stays off and sends nothing. */
 export function sharedSentryOptions(dsn: string | undefined, environment: string | undefined) {
+  // `satisfies` rejects options the SDK no longer has, which a spread into `init` would let through.
   return {
     dsn,
     enabled: dsn !== undefined,
     environment: environment ?? "development",
-    sendDefaultPii: false,
+    dataCollection: DATA_COLLECTION,
     // No tracing: leaving `tracesSampleRate` unset turns it off (and the build strips its code).
     maxBreadcrumbs: 20,
     ignoreErrors: IGNORED_ERRORS,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
-  };
+  } satisfies Parameters<typeof Sentry.init>[0];
 }
