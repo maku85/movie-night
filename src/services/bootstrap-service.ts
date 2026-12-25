@@ -5,6 +5,7 @@ import { DomainError } from "@/lib/errors";
 import { newGroupCode } from "@/lib/group-code";
 import { type BootstrapInput, bootstrapInputSchema } from "@/lib/validation/bootstrap";
 import { recordAudit } from "./audit-service";
+import type { NewGroupSettings } from "./group-service";
 
 export class BootstrapAlreadyCompletedError extends DomainError {
   constructor() {
@@ -22,7 +23,7 @@ export type BootstrapResult = { groupId: string; profileId: string };
 export async function bootstrapGroup(
   db: Database,
   input: BootstrapInput,
-  { code = newGroupCode }: { code?: () => string } = {},
+  { code = newGroupCode, settings = {} }: { code?: () => string; settings?: NewGroupSettings } = {},
 ): Promise<BootstrapResult> {
   const { authUserId, displayName, groupName } = bootstrapInputSchema.parse(input);
 
@@ -50,7 +51,9 @@ export async function bootstrapGroup(
       .values({ name: groupName, slug: code() })
       .returning({ id: groups.id });
 
-    await tx.insert(groupSettings).values({ groupId: group.id, updatedBy: profile.id });
+    await tx
+      .insert(groupSettings)
+      .values({ groupId: group.id, updatedBy: profile.id, ...settings });
     await tx
       .insert(memberships)
       .values({ groupId: group.id, profileId: profile.id, role: "ADMIN" });

@@ -13,7 +13,7 @@ const DROPPED_BROWSER_INTEGRATIONS = new Set(["BrowserSession", "ConversationId"
 Sentry.init({
   ...sharedSentryOptions(
     sentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN),
-    process.env.NEXT_PUBLIC_VERCEL_ENV,
+    process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NEXT_PUBLIC_VERCEL_ENV,
   ),
   tunnel: SENTRY_TUNNEL,
   denyUrls: DENIED_URLS,

@@ -3,22 +3,32 @@ import { register } from "@/instrumentation";
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("register on Vercel", () => {
-  it("refuses to start with the fake services of the local environment", () => {
-    vi.stubEnv("NEXT_RUNTIME", "nodejs");
-    vi.stubEnv("NEXT_PHASE", "");
-    vi.stubEnv("VERCEL", "1");
-    vi.stubEnv("NEON_AUTH_BASE_URL", "http://localhost:3990");
-    expect(() => register()).toThrow(/NEON_AUTH_BASE_URL/);
+function start(env: Record<string, string>) {
+  vi.stubEnv("NEXT_RUNTIME", "nodejs");
+  vi.stubEnv("NEXT_PHASE", "");
+  vi.stubEnv("ALLOW_LOCAL_SERVICES", "");
+  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  return () => register();
+}
+
+describe("register", () => {
+  it("refuses to start in production with the fake services, on any host", () => {
+    const run = start({ NODE_ENV: "production", NEON_AUTH_BASE_URL: "http://localhost:3990" });
+    expect(run).toThrow(/NEON_AUTH_BASE_URL/);
   });
 
-  it("does not look at the URLs off Vercel", () => {
-    vi.stubEnv("NEXT_RUNTIME", "nodejs");
-    vi.stubEnv("NEXT_PHASE", "");
-    vi.stubEnv("VERCEL", "");
-    vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("NEON_AUTH_BASE_URL", "http://localhost:3990");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => register()).not.toThrow();
+  it("lets the local environment and the tests opt out", () => {
+    const run = start({
+      NODE_ENV: "production",
+      NEON_AUTH_BASE_URL: "http://localhost:3990",
+      ALLOW_LOCAL_SERVICES: "1",
+    });
+    expect(run).not.toThrow(/point at this machine/);
+  });
+
+  it("does not look at the URLs in development", () => {
+    const run = start({ NODE_ENV: "development", NEON_AUTH_BASE_URL: "http://localhost:3990" });
+    expect(run).not.toThrow();
   });
 });

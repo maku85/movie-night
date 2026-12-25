@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/action-result";
 import { requireIdentity } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { getServerEnv } from "@/lib/env/server";
 import { DomainError, userMessage } from "@/lib/errors";
 import { groupPath } from "@/lib/group-path";
 import { acceptInvitation, previewInvitation } from "@/services/invitation-service";
@@ -27,7 +28,11 @@ export async function acceptInviteAction(token: string): Promise<ActionResult> {
   }
 
   try {
-    await acceptInvitation(db, { token, profileId: profile.id });
+    await acceptInvitation(
+      db,
+      { token, profileId: profile.id },
+      { maxMembers: getServerEnv().MAX_GROUP_MEMBERS },
+    );
   } catch (error) {
     if (!(error instanceof DomainError && error.code === "ALREADY_MEMBER")) {
       return { error: userMessage(error) };

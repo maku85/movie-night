@@ -408,7 +408,7 @@ async function assertRecoveryStillAllowed(
 export async function acceptInvitation(
   db: Database,
   input: { token: string; profileId: string },
-  { now = new Date() }: Options = {},
+  { now = new Date(), maxMembers = MAX_GROUP_MEMBERS }: Options & { maxMembers?: number } = {},
 ): Promise<{ groupId: string; membershipId: string }> {
   const tokenHash = hashToken(input.token);
 
@@ -491,9 +491,9 @@ export async function acceptInvitation(
       .select({ total: count() })
       .from(memberships)
       .where(eq(memberships.groupId, found.groupId));
-    if (total >= MAX_GROUP_MEMBERS) {
+    if (total >= maxMembers) {
       throw new DomainError("GROUP_FULL", "The group has reached its member limit", {
-        limit: MAX_GROUP_MEMBERS,
+        limit: maxMembers,
       });
     }
 

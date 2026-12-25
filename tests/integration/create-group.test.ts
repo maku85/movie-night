@@ -146,6 +146,19 @@ describe("createGroup", () => {
     expect(await db.select().from(groups)).toHaveLength(1 + MAX_CREATED_GROUPS);
   });
 
+  it("takes the installation's limit and starting settings when given", async () => {
+    const { actor } = await adminOfOrigin();
+    const options = { maxCreated: 1, settings: { countryCode: "ES", timezone: "Europe/Madrid" } };
+    const created = await createGroup(db, actor, { name: "Madrid" }, options);
+    const [settings] = await db
+      .select()
+      .from(groupSettings)
+      .where(eq(groupSettings.groupId, created.groupId));
+    expect(settings).toMatchObject({ countryCode: "ES", timezone: "Europe/Madrid" });
+    const error = await createGroup(db, actor, { name: "Again" }, options).catch((e) => e);
+    expect(error).toMatchObject({ code: "GROUP_LIMIT_REACHED", details: { limit: 1 } });
+  });
+
   it("counts per creator, not per group", async () => {
     const a = await adminOfOrigin();
     const b = await createProfile(db, "Bea");

@@ -170,6 +170,16 @@ describe("acceptInvitation", () => {
     expect(invitation.consumedAt).toBeNull();
   });
 
+  it("takes the installation's member limit when one is given", async () => {
+    const { groupId, admin } = await setupGroup(db);
+    await addMemberProfile(db, groupId);
+    const { token } = await createInvitation(db, admin);
+    const profile = await createProfile(db);
+    const accept = acceptInvitation(db, { token, profileId: profile.id }, { maxMembers: 2 });
+    expect(await rejectionCode(accept)).toBe("GROUP_FULL");
+    expect(await memberCount()).toBe(2);
+  });
+
   it("refuses the ninth member and keeps the invitation unused", async () => {
     const { groupId, admin } = await setupGroup(db);
     for (let i = 0; i < 7; i++) await addMemberProfile(db, groupId);

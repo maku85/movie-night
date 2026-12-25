@@ -9,12 +9,13 @@ export function isLocalUrl(value: string): boolean {
   }
 }
 
-const SERVICE_URLS = ["DATABASE_URL", "NEON_AUTH_BASE_URL", "TMDB_API_BASE_URL"] as const;
+// Not DATABASE_URL: a Postgres on the same machine is a normal self-hosted setup.
+const SERVICE_URLS = ["NEON_AUTH_BASE_URL", "TMDB_API_BASE_URL"] as const;
 
 /**
- * The service URLs that point at this machine. On Vercel there must be none: the local
- * environment (tests/local) replaces Neon, Neon Auth and TMDB with fake servers, and a deploy
- * configured with them would run with no real authentication.
+ * The service URLs that point at this machine. In production there must be none: on this machine
+ * they can only be the fake servers of the local environment (tests/local), and a deploy
+ * configured with the fake sign-in would run with no real authentication.
  */
 export function localServiceUrls(env: Record<string, string | undefined>): string[] {
   return SERVICE_URLS.filter((name) => {

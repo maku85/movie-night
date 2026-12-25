@@ -32,11 +32,20 @@ export async function setupAction(input: SetupFormInput): Promise<ActionResult> 
     if (!safeEqual(parsed.data.secret, getServerEnv().BOOTSTRAP_SECRET)) {
       throw new DomainError("BOOTSTRAP_SECRET_INVALID", "Invalid bootstrap secret");
     }
-    await bootstrapGroup(db, {
-      authUserId: user.authUserId,
-      displayName: parsed.data.displayName,
-      groupName: parsed.data.groupName,
-    });
+    await bootstrapGroup(
+      db,
+      {
+        authUserId: user.authUserId,
+        displayName: parsed.data.displayName,
+        groupName: parsed.data.groupName,
+      },
+      {
+        settings: {
+          countryCode: getServerEnv().DEFAULT_COUNTRY,
+          timezone: getServerEnv().DEFAULT_TIMEZONE,
+        },
+      },
+    );
   } catch (error) {
     if (error instanceof BootstrapAlreadyCompletedError) {
       redirect("/");

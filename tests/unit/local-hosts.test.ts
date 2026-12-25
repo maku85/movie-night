@@ -23,7 +23,7 @@ describe("localServiceUrls", () => {
         NEON_AUTH_BASE_URL: "http://127.0.0.1:3990",
         TMDB_API_BASE_URL: "http://[::1]:3991",
       }),
-    ).toEqual(["DATABASE_URL", "NEON_AUTH_BASE_URL", "TMDB_API_BASE_URL"]);
+    ).toEqual(["NEON_AUTH_BASE_URL", "TMDB_API_BASE_URL"]);
   });
 
   it("does not take a look-alike host for a local one", () => {

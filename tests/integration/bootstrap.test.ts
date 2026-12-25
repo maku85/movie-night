@@ -14,6 +14,12 @@ afterAll(() => pool.end());
 const input = { authUserId: "auth-first", displayName: "Paolo", groupName: "Cinema Club" };
 
 describe("bootstrapGroup", () => {
+  it("starts the group with the installation's country and time zone when given", async () => {
+    await bootstrapGroup(db, input, { settings: { countryCode: "PT", timezone: "Europe/Lisbon" } });
+    const [settings] = await db.select().from(groupSettings);
+    expect(settings).toMatchObject({ countryCode: "PT", timezone: "Europe/Lisbon" });
+  });
+
   it("creates the group, its default settings and the first admin", async () => {
     const result = await bootstrapGroup(db, input);
 
