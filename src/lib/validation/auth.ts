@@ -11,7 +11,12 @@ export const usernameSchema = z
   );
 
 export const signInSchema = z.object({
-  username: z.string().trim().toLowerCase().min(1, "Inserisci il nome utente."),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Inserisci il nome utente.")
+    .max(100, "Nome utente troppo lungo."),
   password: z.string().min(1, "Inserisci la password."),
 });
 

@@ -41,6 +41,7 @@ It is not a public service: you install your own copy for your group. One instal
    | `TMDB_API_TOKEN` | TMDB API Read Access Token |
    | `APP_URL` | Public URL of your installation |
    | `BOOTSTRAP_SECRET` | At least 32 characters, used once to create the first group |
+   | `REGISTRATION` | Optional, default `open`: `invite-only` lets people create an account only from an invitation link |
    | `TMDB_LANGUAGE` | Optional, default `it-IT`: language of movie titles and plots, one per installation |
    | `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reporting with Sentry |
 
@@ -55,6 +56,8 @@ It is not a public service: you install your own copy for your group. One instal
    - Impostazioni: the group's country and time zone (default Italy, Europe/Rome), how the movie is chosen, the usual evening;
    - Servizi: the streaming services the group has;
    - Inviti: create invitation links and send them to your friends.
+
+Sign-in and registration are rate limited. With `REGISTRATION=invite-only`, the address of your installation is not enough to create an account: only invitation links are (and the very first account, before any group exists).
 
 There is no email, so there is no "forgot password": an admin can recover a member's account from Membri, with a single-use link.
 

@@ -3,8 +3,14 @@ import { usernameToEmail } from "@/lib/auth/username";
 import { profiles } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { ensureProfile, resolveAccess } from "@/services/access-service";
-import { isUsernameTaken, loginEmailFor } from "@/services/account-service";
-import { expectPgError, resetDb } from "./helpers";
+import {
+  inviteTokenFromPath,
+  isUsernameTaken,
+  loginEmailFor,
+  registrationAllowed,
+} from "@/services/account-service";
+import { createInvitation, revokeInvitation } from "@/services/invitation-service";
+import { expectPgError, resetDb, setupGroup } from "./helpers";
 import { createTestDb } from "./test-db";
 
 const { db, pool } = createTestDb();
@@ -83,5 +89,39 @@ describe("a username that is already taken at profile creation", () => {
   it("creates the profile with its username when it is free", async () => {
     const profile = await ensureProfile(db, identity("anna"));
     expect(profile).toMatchObject({ username: "anna", authEmail: usernameToEmail("anna") });
+  });
+});
+
+describe("registrationAllowed", () => {
+  it("lets anyone register on an open installation", async () => {
+    await setupGroup(db);
+    expect(await registrationAllowed(db, "open", "/")).toBe(true);
+  });
+
+  it("lets the first admin register on an invite-only installation with no group yet", async () => {
+    expect(await registrationAllowed(db, "invite-only", "/")).toBe(true);
+  });
+
+  it("asks for a usable invitation once a group exists", async () => {
+    const { admin } = await setupGroup(db);
+    const valid = await createInvitation(db, admin);
+    const revoked = await createInvitation(db, admin);
+    await revokeInvitation(db, admin, revoked.id);
+
+    expect(await registrationAllowed(db, "invite-only", "/")).toBe(false);
+    expect(await registrationAllowed(db, "invite-only", `/invite/${valid.token}`)).toBe(true);
+    expect(await registrationAllowed(db, "invite-only", `/invite/${revoked.token}`)).toBe(false);
+    expect(await registrationAllowed(db, "invite-only", `/invite/${"a".repeat(43)}`)).toBe(false);
+  });
+});
+
+describe("inviteTokenFromPath", () => {
+  it("takes the token of an invitation page only", () => {
+    const token = "A".repeat(43);
+    expect(inviteTokenFromPath(`/invite/${token}`)).toBe(token);
+    expect(inviteTokenFromPath(`/invite/${token}/x`)).toBeNull();
+    expect(inviteTokenFromPath("/invite/short")).toBeNull();
+    expect(inviteTokenFromPath(`/g/x/invite/${token}`)).toBeNull();
+    expect(inviteTokenFromPath("/")).toBeNull();
   });
 });

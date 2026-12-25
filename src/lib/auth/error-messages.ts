@@ -1,3 +1,5 @@
+export const INVITE_ONLY_MESSAGE =
+  "Ci si registra solo con un invito: apri il link che ti ha mandato un amministratore del gruppo.";
 export const USERNAME_TAKEN_MESSAGE = "Questo nome utente è già in uso. Scegline un altro.";
 
 type AuthFailure = { status?: number; code?: string; message?: string };
