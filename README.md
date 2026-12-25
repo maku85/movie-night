@@ -42,11 +42,14 @@ It is not a public service: you install your own copy for your group. One instal
    | `APP_URL` | Public URL of your installation |
    | `BOOTSTRAP_SECRET` | At least 32 characters, used once to create the first group |
    | `REGISTRATION` | Optional, default `open`: `invite-only` lets people create an account only from an invitation link |
+   | `DEFAULT_COUNTRY`, `DEFAULT_TIMEZONE` | Optional, default `IT` and `Europe/Rome`: what a new group starts with |
+   | `MAX_GROUP_MEMBERS` | Optional, default 8 (at most 50) |
+   | `MAX_CREATED_GROUPS`, `GROUPS_CREATED_PER_DAY` | Optional, default 5 and 3: groups one person can create, in all and in a day |
    | `TMDB_LANGUAGE` | Optional, default `it-IT`: language of movie titles and plots, one per installation |
-   | `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reporting with Sentry |
+   | `NEXT_PUBLIC_SENTRY_DSN` | Optional: error reporting with Sentry (`NEXT_PUBLIC_SENTRY_ENVIRONMENT` names the environment off Vercel) |
 
 3. Apply the migrations to the Neon database: `pnpm db:migrate`.
-4. Deploy to Vercel with the same variables (without the optional ones you do not use). In production the app refuses to start with an incomplete configuration.
+4. Deploy to Vercel with the same variables (without the optional ones you do not use). In production the app refuses to start with an incomplete configuration, or with Neon Auth or TMDB pointing at `localhost` (those can only be the fake services of the local environment).
 
 ## First run
 

@@ -1,6 +1,7 @@
 import { handleApi, json, readJson } from "@/lib/api/respond";
 import { requireIdentityApi } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
+import { getServerEnv } from "@/lib/env/server";
 import { acceptInvitationSchema } from "@/lib/validation/api";
 import { acceptInvitation } from "@/services/invitation-service";
 import { consumeRateLimit } from "@/services/rate-limit-service";
@@ -17,7 +18,11 @@ export function POST(request: Request) {
       limit: 10,
       windowSeconds: 600,
     });
-    const result = await acceptInvitation(db, { token, profileId: profile.id });
+    const result = await acceptInvitation(
+      db,
+      { token, profileId: profile.id },
+      { maxMembers: getServerEnv().MAX_GROUP_MEMBERS },
+    );
     return json({ groupId: result.groupId }, 201);
   });
 }

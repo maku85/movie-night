@@ -13,7 +13,10 @@ export function register() {
   }
   // First, so a configuration error below is reported too. Off without a DSN.
   Sentry.init({
-    ...sharedSentryOptions(sentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN), process.env.VERCEL_ENV),
+    ...sharedSentryOptions(
+      sentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN),
+      process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.VERCEL_ENV,
+    ),
     integrations: (defaults) => [
       ...defaults.filter(
         (integration) =>
@@ -29,10 +32,12 @@ export function register() {
       }),
     ],
   });
-  const local = process.env.VERCEL ? localServiceUrls(process.env) : [];
+  // The local environment and the end-to-end tests run a production build on the fake services.
+  const checked = process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_SERVICES !== "1";
+  const local = checked ? localServiceUrls(process.env) : [];
   if (local.length > 0) {
     throw new Error(
-      `Refusing to start on Vercel: ${local.join(", ")} point at this machine. Those are the fake services of the local environment.`,
+      `Refusing to start in production: ${local.join(", ")} point at this machine. Those are the fake services of the local environment.`,
     );
   }
   const result = parseServerEnv(process.env);

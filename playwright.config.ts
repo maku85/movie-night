@@ -29,6 +29,7 @@ export default defineConfig({
       BOOTSTRAP_SECRET: "test-bootstrap-secret-0123456789abcdef",
       NEON_AUTH_BASE_URL: "http://localhost:9999",
       NEON_AUTH_COOKIE_SECRET: "test-cookie-secret-0123456789abcdef-xyz",
+      ALLOW_LOCAL_SERVICES: "1",
     },
   },
 });

@@ -62,9 +62,14 @@ export const MAX_CREATED_GROUPS = 5;
 
 const SLUG_ATTEMPTS = 8;
 
+/** The country and time zone a new group starts with; left out, the database defaults. */
+export type NewGroupSettings = { countryCode?: string; timezone?: string };
+
 type CreateGroupOptions = {
   /** For tests: the source of the address codes. */
   code?: () => string;
+  maxCreated?: number;
+  settings?: NewGroupSettings;
 };
 
 /**
@@ -77,7 +82,7 @@ export async function createGroup(
   db: Database,
   actor: { profileId: string },
   input: { name: string },
-  { code = newGroupCode }: CreateGroupOptions = {},
+  { code = newGroupCode, maxCreated = MAX_CREATED_GROUPS, settings = {} }: CreateGroupOptions = {},
 ): Promise<{ groupId: string; slug: string; name: string }> {
   const parsed = createGroupSchema.safeParse(input);
   if (!parsed.success) {
@@ -100,9 +105,9 @@ export async function createGroup(
       .select({ total: count() })
       .from(groups)
       .where(eq(groups.createdByProfileId, actor.profileId));
-    if (total >= MAX_CREATED_GROUPS) {
+    if (total >= maxCreated) {
       throw new DomainError("GROUP_LIMIT_REACHED", "The limit of created groups was reached", {
-        limit: MAX_CREATED_GROUPS,
+        limit: maxCreated,
       });
     }
 
@@ -117,7 +122,9 @@ export async function createGroup(
       if (!group) {
         continue;
       }
-      await tx.insert(groupSettings).values({ groupId: group.id, updatedBy: actor.profileId });
+      await tx
+        .insert(groupSettings)
+        .values({ groupId: group.id, updatedBy: actor.profileId, ...settings });
       await tx
         .insert(memberships)
         .values({ groupId: group.id, profileId: actor.profileId, role: "ADMIN" });

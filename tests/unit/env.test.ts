@@ -19,6 +19,35 @@ describe("parseServerEnv", () => {
       expect(result.env.TMDB_API_BASE_URL).toBe("https://api.themoviedb.org/3");
       expect(result.env.TMDB_LANGUAGE).toBe("it-IT");
       expect(result.env.REGISTRATION).toBe("open");
+      expect(result.env).toMatchObject({
+        DEFAULT_COUNTRY: "IT",
+        DEFAULT_TIMEZONE: "Europe/Rome",
+        MAX_GROUP_MEMBERS: 8,
+        MAX_CREATED_GROUPS: 5,
+        GROUPS_CREATED_PER_DAY: 3,
+      });
+    }
+  });
+
+  it("checks the installation's defaults and limits", () => {
+    expect(
+      parseServerEnv({ ...valid, DEFAULT_COUNTRY: "ES", DEFAULT_TIMEZONE: "Europe/Madrid" }),
+    ).toMatchObject({
+      ok: true,
+      env: { DEFAULT_COUNTRY: "ES", DEFAULT_TIMEZONE: "Europe/Madrid" },
+    });
+    expect(parseServerEnv({ ...valid, MAX_GROUP_MEMBERS: "12" })).toMatchObject({
+      ok: true,
+      env: { MAX_GROUP_MEMBERS: 12 },
+    });
+    for (const bad of [
+      { DEFAULT_COUNTRY: "Spain" },
+      { DEFAULT_TIMEZONE: "Madrid" },
+      { MAX_GROUP_MEMBERS: "0" },
+      { MAX_GROUP_MEMBERS: "1000" },
+      { GROUPS_CREATED_PER_DAY: "tre" },
+    ]) {
+      expect(parseServerEnv({ ...valid, ...bad }).ok).toBe(false);
     }
   });
 

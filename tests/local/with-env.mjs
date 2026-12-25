@@ -22,6 +22,8 @@ if (!existsSync(".env.localdev")) {
 
 const env = { ...process.env, ...parseEnv(readFileSync(".env.localdev", "utf8")) };
 env.NEXT_DIST_DIR = ".next-local";
+// The fake Neon Auth and TMDB run on this machine; a production start refuses them otherwise.
+env.ALLOW_LOCAL_SERVICES = "1";
 
 // Lets the end-to-end suite run next to a development server on 3001. Cookies and the origin
 // check follow APP_URL, so it has to move with the port.
