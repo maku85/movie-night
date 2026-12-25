@@ -16,6 +16,9 @@ export const serverEnvSchema = z.object({
     .regex(/^[a-z]{2}-[A-Z]{2}$/, "TMDB_LANGUAGE must look like it-IT or en-US")
     .default("it-IT"),
   APP_URL: z.url({ error: "APP_URL must be a valid URL" }),
+  // invite-only: an account can be created only from a valid invitation link (or for the very
+  // first admin, before any group exists).
+  REGISTRATION: z.enum(["open", "invite-only"]).default("open"),
   BOOTSTRAP_SECRET: requiredString("BOOTSTRAP_SECRET").min(
     32,
     "BOOTSTRAP_SECRET must be at least 32 characters",

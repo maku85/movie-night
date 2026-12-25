@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/forms/sign-out-button";
@@ -10,15 +9,14 @@ import { getCurrentIdentity } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { DomainError, userMessage } from "@/lib/errors";
 import { groupPath } from "@/lib/group-path";
+import { clientIp } from "@/lib/security/client-ip";
+import { TOKEN_SHAPE } from "@/lib/security/tokens";
 import { resolveMembership } from "@/services/access-service";
 import { invitationGroupSlug, previewInvitation } from "@/services/invitation-service";
 import { consumeRateLimit } from "@/services/rate-limit-service";
 import { AcceptButton } from "./accept-button";
 
 export const metadata: Metadata = { title: "Invito" };
-
-// Same shape as generateToken(): anything else cannot match, so skip the database.
-const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 async function checkInvitation(token: string) {
   if (!TOKEN_SHAPE.test(token)) {
@@ -29,10 +27,9 @@ async function checkInvitation(token: string) {
     };
   }
   const db = getDb();
-  const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
   try {
     await consumeRateLimit(db, {
-      key: `invitation-preview:${forwarded ?? "unknown"}`,
+      key: `invitation-preview:${await clientIp()}`,
       limit: 30,
       windowSeconds: 60,
     });

@@ -18,7 +18,13 @@ describe("parseServerEnv", () => {
     if (result.ok) {
       expect(result.env.TMDB_API_BASE_URL).toBe("https://api.themoviedb.org/3");
       expect(result.env.TMDB_LANGUAGE).toBe("it-IT");
+      expect(result.env.REGISTRATION).toBe("open");
     }
+  });
+
+  it("accepts only the known registration modes", () => {
+    expect(parseServerEnv({ ...valid, REGISTRATION: "invite-only" }).ok).toBe(true);
+    expect(parseServerEnv({ ...valid, REGISTRATION: "closed" }).ok).toBe(false);
   });
 
   it("takes TMDB_LANGUAGE as language-COUNTRY only", () => {

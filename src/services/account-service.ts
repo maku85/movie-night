@@ -2,6 +2,10 @@ import { eq } from "drizzle-orm";
 import { suggestUsername, usernameFromEmail, usernameToEmail } from "@/lib/auth/username";
 import { profiles } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
+import { DomainError } from "@/lib/errors";
+import { TOKEN_SHAPE } from "@/lib/security/tokens";
+import { hasAnyGroup } from "./access-service";
+import { previewInvitation } from "./invitation-service";
 
 export async function isUsernameTaken(db: Database, username: string): Promise<boolean> {
   const [row] = await db
@@ -50,4 +54,40 @@ export function planUsernameBackfill(rows: readonly BackfillRow[]): BackfillPlan
       taken.add(username);
       return { id: row.id, username, authEmail: row.email };
     });
+}
+
+export type RegistrationMode = "open" | "invite-only";
+
+/** The token of an invitation page path (`/invite/<token>`), or null for any other path. */
+export function inviteTokenFromPath(path: string): string | null {
+  const token = path.match(/^\/invite\/([^/?#]+)$/)?.[1] ?? null;
+  return token && TOKEN_SHAPE.test(token) ? token : null;
+}
+
+/**
+ * Whether a new account may be created. Invite-only installations accept it when the sign-up
+ * comes from a usable invitation (`next` is its page), and before any group exists, so the first
+ * admin can register and run the setup.
+ */
+export async function registrationAllowed(
+  db: Database,
+  mode: RegistrationMode,
+  next: string,
+): Promise<boolean> {
+  if (mode === "open" || !(await hasAnyGroup(db))) {
+    return true;
+  }
+  const token = inviteTokenFromPath(next);
+  if (!token) {
+    return false;
+  }
+  try {
+    await previewInvitation(db, token);
+    return true;
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return false;
+    }
+    throw error;
+  }
 }

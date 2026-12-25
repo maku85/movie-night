@@ -4,6 +4,9 @@ export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+/** What `generateToken()` returns: 32 bytes in base64url. Anything else cannot be a token. */
+export const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
