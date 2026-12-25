@@ -66,7 +66,7 @@ There is no email, so there is no "forgot password": an admin can recover a memb
 
 ## Updating
 
-Pull the new version and apply the migrations (`pnpm db:migrate`) **before** deploying it. Migrations are written to be additive, so the running version keeps working on the migrated database.
+Pick a version from the [CHANGELOG](CHANGELOG.md), which says whether it needs migrations. Pull it and apply the migrations (`pnpm db:migrate`) **before** deploying it. Migrations are written to be additive, so the running version keeps working on the migrated database.
 
 ## Data sources and their terms
 
