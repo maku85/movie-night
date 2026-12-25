@@ -10,7 +10,14 @@ import { Input } from "@/components/ui/input";
 import { type SignInInput, signInSchema } from "@/lib/validation/auth";
 import { signInAction } from "./actions";
 
-export function LoginForm({ next }: { next: string | null }) {
+export function LoginForm({
+  next,
+  canRegister = true,
+}: {
+  next: string | null;
+  /** False on an invite-only installation, unless `next` is a usable invitation. */
+  canRegister?: boolean;
+}) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<SignInInput>({
@@ -57,15 +64,17 @@ export function LoginForm({ next }: { next: string | null }) {
       <Button type="submit" size="lg" className="w-full" pending={pending}>
         Accedi
       </Button>
-      <p className="text-muted-foreground text-center text-sm">
-        Non hai un account?{" "}
-        <Link
-          href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
-          className="text-primary underline underline-offset-4"
-        >
-          Registrati
-        </Link>
-      </p>
+      {canRegister ? (
+        <p className="text-muted-foreground text-center text-sm">
+          Non hai un account?{" "}
+          <Link
+            href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
+            className="text-primary underline underline-offset-4"
+          >
+            Registrati
+          </Link>
+        </p>
+      ) : null}
     </form>
   );
 }
