@@ -11,18 +11,27 @@ const IDLE_TIMEOUT_MS = 10_000;
 
 export const isLocalDatabaseUrl = isLocalUrl;
 
-// The Neon driver needs a WebSocket endpoint, which a plain Postgres container does not have, so
-// a local host uses node-postgres instead (same trade-off as the integration tests).
+/** True for a Neon host. Only Neon serves the WebSocket endpoint the Neon driver needs. */
+export function isNeonDatabaseUrl(value: string): boolean {
+  try {
+    return new URL(value).hostname.endsWith(".neon.tech");
+  } catch {
+    return false;
+  }
+}
+
+// Neon uses its serverless driver; any other Postgres (local container, self-hosted, another
+// provider) uses node-postgres.
 export function createDb(connectionString: string) {
   const options = {
     connectionString,
     max: MAX_CONNECTIONS,
     idleTimeoutMillis: IDLE_TIMEOUT_MS,
   };
-  if (isLocalDatabaseUrl(connectionString)) {
-    const pool = new PgPool(options);
-    return { db: drizzlePg({ client: pool, schema }), pool };
+  if (isNeonDatabaseUrl(connectionString)) {
+    const pool = new NeonPool(options);
+    return { db: drizzleNeon({ client: pool, schema }), pool };
   }
-  const pool = new NeonPool(options);
-  return { db: drizzleNeon({ client: pool, schema }), pool };
+  const pool = new PgPool(options);
+  return { db: drizzlePg({ client: pool, schema }), pool };
 }
