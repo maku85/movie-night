@@ -35,7 +35,7 @@ It is not a public service: you install your own copy for your group. One instal
 
    | Variable | What it is |
    | --- | --- |
-   | `DATABASE_URL` | Neon connection string, pooled |
+   | `DATABASE_URL` | Postgres connection string: Neon (pooled) or any other Postgres |
    | `NEON_AUTH_BASE_URL` | Neon Auth URL (Neon console → Auth) |
    | `NEON_AUTH_COOKIE_SECRET` | At least 32 characters: `openssl rand -base64 32` |
    | `TMDB_API_TOKEN` | TMDB API Read Access Token |
