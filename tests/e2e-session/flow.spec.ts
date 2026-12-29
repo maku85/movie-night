@@ -14,9 +14,10 @@ const [FIRST, SECOND, THIRD] = groupFilms(3);
 const text = async (page: Page) =>
   ((await page.locator("main").textContent()) ?? "").replace(/\s+/g, " ");
 
-/** The text of a page, loaded again each time it is asked for. */
+/** The text of a page, loaded again each time it is asked for, once its skeleton is gone. */
 async function reloaded(page: Page, path: string) {
   await page.goto(path);
+  await expect(page.locator("main [aria-busy=true]")).toHaveCount(0);
   return text(page);
 }
 
