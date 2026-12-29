@@ -88,5 +88,5 @@ reseeds the database, so run it when you do not need the data you have.
 - The fake auth sets `Secure` cookies (the SDK forces it). Chrome and Firefox accept them on
   `http://localhost`; Safari does not, use Chrome.
 - Only the endpoints the app calls are implemented. Anything else is a 404 in `local:logs`: after
-  upgrading `@neondatabase/auth` or changing `src/lib/tmdb/client.ts`, look there first.
+  upgrading `@neon/auth` or changing `src/lib/tmdb/client.ts`, look there first.
 - Cold starts and network latency of Neon are not reproduced: time them on Vercel.

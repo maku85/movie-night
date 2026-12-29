@@ -1,6 +1,6 @@
 // Stand-in for Neon Auth (Better Auth) for the local environment. Plain Node, no dependencies.
 // The app talks to it through NEON_AUTH_BASE_URL like it would to the real service; nothing in
-// src/ knows it exists. Only the endpoints the @neondatabase/auth SDK calls are implemented:
+// src/ knows it exists. Only the endpoints the @neon/auth SDK calls are implemented:
 // anything else is a 404 written to the log, so an SDK upgrade that needs more shows up at once.
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

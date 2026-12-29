@@ -36,7 +36,7 @@
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.29",
     "@js-temporal/polyfill": "^0.5.1",
-    "@neondatabase/auth": "0.7.0-beta",
+    "@neon/auth": "0.10.0",
     "@neondatabase/serverless": "^1.2.2",
     "@sentry/nextjs": "11.29.0",
     "class-variance-authority": "^0.7.1",
