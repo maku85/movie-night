@@ -39,7 +39,8 @@ test("a film TMDB cannot check is shown as unverifiable and never drawn", async 
   await test.step("with the open evening cancelled, the draw says TMDB is down and draws nothing", async () => {
     const page = await anna.newPage();
     await page.goto(inGroup("/admin/selections"));
-    await page.getByLabel("Motivo", { exact: true }).fill("Prova");
+    // The postpone form has the same field; the one to cancel comes last.
+    await page.getByLabel("Motivo (facoltativo)").last().fill("Prova");
     await page.getByRole("button", { name: "Annulla selezione" }).click();
     await page.getByRole("button", { name: "Annulla selezione" }).last().click();
     await expect(page.getByText("Nessuna proiezione attiva")).toBeVisible();
