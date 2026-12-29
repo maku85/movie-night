@@ -1,11 +1,7 @@
 import "server-only";
 
-import { createNeonAuth } from "@neondatabase/auth/next/server";
-import {
-  createAuthServer,
-  extractNeonAuthCookies,
-  type RequestContext,
-} from "@neondatabase/auth/server";
+import { createNeonAuth } from "@neon/auth/next/server";
+import { createAuthServer, extractNeonAuthCookies, type RequestContext } from "@neon/auth/server";
 import { cookies, headers } from "next/headers";
 import { getServerEnv } from "@/lib/env/server";
 

@@ -11,7 +11,7 @@ const store = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 // Imports `next/headers` in a way only Next resolves; the context under test does not use it.
-vi.mock("@neondatabase/auth/next/server", () => ({ createNeonAuth: vi.fn() }));
+vi.mock("@neon/auth/next/server", () => ({ createNeonAuth: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ set: (...args: unknown[]) => store.set(...args) }),
   headers: async () => new Headers({ cookie: "__Secure-neon-auth.session_token=t; other=x" }),
