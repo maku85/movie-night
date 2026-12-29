@@ -38,7 +38,7 @@
     "@js-temporal/polyfill": "^0.5.1",
     "@neondatabase/auth": "0.7.0-beta",
     "@neondatabase/serverless": "^1.2.0",
-    "@sentry/nextjs": "11.27.0",
+    "@sentry/nextjs": "11.29.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "0.45.4",
