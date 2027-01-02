@@ -33,7 +33,7 @@
     "local:logs": "docker compose -f docker-compose.local.yml logs -f"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@hookform/resolvers": "^7.0.29",
     "@js-temporal/polyfill": "^0.5.1",
     "@neondatabase/auth": "0.7.0-beta",
